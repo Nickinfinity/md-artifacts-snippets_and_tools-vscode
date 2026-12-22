@@ -143,8 +143,9 @@ back-compat with `commands/insert.command.ts`.
 that controller owns `FullEditController` with
 `{ rootFs, getCurrentArtifact, setCurrentArtifact, setCache, postMessage }`.
 The full-editor never touches the navigator. `parseCache` lives on the
-navigator; others write through `setCache`. **Imitate this shape** when adding a
-sub-controller.
+navigator; others write through `setCache`. Keep the rule (never reach inward), but
+new classes take their collaborators as **interfaces in the constructor**, built by
+the Composition Root (`AGENTS.md`, Design rules), not as a bag of callbacks.
 
 **Client-script assembly.** `renderPreviewHtml` injects
 `buildCodeBlockHtml(renderCodeRowsHtml(code, lang))` and concatenates the client
@@ -369,4 +370,5 @@ must split it first) · `services/artifact-type-config.service.ts` (394) ·
 
 A marker for whoever touches one next, not a todo. The seam for a panel file is
 the one `artifactForm/` and `preview.ts` were split on: controller · renderers
-(`*.render.ts`) · webview script (`*.clientJs.ts`) · pure helpers (`*.helpers.ts`).
+(`*.render.ts`) · webview script (`*.clientJs.ts`), each as classes (`AGENTS.md`,
+Design rules); only the webview script stays a string constant.

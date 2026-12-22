@@ -153,6 +153,23 @@ second `escHtml`, or a second slug.**
 **after** formatting (`escHtml(l10n.t('x {0}', v))`), never both, never neither.
 Keep markup out of bundle strings. Detail: [`agents/i18n.md`](agents/i18n.md).
 
+## Design rules — DRY, OOP, SOLID, design patterns
+
+**All new and refactored code follows these.** Code that does not yet is moved by a
+plan, not by a drive-by edit.
+
+- **DRY comes first.** One owner per behaviour. Search `src/` (and the shared
+  packages) for an existing owner before adding a class; extend it if there is one.
+- **Behaviour lives in classes** behind small role interfaces, each playing a named
+  design pattern. Every class and interface doc says `Pattern: <name> (<role>)`;
+  plain data says `Value Object` or `DTO`.
+- **Constructor injection from one Composition Root.** No Service Locator, no
+  module-level mutable state.
+- **Constant tables stay constants** (`types/constants.ts`) and are passed in.
+- **The plan's class map is the design** ([`CREATING_A_PLAN.md`](CREATING_A_PLAN.md)
+  §4.1). An interface with one implementation is correct when the map names it as a seam.
+- **KISS and `ponytail` apply only inside a class's body**, never to the design.
+
 ## Code Style
 
 ### ⚠️ File complexity limits (READ FIRST)
@@ -164,11 +181,12 @@ Keep markup out of bundle strings. Detail: [`agents/i18n.md`](agents/i18n.md).
 - A class owns **one concern** — if you need a `// ── Section X ──` banner to
   navigate inside it, that section wants its own file.
 
-**Splitting pattern:** a domain feature gets a folder, not a file — one `*.ts`
-per concern, a sibling `*.helpers.ts` for its pure functions, and a `shared.ts`
-for cross-concern singletons.
+**Splitting pattern:** a domain feature gets a folder, not a file — one class per
+`*.ts`, named after its responsibility. What several classes need is a class of its
+own, injected into them; never a module-level singleton in a `shared.ts`.
 
-**Worked examples.** The picker was one 1182-line `artifactPicker.panel.ts`; it
+**Worked examples** (they predate the design rules: keep the seams, build them as
+classes). The picker was one 1182-line `artifactPicker.panel.ts`; it
 was split by concern into the folder above, controllers composing via callback
 bags. Later `preview.ts` hit 595 lines and was cut on the seam `artifactForm/`
 already used — **controller** (`preview.ts`) · **renderers**
@@ -176,9 +194,8 @@ already used — **controller** (`preview.ts`) · **renderers**
 **pure helpers** (`preview.helpers.ts`) — landing at 300 with no behaviour
 change. Use that seam for a panel file before inventing another.
 
-**Reaching for a file that is already large?** Different concern → new sibling
-file. Stateless/pure → its `*.helpers.ts`. Service/cross-cutting →
-`src/services/`, never the panel. Only if all three are "no" with a reason does
+**Reaching for a file that is already large?** Different concern → a new class in a
+sibling file. Service/cross-cutting → a class in `src/services/`, never the panel. Only if both are "no" with a reason does
 it go in the existing file. Notice a file crossed 400 lines while finishing a
 feature → propose the split in that PR, not later.
 
@@ -216,6 +233,7 @@ interpolated into webview HTML. **So is engine output** (see the engine-client r
 
 ### Comments
 - Every function and interface must have a JSDoc block that includes: a concise description, `@param` tags, a `@returns` tag, and at least one `@example`.
+- Every class and interface doc also has a `Pattern: <name> (<role>)` line.
 - Add inline section comments (e.g. `// ── Section name ───`) to visually group logical blocks within longer functions.
 - Comments should explain **why**, not **what** — well-named identifiers already describe what the code does.
 

@@ -15,18 +15,24 @@ Writing a plan and running one. Part of [`AGENTS.md`](../AGENTS.md) — read it 
 > the last commit before the PR), the orchestrator/reviewer/worker topology and
 > their prompt templates, the dispatch mechanics (workers `sonnet`, reviewer and
 > orchestrator `opus`, named on **every** spawn), the mandatory skills, the task
-> spec, the **refinement waves** (§5.3), the gate command, the ledger format, and
-> the plan's definition of done.
+> spec, the **class map** (§4.1), the **refinement waves** (§5.3), the gate command,
+> the ledger format, and the plan's definition of done.
+>
+> **Every plan is designed before it is split into tasks:** DRY first, then OOP,
+> SOLID and design patterns. Its class map lists each class and interface with its
+> pattern, its responsibility and what it reuses or replaces. KISS and `ponytail`
+> apply only inside a class's body.
 >
 > **A drafted plan is not a runnable plan** (`CREATING_A_PLAN.md` §5.3). Two
 > further Opus roles refine it, per wave, before anything is dispatched — the
 > **Loopholes and Details Fixer** (ambiguity, goal reachability, disjointness,
 > and every `Signatures` / `Test first` claim verified against the actual tree)
-> and the **Tasks Optimizer and Resource Finder**, which is the plan's **TDD and
-> DRY** specialist: it enforces that each task's test work is ordered *before*
-> its implementation in the task's own text, and that every task names the
+> and the **Tasks Optimizer and Resource Finder**, which is the plan's **TDD, DRY
+> and class-design** specialist: it enforces that each task's test work is ordered
+> *before* its implementation in the task's own text, that every task names the
 > existing component, helper, table or service it reuses rather than growing a
-> sibling. Cycle is A → apply → B → apply → A again → `ready`. Both roles are
+> sibling, and that every class in the map holds up under SOLID with the right
+> pattern. Cycle is A → apply → B → apply → A again → `ready`. Both roles are
 > **read-and-report and never edit a file** — the plan is single-writer, like the
 > ledger.
 >

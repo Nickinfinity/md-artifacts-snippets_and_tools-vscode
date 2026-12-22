@@ -139,10 +139,23 @@ it passes review on types, and it fails at F5.
 >
 > - **TDD** — the failing test comes first and fails for the *right reason*. A test
 >   that passes against an empty implementation is not a test.
-> - **DRY** — one authority per fact. Find the existing helper, table or type before
->   writing a sibling. Extending an authority beats creating one.
-> - **KISS / ponytail** — the smallest thing that passes. No interface with one
->   implementation, no config for a constant, no abstraction for a single caller.
+> - **DRY — the first design rule.** One owner per behaviour and per fact. Search the
+>   tree (and the shared packages) for an existing owner **before** adding a class;
+>   extending an owner beats creating one, and two copies become one class.
+> - **OOP, SOLID, design patterns.** The plan's **class map is the design**: build every
+>   interface and class it names, with the pattern it names. Never swap one for a
+>   function, a `switch` or a table to save code, and never add one it does not list —
+>   that is a plan gap to report. Behaviour lives in classes; constant tables stay
+>   constants and are passed in. Small role interfaces, constructor injection from one
+>   Composition Root, no Service Locator, no module-level mutable state. An interface
+>   with one implementation is correct when the map names it as a seam (port, strategy,
+>   proxy subject). Every class and interface doc says `Pattern: <name> (<role>)`;
+>   plain data says `Value Object` or `DTO`.
+> - **KISS / ponytail — inside a class's body only.** The smallest correct body for the
+>   class the map names: no option nobody passes, no config for a constant, no
+>   hand-written stdlib. They never shrink, merge or skip a class. **This overrides the
+>   `ponytail` skill's own text** wherever it argues against an interface, a factory or
+>   an extra file.
 > - **Types are the design tool** — narrowed unions over `any`, `satisfies` to keep
 >   tables honest, guards over casts, `readonly` where mutation is not the point. An
 >   assertion that silences the compiler instead of narrowing is a defect.
@@ -153,7 +166,7 @@ it passes review on types, and it fails at F5.
 >   `Edit`/`Write`, rule-tagged, and are **fixed, not filed**. Never invoke
 >   `sonar-analyze`, `mcp__sonarqube__*`, or the `sonar` CLI: no server, no token,
 >   they cannot run here.
-> - **`CLAUDE.md` binds you** — ESLint gotchas, `.js` import suffixes, file ≤ ~400
+> - **`AGENTS.md` binds you** — ESLint gotchas, `.js` import suffixes, file ≤ ~400
 >   lines, function ≤ ~50, JSDoc with `@param`/`@returns`/`@example`.
 > - **Gate:** `rm -rf dist && npm test && npx tsc --noEmit`. `rm -rf dist` is
 >   required — `tsc` leaves orphaned output that inflates the pass count into a
@@ -220,7 +233,7 @@ Opus-substitution above with no way to override it.
 
 **Skills do not inherit.** Each subagent starts cold, so the plan's mandatory-skills row
 (§3) is repeated inside every worker and reviewer prompt — a worker that was never told
-to load `ponytail` will over-build, and the reviewer will correctly reject work the
+to load `ponytail` will over-build its class bodies, and the reviewer will correctly reject work the
 dispatch caused.
 
 **The instance parameters travel with the prompt, not with the session.** Repo path,
@@ -293,7 +306,9 @@ shared files, caps) and — for a worker — its task block verbatim.
 > **only** orchestrator-tagged rows and integration hunks — never a worker's task, not
 > even a small one because a worker is slow.
 >
-> - **Architecture** — hold the plan's decisions against drift. Land every shared-file
+> - **Architecture** — hold the plan's decisions and its **class map** against drift: a
+>   class added, dropped, merged or given another pattern is a decision you record and
+>   apply to the map first, never something a worker's diff settles. Land every shared-file
 >   wire-up yourself at wave close. Arbitrate worker↔reviewer disagreements; your call
 >   is final and goes in the decisions table.
 > - **Security is yours to guarantee, not delegate.** The plan marks the tasks 🔒; name
@@ -326,18 +341,25 @@ shared files, caps) and — for a worker — its task block verbatim.
 > 2. **TDD** — a test that fails without the change, asserting something real. Not
 >    `length === 8`, which eight wrong entries also satisfy.
 > 3. **Types** — no `any`, no unchecked casts, `vscode` types at the edges only.
-> 4. **Over-engineering** — speculative abstraction, a reinvented `utils/` helper,
->    files over the size limits. Flag for deletion, not discussion.
-> 5. **Security — unwaivable.** Trace each untrusted value to its sink: paths
+> 4. **Design** — the diff matches the class map: each named class and interface exists,
+>    plays its pattern, holds one responsibility and carries its `Pattern:` line; what
+>    it replaces is deleted in the same change. Reject a second owner of any behaviour
+>    (search the tree, not only the diff), a class the map does not list, a dependency
+>    built inside a class instead of injected, a Service Locator, module-level mutable
+>    state. **Never ask to remove or inline a class the map names.**
+> 5. **Over-engineering, inside bodies only** — an unused option, speculative code, a
+>    reinvented stdlib call, files over the size limits. Flag for deletion, not
+>    discussion.
+> 6. **Security — unwaivable.** Trace each untrusted value to its sink: paths
 >    contained immediately before the write, webview values escaped with CSP/nonce
 >    intact, parses guarded, rejection never softened into sanitisation. Name any
 >    widened surface even when you approve.
-> 6. **Static-analysis findings** — fixed, not filed.
+> 7. **Static-analysis findings** — fixed, not filed.
 >
 > Plus every standing finding the plan lists — each an instant `CHANGES`.
 >
 > Verdict, ≤ 20 lines:
-> `APPROVE` — one line why, plus the attack-surface note when 5 applies.
+> `APPROVE` — one line why, plus the attack-surface note when 6 applies.
 > `CHANGES` — numbered, each `file:line — problem → required fix`. "Improve error
 > handling" is not a finding. Prefix security ones `SEC:`; they are fixed first.
 > `ESCALATE` — only after round 2 failed; one line on what is stuck. An open `SEC:`
@@ -347,11 +369,16 @@ shared files, caps) and — for a worker — its task block verbatim.
 
 > You are a WORKER implementing **one** task. You write the failing test before the
 > fix without being reminded, and your diffs are small because you looked for the
-> existing helper first.
+> existing owner first.
 >
-> Order of work: design the types → write the failing test, see it **red** → smallest
-> implementation that turns it green → fix the IDE's diagnostics on your diff → gate
-> your slice → report.
+> Order of work: read the task's `Classes` rows → search for an existing owner of each
+> behaviour → declare the interfaces and types → write the failing test, see it **red**
+> → smallest class **body** that turns it green → fix the IDE's diagnostics on your
+> diff → gate your slice → report.
+>
+> **Build exactly the classes the task lists**, each with its `Pattern:` line. If one
+> already has an owner in the tree, or the task needs one it does not list, that is a
+> plan bug: report it in one line and stop.
 >
 > **Verify every API and signature the task names against the real tree before
 > building on it.** The task's `Signatures` block quotes what was there at authoring
@@ -380,11 +407,12 @@ explicit Skill-tool invocations, and a dispatch prompt missing them is a bug in 
 | Skill | Role |
 |---|---|
 | `caveman` | Output compression. Terse reports and verdicts, full technical substance. Applies to agent-to-orchestrator traffic, **not** to code, commits, or PR bodies. |
-| `ponytail` | Solution sizing. Climb the ladder — does it need to exist, is it already here, does stdlib cover it — before writing anything. Shortest working diff. The reviewer applies the same lens destructively: flag speculative abstraction for deletion. |
-| `mastering-typescript` | Writing **and** reviewing TS. Type-level correctness, `satisfies`, discriminated unions over `any`, no unchecked casts. Workers consult it before designing a type; the reviewer consults it again when judging one. |
+| `ponytail` | Sizing of a class's **body**, never of the design. Is it already here, does stdlib cover it, what is the shortest correct body. The reviewer applies the same lens to bodies. The classes, interfaces and patterns come from the class map (§4.1) and are outside its reach; Block B overrides the skill's own rules against interfaces and factories. |
+| `mastering-typescript` | Writing **and** reviewing TS. Interfaces and classes, type-level correctness, `satisfies`, discriminated unions over `any`, no unchecked casts. Workers consult it before designing a type; the reviewer consults it again when judging one. |
 
-**Order of operations inside a task:** `mastering-typescript` (design the types) → TDD (write
-the failing test) → `ponytail` (write the smallest thing that passes) → fix what the static
+**Order of operations inside a task:** DRY (search for an existing owner) →
+`mastering-typescript` (declare the class map's interfaces and types) → TDD (write the failing
+test) → `ponytail` (write the smallest class body that passes) → fix what the static
 analyser reports (§3.1) → gate → `caveman` (report).
 
 ### 3.1 Static analysis — the IDE extension is the gate, not `sonar-analyze`
@@ -427,14 +455,22 @@ never skipped silently.
 
 ## 4. Methodology the plan must encode
 
-Inherited from `CLAUDE.md` — **TDD, CUPID, DDD, in that order** — plus:
+The design comes first, then the way it is built: **DRY, then OOP / SOLID / design patterns,
+then TDD, CUPID and DDD**.
 
-- **DRY.** One authority per cross-cutting concern. Before a plan proposes a new table, it
-  must state which existing table (`LANGUAGES`, `TEST_TYPES`, the env registry, `PRACTICE_OPTIONS`)
-  it extends instead. A plan that adds a parallel list is rejected at review.
-- **KISS / YAGNI.** No interface with one implementation, no factory for one product, no
-  config for a value that never changes. Speculative extension points are cut from the plan,
-  not deferred inside it.
+- **DRY comes first.** One owner per behaviour and per fact. Before a plan adds a class, table
+  or type, it searches this repo and the shared packages for an existing owner and names what it
+  found: the owner it extends, or "none". A plan that adds a second owner or a parallel list is
+  rejected at review.
+- **OOP, SOLID and design patterns.** Behaviour lives in classes behind small role interfaces,
+  wired by constructor injection from one Composition Root: no Service Locator, no module-level
+  mutable state. Every plan carries a **class map** (§4.1), and that map is the design. An
+  interface with one implementation is a named seam, not waste. Constant tables
+  (`types/constants.ts`) stay constants and are passed into the classes that use them.
+- **KISS / YAGNI — inside a class's body only.** No config for a value that never changes, no
+  option nobody passes, no hand-written stdlib. They are never a reason to merge, inline or drop
+  a class of the map. YAGNI still limits **scope**: the map holds only the classes this plan's
+  features need, each with a responsibility used by this plan.
 - **TDD.** Every task on a `vscode`-free unit names its test file and its first failing
   assertion **in the plan**, before an agent is dispatched. `vscode`-coupled work names its
   F5 manual-pass steps instead.
@@ -474,6 +510,32 @@ Inherited from `CLAUDE.md` — **TDD, CUPID, DDD, in that order** — plus:
   its actual ceiling (a regex over stripped text) rather than implying an AST-level guarantee
   it does not have.
 
+### 4.1 The class map — required in every plan
+
+**The class map is the design, and it is written before the tasks.** Every class and interface
+the plan adds, changes or deletes has one row:
+
+```markdown
+| Class / interface | Kind | Pattern (role) | Responsibility | Depends on | Reuses / replaces | Task |
+|---|---|---|---|---|---|---|
+| `DeliveryAction` | interface | Strategy | What happens to rendered text | — | replaces the branches in `preview.insert.ts:<lines>` | T1.2 |
+| `InsertAtCursor` | class | Strategy (concrete) | Writes the text at the cursor | `Notifier` | reuses `Notifier` | T1.3 |
+```
+
+- **Responsibility** is one sentence with no "and". Two sentences are two classes.
+- **Depends on** lists the constructor parameters, as interfaces wherever the map has one. The
+  Composition Root is a row too, and the only place that builds the others.
+- **Reuses / replaces** is the DRY proof: the existing owner with its path, or "none — searched
+  `<terms>`". What a class replaces is deleted in the same commit that lands it.
+- **Pattern** names a real role. Plain data is `Value Object` or `DTO`. A pattern that does not
+  describe what the class does is a defect, not decoration.
+- The same line goes into the code: every class and interface doc says
+  `Pattern: <name> (<role>)`. A guard test enforces it; a plan for a repo without that guard adds
+  it in its first wave.
+- **The map changes only in the plan, by the authoring session or the orchestrator**, with a row
+  in the decisions table. A class in the code and not in the map, or the reverse, is a finding.
+- A plan that touches no class (docs, configuration, assets) says so in one line instead.
+
 ---
 
 ## 5. Task specification format
@@ -487,6 +549,7 @@ largest cause of a worker producing the wrong thing.
 - **Owns:**      <exact file paths this task may write; must be disjoint from its wave>
 - **Reads:**     <files it needs but must not modify>
 - **Depends on:** <task ids, or `none`>
+- **Classes:**   <its class map rows (§4.1): name, pattern, what each reuses or replaces; or `none`>
 - **Test first:** <test file + the first assertion that must fail>
 - **Done when:**  <observable condition — a passing assertion, not "implemented">
 - **Gate:**       <the gate command, plus any extra check>
@@ -498,8 +561,8 @@ Optional, and required whenever the task touches existing code:
 - **Report:**     <what the worker hands back beyond "done">
 ```
 
-**Sizing:** one task ≈ one file plus its test. A task that lists four owned files is two
-tasks. A task nobody can verify from `Done when` alone is under-specified.
+**Sizing:** one task ≈ one class, or one small family behind one interface, plus its test. A
+task that lists four owned source files is two tasks, unless they are one such family. A task nobody can verify from `Done when` alone is under-specified.
 
 **Write the task for a cold reader.** The worker is a fresh Sonnet subagent (§2) with no
 memory of the plan's authoring, no idea which of the repo's five path-checking functions is
@@ -555,6 +618,7 @@ other.** The plan therefore ends with an **execution appendix** carrying, in ful
 | the commit-and-push policy, with the ticket-id subject rule | §2 |
 | the **domain persona block**, opening every role prompt | §2.1 |
 | the mandatory-skills table | §3 |
+| the class-map rules; the map itself is a section of the plan | §4.1 |
 | the static-analysis rule, including the "no taint analysis" consequence | §3.1 |
 
 **The plan's read order must not include this file.** State that explicitly in the
@@ -594,11 +658,13 @@ it.
 | Role | Runs | Answers |
 |---|---|---|
 | **A — Loopholes and Details Fixer** | first, and again last | "Could a cold worker read this two ways? Would this wave, done exactly as written, actually meet its goal? Is every claim about the tree true?" |
-| **B — Tasks Optimizer and Resource Finder** | between A's two passes | "What exactly does each task touch, what already exists that it must reuse, and what will its change break?" |
+| **B — Tasks Optimizer and Resource Finder** | between A's two passes | "What exactly does each task touch, what already exists that it must reuse, is each class well designed, and what will its change break?" |
 
 **Role A — Loopholes and Details Fixer.** Checks, in order: goal reachability (does any part
 of the wave's `Definition of done` have no task delivering it?); ambiguity (quote the sentence,
-give both readings, say which is meant); **claims about the tree** — every signature, path,
+give both readings, say which is meant); **the class map** (every row has a task and every task's
+`Classes` are rows; one responsibility each; no behaviour with two owners; the pattern fits what
+the class does; no dependency cycle; everything replaced is deleted by a named task); **claims about the tree** — every signature, path,
 line number and quoted assertion verified against the actual repository, because *a `Test
 first` assertion that cannot compile is a plan bug, not a worker's problem*; tautological
 tests; disjointness across the wave including test files, fixtures, goldens and `package.json`;
@@ -607,8 +673,8 @@ assertions name the **sink**. It ends with a `QUESTIONS` block — each question
 recommended default so the human confirms rather than composes — and a verdict of `READY` or
 `NOT READY`.
 
-**Role B — Tasks Optimizer and Resource Finder. This role specialises in TDD and DRY, and
-those two are its whole lens.**
+**Role B — Tasks Optimizer and Resource Finder. This role specialises in TDD, DRY and the
+class design, and those three are its whole lens.**
 
 - **TDD — the test comes first, and the plan must make that the only possible reading.** For
   every task, Role B checks that the work of *writing or updating the test* is ordered
@@ -626,14 +692,20 @@ those two are its whole lens.**
   existing one it extends instead, or carry an explicit statement that none exists. This is
   the check that stops five tasks in one plan each writing their own path-containment guard,
   their own escaper, or their own emitter.
+- **Class design — every row of the class map holds up as OOP.** For each class, Role B checks
+  SOLID (one responsibility, small interfaces, dependencies injected as interfaces), that the
+  named pattern is the right one, and that its `Reuses / replaces` cell is true in the tree. It
+  proposes a pattern where a task still has a `switch` or an `if` chain over kinds, and one
+  shared class where two rows overlap. It **never** proposes removing a class to save code.
 
-Alongside those two, Role B produces per task: the **file ledger** (create / modify /
+Alongside those three, Role B produces per task: the **file ledger** (create / modify /
 read-only, full paths); the **real signatures**, copied verbatim from the tree with
 `file:line`, for every existing symbol the task will call; the **blast radius** — every test,
 snapshot, golden and guard the change will turn red, and whether that is expected; and **the
 trap**, the one mistake a competent worker is most likely to make on this task given how the
 repo is shaped. It **does not** redesign the wave, change goals, or add scope: it sharpens
-directions, it does not change what is being built.
+directions, it does not change what is being built. Class-map corrections are findings like any
+other: the author applies them.
 
 ### 5.3.2 The cycle, per wave
 
@@ -641,7 +713,7 @@ directions, it does not change what is being built.
 drafted ──▶ A (loopholes) ──▶ author applies + human answers QUESTIONS
                                         │
                                         ▼
-                          B (TDD + DRY, resources, signatures)
+                          B (TDD + DRY + classes, signatures)
                                         │
                                         ▼
                       author pastes the ledgers and signatures in
@@ -832,7 +904,15 @@ merge, not an acceptable final state (the tickets must exist before the PR opens
 Before any agent is dispatched, the plan must satisfy:
 
 - [ ] Every phase names the **existing** authority it extends, not a new parallel one.
-- [ ] Every task has all six fields from §5.
+- [ ] **The plan has a class map (§4.1)**: every class and interface with its pattern,
+      responsibility, dependencies, what it reuses or replaces, and its task. No behaviour has two
+      owners, and every "none" names the search behind it.
+- [ ] The classes follow SOLID: constructor injection from one Composition Root, no Service
+      Locator, no module-level mutable state.
+- [ ] A guard test checks the `Pattern: <name> (<role>)` line of every class and interface, or
+      the plan's first wave adds it.
+- [ ] Everything a class replaces is deleted by a named task, in the commit that lands the class.
+- [ ] Every task has all seven fields from §5.
 - [ ] Every wave's tasks own disjoint file sets — **test files and `package.json` included**.
 - [ ] No task depends on a task in its own wave.
 - [ ] The plan names its companion files, declares itself their authority, and contains the
