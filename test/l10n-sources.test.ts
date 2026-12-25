@@ -222,7 +222,7 @@ suite('l10n sources — src/commands', () => {
 });
 
 /**
- * T5.2's seven owned services (W5 T5.7 deleted five of the original thirteen), listed **literally**.
+ * T5.2's four owned services (the engine and the shared package took the other nine), listed **literally**.
  *
  * 🔴 Never `readdirSync(servicesDir)` here: a directory-globbed suite goes red on
  * a `vscode`-free file nobody owns and nobody may legally fix. The membership
@@ -230,22 +230,17 @@ suite('l10n sources — src/commands', () => {
  * job is the opposite one — detecting a service entering or leaving the set.
  */
 const T52_OWNS: readonly string[] = [
-    'confirm.service.ts',
     'config.service.ts',
     'context.service.ts',
     'scratch-file.service.ts',
     'varset.service.ts',
-    'vault-watch.service.ts',
-    'conflict.service.ts',
 ];
 
 /**
- * The nine services that must stay `vscode`-free (ten of the original nineteen
- * died in W5 T5.7).
+ * The eight services that must stay `vscode`-free.
  */
 const VSCODE_FREE: readonly string[] = [
     'artifact-type-config.service.ts',
-    'language-map.service.ts',
     'pane-layout.service.ts',
     'pane-width.service.ts',
     'preview-mode.service.ts',
@@ -268,7 +263,7 @@ suite('l10n sources — src/services', () => {
     // "has no `from 'vscode'`" and then asserted that same predicate — vacuous
     // by construction: a service that GAINS the import silently leaves the set
     // instead of failing. Pinning the names is what makes it a real guard.
-    test('the vscode-free service set is exactly the nine named — localise at the caller, never here', () => {
+    test('the vscode-free service set is exactly the eight named — localise at the caller, never here', () => {
         const derived = fs.readdirSync(servicesDir)
             .filter(f => f.endsWith('.ts') && !fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
             .sort();
@@ -276,7 +271,7 @@ suite('l10n sources — src/services', () => {
             'a service entered or left the vscode-free set — localise at the caller, not here');
     });
 
-    test("T5.2's seven owned services are exactly the vscode-coupled ones", () => {
+    test("T5.2's four owned services are exactly the vscode-coupled ones", () => {
         const coupled = fs.readdirSync(servicesDir)
             .filter(f => f.endsWith('.ts') && fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
             .sort();
@@ -285,17 +280,16 @@ suite('l10n sources — src/services', () => {
     });
 });
 
-// src/engine/ sits outside the three scans above, so a raw-literal toast there
-// would pass the gate. errors.ts owns every code → message literal; the edge
-// (engine.vscode.ts) shows them through an injected showError the patterns
-// cannot see, which is why its own strings must be literal vscode.l10n.t calls.
-suite('l10n sources — src/engine', () => {
-    test('every .ts under src/engine routes its user-facing strings through vscode.l10n.t', () => {
-        for (const file of collectTsFiles(path.join(srcRoot, 'engine'))) {
-            assertLocalised(file);
-        }
+// These folders sit outside the three scans above, so a raw-literal toast there would pass the gate.
+for (const folder of ['app', 'engine', 'ports']) {
+    suite(`l10n sources — src/${folder}`, () => {
+        test(`every .ts under src/${folder} routes its user-facing strings through vscode.l10n.t`, () => {
+            const files = collectTsFiles(path.join(srcRoot, folder));
+            assert.ok(files.length > 0);
+            for (const file of files) { assertLocalised(file); }
+        });
     });
-});
+}
 
 suite('l10n sources — src/ui', () => {
     test('every .ts under src/ui routes its host-side user-facing strings through vscode.l10n.t', () => {

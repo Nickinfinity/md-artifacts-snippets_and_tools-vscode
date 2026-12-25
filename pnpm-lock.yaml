@@ -11,6 +11,9 @@ importers:
       highlight.js:
         specifier: ^11.11.1
         version: 11.11.1
+      md-artifacts-client-lib-ts:
+        specifier: git+https://github.com/Nickinfinity/md-artifacts-client-lib-ts.git#v0.1.0
+        version: https://codeload.github.com/Nickinfinity/md-artifacts-client-lib-ts/tar.gz/a8ea1164a5f1a5b8bc111b526c50d68e9fff2d25(typescript@6.0.3)
     devDependencies:
       '@types/mocha':
         specifier: ^10.0.10
@@ -715,6 +718,15 @@ packages:
   markdown-it@14.3.2:
     resolution: {integrity: sha512-sHHjZ5fJKlgrG4qns2YwVcdNep35h5fERrfkD2YNsb9UFk0UIHarbiTaHKVMlPuWAoiilyK8Fv/jAm11slsY7Q==}
     hasBin: true
+
+  md-artifacts-client-lib-ts@https://codeload.github.com/Nickinfinity/md-artifacts-client-lib-ts/tar.gz/a8ea1164a5f1a5b8bc111b526c50d68e9fff2d25:
+    resolution: {gitHosted: true, integrity: sha512-AlLSkeCC4nOUiDbY4YOCFL2BjFuHRYXDWLwTyABVNTJ4jeW0dD9bzekqQ62f4qjNU5lahkSZopSdRApXCRSOtA==, tarball: https://codeload.github.com/Nickinfinity/md-artifacts-client-lib-ts/tar.gz/a8ea1164a5f1a5b8bc111b526c50d68e9fff2d25}
+    version: 0.1.0
+    peerDependencies:
+      typescript: ^6.0.3
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   mdurl@2.1.0:
     resolution: {integrity: sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg==}
@@ -1768,6 +1780,10 @@ snapshots:
       mdurl: 2.1.0
       punycode.js: 2.3.1
       uc.micro: 2.1.0
+
+  md-artifacts-client-lib-ts@https://codeload.github.com/Nickinfinity/md-artifacts-client-lib-ts/tar.gz/a8ea1164a5f1a5b8bc111b526c50d68e9fff2d25(typescript@6.0.3):
+    optionalDependencies:
+      typescript: 6.0.3
 
   mdurl@2.1.0: {}
 

@@ -11,11 +11,10 @@
 import * as vscode from 'vscode';
 import { resolveOutputFileName } from '../../../services/template.service.js';
 import { resolveDestination } from '../destFolderPicker.panel.js';
-import { handleWriteError } from '../../../services/conflict.service.js';
-import { getEngine, requestOrNotify } from '../../../engine/engine.vscode.js';
+import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
+import { getEngine, handleWriteError, requestOrNotify } from '../../../app/bridge.js';
 import { resolveInVault, toVaultPath } from '../../../engine/adapt.js';
 import { engineMeta } from '../../../engine/model.js';
-import { EngineRequestError } from '../../../engine/request-error.js';
 import type { BlockRef } from './preview.types.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import type { EngineParams } from '../../../types/engine.types.js';

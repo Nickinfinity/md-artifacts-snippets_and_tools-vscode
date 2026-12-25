@@ -72,7 +72,7 @@ suite('edit mode — wiring', () => {
         'utf8',
     );
     const extensionSource = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'extension.ts'),
+        path.join(__dirname, '..', '..', 'src', 'app', 'snippets-app.ts'),
         'utf8',
     );
 
@@ -132,13 +132,11 @@ suite('delete artifact', () => {
     });
 
     test('deletion is gated on a modal confirmation', () => {
-        // `modal: true` lives in the shared confirm service now, not inline —
-        // asserted there so the refactor cannot quietly drop the modal flag.
-        const confirmSource = fs.readFileSync(
-            path.join(__dirname, '..', '..', 'src', 'services', 'confirm.service.ts'),
-            'utf8',
-        );
-        assert.ok(confirmSource.includes('modal: true'), 'the shared confirm helper is not modal');
+        // That the dialog is modal is the package's rule (its `prompts.test.ts`); here the app has
+        // to use that dialog, and the shared helper has to ask through it.
+        const appDir = path.join(__dirname, '..', '..', 'src', 'app');
+        assert.ok(fs.readFileSync(path.join(appDir, 'snippets-app.ts'), 'utf8').includes('new VsConfirmPrompt('), 'the app does not ask through VsConfirmPrompt');
+        assert.match(fs.readFileSync(path.join(appDir, 'bridge.ts'), 'utf8'), /function confirmModal\([^{]*\{\s*return parts\(\)\.confirm\.ask\(/, 'confirmModal does not ask through the confirm port');
         assert.ok(helperSource.includes('confirmModal('), 'delete does not route through the confirm helper');
         // The confirm must be awaited *before* the engine delete, inside deleteWithConfirm.
         const fnAt = helperSource.indexOf('export async function deleteWithConfirm');

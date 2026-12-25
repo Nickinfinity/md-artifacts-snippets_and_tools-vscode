@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { requestOrNotify } from '../engine/engine.vscode.js';
+import { requestOrNotify } from '../app/bridge.js';
 import { toParsedArtifactFile, toVaultPath } from '../engine/adapt.js';
 import { artifactToFormModel } from './create-prefill.helpers.js';
 import { openArtifactFormPanel } from '../ui/panels/artifactForm/panel.js';

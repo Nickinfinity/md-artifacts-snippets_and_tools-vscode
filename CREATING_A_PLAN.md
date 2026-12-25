@@ -450,7 +450,7 @@ Those surfaces are held by two things and nothing else:
 
 1. **Construction** — user data reaches a subprocess as argv elements via `execFile`, never as a
    command string; every user-influenced path is normalised and containment-asserted before any
-   write; every webview interpolation goes through `escHtml`; every parse is guarded.
+   write; every webview interpolation goes through `Html.escape`; every parse is guarded.
 2. **The reviewer's manual §2 security trace** — which, absent taint analysis, is the *only*
    line of defence on those surfaces. Weight it accordingly: it is not a second opinion, it is
    the check.
@@ -503,7 +503,7 @@ then TDD, CUPID and DDD**.
   `CLAUDE.md` and every plan restates it: artifact `.md` files, their test JSON, and solution
   buffers are **untrusted input**; user data reaches subprocesses as file contents or argv
   arrays (`execFile`), never command strings; user-influenced paths are normalised and
-  containment-asserted before any write; every webview interpolation goes through `escHtml`;
+  containment-asserted before any write; every webview interpolation goes through `Html.escape`;
   every parse is guarded. The plan must **mark each task that touches one of these surfaces
   as security-critical** — that marking is what tells the orchestrator to name the surface in
   the reviewer dispatch, tells the worker to include hostile-input tests, and tells the

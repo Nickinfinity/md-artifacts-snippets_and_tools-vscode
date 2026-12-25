@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { startVarsEngine } from './vars-engine.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
+import { setSessionVault } from '../src/app/bridge.js';
 import { createCommandId, deriveCreateSurfaceEntries } from '../src/commands/create-from-surface.command.js';
 
 /**
@@ -46,7 +46,7 @@ suite('create surface registration — extension host', () => {
 			assert.ok(
 				registered.includes(id),
 				`${id} is contributed in package.json but never registered — `
-				+ 'extension.ts must call registerCreateSurfaceCommands',
+				+ 'snippets-app.ts must call registerCreateSurfaceCommands',
 			);
 		}
 	});
@@ -78,7 +78,7 @@ suite('create surface registration — extension host', () => {
 			}
 			assert.ok(
 				alreadyRegistered,
-				`${id} is contributed but has no provider — extension.ts must call `
+				`${id} is contributed but has no provider — snippets-app.ts must call `
 				+ 'registerWebviewViewProvider, or the pane shows "no data provider registered"',
 			);
 		}
@@ -108,7 +108,7 @@ suite('create surface registration — extension host', () => {
 		}
 	});
 
-	test('every contributed tree view is registered in extension.ts', () => {
+	test('every contributed tree view is registered in snippets-app.ts', () => {
 		// A *static* check, deliberately, and the limitation is the point:
 		// `registerTreeDataProvider` silently REPLACES an existing provider
 		// instead of throwing, so the duplicate-registration probe the webview
@@ -122,13 +122,13 @@ suite('create surface registration — extension host', () => {
 		const treeIds = views.filter(v => v.type !== 'webview').map(v => v.id);
 		assert.ok(treeIds.length > 0, 'no tree views contributed — expected md-artifacts.variablesView');
 
-		const source = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
+		const source = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'app', 'snippets-app.ts'), 'utf8');
 		// Either API binds a provider; createTreeView also hands back the view
 		// (the Variables tree needs it for its search description). Matched as
 		// calls, so a comment naming the API cannot satisfy the guard.
 		assert.ok(
 			/\b(?:registerTreeDataProvider|createTreeView)\(/.test(source),
-			'extension.ts calls neither registerTreeDataProvider nor createTreeView, so every contributed tree view is dead',
+			'snippets-app.ts calls neither registerTreeDataProvider nor createTreeView, so every contributed tree view is dead',
 		);
 
 		for (const id of treeIds) {
@@ -138,7 +138,7 @@ suite('create surface registration — extension host', () => {
 			const constantName = `${id.split('.').pop() ?? ''}`;
 			assert.ok(
 				source.includes(id) || new RegExp(`${constantName}`, 'i').test(source),
-				`${id} is contributed but extension.ts never names it — the view renders permanently empty with no error`,
+				`${id} is contributed but snippets-app.ts never names it — the view renders permanently empty with no error`,
 			);
 		}
 	});

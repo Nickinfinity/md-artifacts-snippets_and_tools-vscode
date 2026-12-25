@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { isPathWithin } from '../utils/path-containment.js';
+import { VaultPath } from 'md-artifacts-client-lib-ts/core';
 
 /**
  * THE authority for scratch files — real files written into extension storage
@@ -46,10 +46,10 @@ export interface ScratchFileArgs {
  */
 function resolveSubdir(storageUri: vscode.Uri, subdir: string): vscode.Uri | undefined {
     const resolved = path.resolve(storageUri.fsPath, subdir);
-    if (!isPathWithin(storageUri.fsPath, resolved)) {
+    if (!VaultPath.isWithin(storageUri.fsPath, resolved)) {
         return undefined;
     }
-    // `''` and `'.'` resolve to the storage root itself, which `isPathWithin`
+    // `''` and `'.'` resolve to the storage root itself, which `VaultPath.isWithin`
     // accepts — it is contained, just not a *subdirectory*. That is inside the
     // trust boundary rather than an escape, but it turns `sweepOrphans` from
     // "delete one subdir's leftovers" into "empty the whole storage root", and
@@ -65,7 +65,7 @@ function resolveSubdir(storageUri: vscode.Uri, subdir: string): vscode.Uri | und
  * Resolves `<dir>/<slug(baseName)>.<ext>` under an already-`resolveSubdir`-checked
  * `dir`, asserting containment without writing anything.
  *
- * Two `isPathWithin` checks, not one. The first runs against the **raw**
+ * Two `VaultPath.isWithin` checks, not one. The first runs against the **raw**
  * `baseName` joined as a literal path segment — this is what actually catches
  * a hostile name (`../../evil`, `/etc/passwd`), because `slugify` collapses
  * every `/` and `.` into `-` and would otherwise turn a traversal attempt into
@@ -98,7 +98,7 @@ function resolveScratchUri(
     // ── Reject a hostile raw name before slugify can neuter it into an
     // innocent-looking accepted one ──────────────────────────────────────────
     const rawResolved = path.resolve(dir.fsPath, baseName);
-    if (!isPathWithin(root, rawResolved)) {
+    if (!VaultPath.isWithin(root, rawResolved)) {
         return undefined;
     }
 
@@ -109,7 +109,7 @@ function resolveScratchUri(
 
     // ── Final assertion, immediately before the caller writes ─────────────────
     const resolved = path.resolve(dir.fsPath, `${slug}.${ext}`);
-    if (!isPathWithin(root, resolved)) {
+    if (!VaultPath.isWithin(root, resolved)) {
         return undefined;
     }
     return vscode.Uri.file(resolved);

@@ -3,9 +3,8 @@ import type { ParsedArtifactFile, ParsedVar } from '../types/parsed-artifact.typ
 import type { VarSubSet, VarsEditPayload } from '../types/varset.types.js';
 import type { ArtifactFormModel } from '../types/artifact-form.types.js';
 import type { VarsFile } from '../types/engine.types.js';
-import { getEngine } from '../engine/engine.vscode.js';
+import { getEngine, getSessionVault } from '../app/bridge.js';
 import { varsFileToParsed } from '../engine/adapt.js';
-import { getSessionVault } from './vault-watch.service.js';
 
 /**
  * True when the engine could not read the file or any of its sub-sets.

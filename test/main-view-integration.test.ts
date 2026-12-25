@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
+import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import { MainViewProvider } from '../src/ui/views/mainView.provider.js';
-import { WebviewHost, type WebviewHostTarget } from '../src/ui/panels/artifactPicker/webviewHost.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import { PreviewPanelController } from '../src/ui/panels/artifactPicker/preview.js';
 import { ensureView, type MainViewPreviewState } from '../src/ui/views/mainView.preview.js';
@@ -30,30 +30,35 @@ function fakeArtifact(): ParsedArtifactFile {
  * they fail on exactly the joins a slice-scoped test cannot reach.
  */
 
+/** What the fake view adds to a `WebviewView`. */
+type FakeView = vscode.WebviewView & { setVisible(v: boolean): void; fireDispose(): void; shows: boolean[]; posted: unknown[] };
+
 /** Minimal stand-in for the `WebviewView` VS Code hands `resolveWebviewView`. */
-function fakeView(): vscode.WebviewView & { setVisible(v: boolean): void; fireDispose(): void; shows: boolean[] } {
+function fakeView(): FakeView {
     const disposeListeners: Array<() => void> = [];
     const visibilityListeners: Array<() => void> = [];
     let visible = true;
     const shows: boolean[] = [];
+    const posted: unknown[] = [];
     const view = {
         webview: {
             options: {},
             html: '',
             cspSource: 'vscode-webview:',
             asWebviewUri: (u: vscode.Uri) => u,
-            postMessage: async () => true,
+            postMessage: async (m: unknown) => { posted.push(m); return true; },
             onDidReceiveMessage: () => new vscode.Disposable(() => { /* no listeners in this fake */ }),
         },
         get visible() { return visible; },
         onDidChangeVisibility: (l: () => void) => { visibilityListeners.push(l); return new vscode.Disposable(() => { /* kept for the test's lifetime */ }); },
         onDidDispose: (l: () => void) => { disposeListeners.push(l); return new vscode.Disposable(() => { /* kept for the test's lifetime */ }); },
         shows,
+        posted,
         show: (preserveFocus?: boolean) => { shows.push(preserveFocus === true); },
         setVisible(v: boolean) { visible = v; for (const l of visibilityListeners) { l(); } },
         fireDispose() { for (const l of disposeListeners) { l(); } },
     };
-    return view as unknown as vscode.WebviewView & { setVisible(v: boolean): void; fireDispose(): void; shows: boolean[] };
+    return view as unknown as FakeView;
 }
 
 suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
@@ -162,76 +167,49 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
     // ── Gate 2: no cross-session leakage across an artifact swap ─────────────
 
     test('a message queued for artifact A never reaches artifact B', () => {
-        const posted: unknown[] = [];
-        let visible = false;
-        const target: WebviewHostTarget = {
-            postMessage: m => { posted.push(m); return true; },
-            html: '',
-            cspSource: 'vscode-webview:',
-            asWebviewUri: u => u,
-            get visible() { return visible; },
-            onDidChangeViewState: () => ({ dispose() { /* not exercised here */ } }),
-            onDidDispose: () => ({ dispose() { /* not exercised here */ } }),
-        };
-        const host = new WebviewHost(target);
+        const view = fakeView();
+        view.setVisible(false);
+        const host = new WebviewChannel(new Set());
+        host.attach(view);
 
         // Artifact A's update arrives while the pane is hidden, so it queues.
         host.post({ command: 'fileUpdated', artifact: 'A' });
 
         // The user hovers artifact B: the preview swaps and the queue is dropped,
         // because A's message addresses a document that no longer exists.
-        host.clearQueue();
+        host.clear();
 
-        visible = true;
-        const flushed = host.flushOnVisible();
+        view.setVisible(true);
 
-        assert.deepStrictEqual(flushed, [], 'A queued message survived the artifact swap');
-        assert.deepStrictEqual(posted, [], 'A stale message reached the sink after the swap');
+        assert.deepStrictEqual(view.posted, [], 'A stale message reached the sink after the swap');
     });
 
-    test('clearQueue is non-terminal — the host still works afterwards', () => {
-        const posted: unknown[] = [];
-        let visible = false;
-        const target: WebviewHostTarget = {
-            postMessage: m => { posted.push(m); return true; },
-            html: '',
-            cspSource: 'vscode-webview:',
-            asWebviewUri: u => u,
-            get visible() { return visible; },
-            onDidChangeViewState: () => ({ dispose() { /* not exercised here */ } }),
-            onDidDispose: () => ({ dispose() { /* not exercised here */ } }),
-        };
-        const host = new WebviewHost(target);
+    test('clear is non-terminal — the host still works afterwards', () => {
+        const view = fakeView();
+        view.setVisible(false);
+        const host = new WebviewChannel(new Set());
+        host.attach(view);
 
         host.post({ command: 'fileUpdated', artifact: 'A' });
-        host.clearQueue();
+        host.clear();
         host.post({ command: 'fileUpdated', artifact: 'B' });
 
-        visible = true;
-        host.flushOnVisible();
+        view.setVisible(true);
 
-        assert.deepStrictEqual(posted, [{ command: 'fileUpdated', artifact: 'B' }],
-            'clearQueue either killed the host or failed to drop A');
+        assert.deepStrictEqual(view.posted, [{ command: 'fileUpdated', artifact: 'B' }],
+            'clear either killed the host or failed to drop A');
     });
 
     // ── Gate 2b: the SWAP PATH clears the queue, not just the method ─────────
 
-    test('showPreview itself clears the queue — the wiring, not just clearQueue()', async () => {
-        // The first Gate 2 tests called `clearQueue()` by hand, so deleting both
+    test('showPreview itself clears the queue — the wiring, not just clear()', async () => {
+        // The first Gate 2 tests called `clear()` by hand, so deleting both
         // of its call sites left the suite green: the method was covered and the
         // *wiring* was not. Same shape as #117, one layer out (ledger #119).
-        const posted: unknown[] = [];
-        let visible = false;
-        const target: WebviewHostTarget = {
-            postMessage: m => { posted.push(m); return true; },
-            html: '',
-            cspSource: 'vscode-webview:',
-            asWebviewUri: u => u,
-            get visible() { return visible; },
-            onDidChangeViewState: () => ({ dispose() { /* not exercised */ } }),
-            onDidDispose: () => ({ dispose() { /* not exercised */ } }),
-        };
-        const host = new WebviewHost(target);
+        const view = fakeView();
+        view.setVisible(false);
+        const host = new WebviewChannel(new Set());
+        host.attach(view);
         const rendered: MainViewPreviewState[] = [];
 
         const controller = new PreviewPanelController({
@@ -253,19 +231,18 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
         // Artifact A's update queues while the pane is hidden.
         host.post({ command: 'fileUpdated', artifact: 'A' });
 
-        // The user picks artifact B. Nobody calls clearQueue() by hand here —
+        // The user picks artifact B. Nobody calls clear() by hand here —
         // showPreview must do it.
         await controller.showPreview(fakeArtifact());
 
-        visible = true;
-        host.flushOnVisible();
+        view.setVisible(true);
 
         // Asserted by command rather than on an empty array: `showPreview` now
         // also posts the pane-width `measurePane` handshake, which is expected
         // traffic. The defect this test exists for is unchanged — A's stale
         // update must never survive the swap — and still fails it.
         assert.deepStrictEqual(
-            posted.filter(m => (m as { command?: string }).command === 'fileUpdated'),
+            view.posted.filter(m => (m as { command?: string }).command === 'fileUpdated'),
             [],
             "artifact A's queued message reached the sink after switching to B — showPreview did not clear the queue");
         assert.strictEqual(rendered.length, 1, 'showPreview did not render');
@@ -280,16 +257,8 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
         // disposal cleared the slot outright, so Cancel, Edit and Insert all went
         // dead in the real pane while all 1163 tests stayed green — nothing here
         // routed a user action *after* a render.
-        let visible = true;
-        const target: WebviewHostTarget = {
-            postMessage: () => true,
-            html: '',
-            cspSource: 'vscode-webview:',
-            asWebviewUri: u => u,
-            get visible() { return visible; },
-            onDidChangeViewState: () => ({ dispose() { /* not exercised */ } }),
-            onDidDispose: () => ({ dispose() { /* not exercised */ } }),
-        };
+        const host = new WebviewChannel(new Set());
+        host.attach(fakeView());
 
         let handler: ((msg: Record<string, unknown>) => void) | undefined;
         let subscriptions = 0;
@@ -301,7 +270,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
             targetEditor: undefined,
             setCache: () => { /* no cache in this test */ },
             onDispose: () => { disposed = true; },
-            host: new WebviewHost(target),
+            host,
             ensureView: async () => { /* pane already "live" */ },
             endPreview: () => { /* not exercised */ },
             showPreviewState: () => { /* rendering covered elsewhere */ },
@@ -334,7 +303,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
         // permanently dead pane (ledger #119). Counting the calls is what pins it.
         let ensureViewCalls = 0;
         const rendered: MainViewPreviewState[] = [];
-        const host = new WebviewHost();
+        const host = new WebviewChannel(new Set());
 
         const controller = new PreviewPanelController({
             extensionUri: vscode.Uri.file('/ext'),
@@ -375,7 +344,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
             targetEditor: undefined,
             setCache: () => { /* no cache here */ },
             onDispose: () => { /* no navigator here */ },
-            host: new WebviewHost(),
+            host: new WebviewChannel(new Set()),
             ensureView,
             endPreview: () => { /* not exercised */ },
             showPreviewState: () => { /* rendering covered elsewhere */ },

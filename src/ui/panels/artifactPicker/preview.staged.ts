@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
-import { confirmModal } from '../../../services/confirm.service.js';
+import { confirmModal } from '../../../app/bridge.js';
 import { engineMeta } from '../../../engine/model.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';

@@ -17,7 +17,7 @@ import * as path from 'node:path';
  *
  * This guard is a direct-interpolation scanner, not a fixed-string diff: it
  * flags every `${vscode.l10n.t(` that is not immediately wrapped by `e(` or
- * `escHtml(`, so re-introducing any of the three (or a fresh unescaped call)
+ * `html.escape(`, so re-introducing any of the three (or a fresh unescaped call)
  * fails it — not just the exact current text.
  */
 
@@ -40,7 +40,7 @@ function stripComments(source: string): string {
 
 /**
  * Finds every `${vscode.l10n.t(` template interpolation in `src` that is not
- * immediately preceded by an escaping call (`e(` or `escHtml(`), i.e. the
+ * immediately preceded by an escaping call (`e(` or `html.escape(`), i.e. the
  * bundle value would land in HTML raw.
  *
  * @param src - Comment-stripped source text.
@@ -52,7 +52,7 @@ function stripComments(source: string): string {
  */
 function findUnescapedL10nInterpolations(src: string): { line: number; snippet: string }[] {
     const offenders: { line: number; snippet: string }[] = [];
-    const re = /\$\{(e|escHtml)?\(?vscode\.l10n\.t\(/g;
+    const re = /\$\{(e|html\.escape)?\(?vscode\.l10n\.t\(/g;
     let match: RegExpExecArray | null;
     while ((match = re.exec(src)) !== null) {
         const wrapped = match[1] !== undefined;
@@ -80,7 +80,7 @@ function scan(relPath: string): { line: number; snippet: string }[] {
 }
 
 suite('l10n — bundle values never reach webview HTML unescaped', () => {
-    test('settings.panel.ts wraps every l10n.t interpolation in escHtml', () => {
+    test('settings.panel.ts wraps every l10n.t interpolation in html.escape', () => {
         const offenders = scan('ui/panels/settings.panel.ts');
         assert.deepStrictEqual(offenders, [],
             `unescaped vscode.l10n.t(...) interpolation(s) in settings.panel.ts:\n${
@@ -96,14 +96,14 @@ suite('l10n — bundle values never reach webview HTML unescaped', () => {
 });
 
 /**
- * Part 3 guard: a client-script `jsStr`-wrapped localised constant that lands
+ * Part 3 guard: a client-script `scriptString`-wrapped localised constant that lands
  * in HTML (an attribute or `innerHTML`) must be escaped BEFORE it is quoted
- * as a JS string literal — `jsStr(escHtml(...))`. `jsStr` alone guarantees a
+ * as a JS string literal — `html.scriptString(html.escape(...))`. `scriptString` alone guarantees a
  * valid JS string literal and nothing more; these client scripts then build
- * HTML by concatenation, so the value crosses a second boundary `jsStr` never
+ * HTML by concatenation, so the value crosses a second boundary `scriptString` never
  * covered. Proven exploitable: bundle value `Bloque" onmouseover="alert(1)`
- * breaks out of a `placeholder="..."` attribute with `jsStr` alone, and is
- * contained once `escHtml` runs first.
+ * breaks out of a `placeholder="..."` attribute with `scriptString` alone, and is
+ * contained once `escape` runs first.
  *
  * This is a shape scanner, not a fixed-string diff, so it catches a *new*
  * site introduced later in the same wrong shape — not just today's 10. It
@@ -111,35 +111,35 @@ suite('l10n — bundle values never reach webview HTML unescaped', () => {
  * or an `errors.push({ msg })` object: escaping those double-escapes and
  * renders entities literally in the UI.
  */
-suite('l10n — jsStr client-script constants never reach an HTML sink unescaped', () => {
+suite('l10n — scriptString client-script constants never reach an HTML sink unescaped', () => {
     /**
-     * Finds every `const NAME = jsStr(...)` declaration in `src` and records
-     * whether its argument already contains an `escHtml(` call.
+     * Finds every `const NAME = html.scriptString(...)` declaration in `src` and records
+     * whether its argument already contains an `html.escape(` call.
      *
      * @param src - Comment-stripped source text.
      * @returns Map of constant name → "already escaped".
      *
      * @example
-     * findJsStrConsts("const X_JS = jsStr(escHtml(vscode.l10n.t('Hi')));")
+     * findScriptConsts("const X_JS = html.scriptString(html.escape(vscode.l10n.t('Hi')));")
      * // → Map { 'X_JS' => true }
      */
-    function findJsStrConsts(src: string): Map<string, boolean> {
+    function findScriptConsts(src: string): Map<string, boolean> {
         const out = new Map<string, boolean>();
-        const re = /const\s+(\w+)\s*=\s*jsStr\(([\s\S]*?)\);/g;
+        const re = /const\s+(\w+)\s*=\s*(?:[\w.]+\.)?scriptString\(([\s\S]*?)\);/g;
         let match: RegExpExecArray | null;
         while ((match = re.exec(src)) !== null) {
-            out.set(match[1], /escHtml\(/.test(match[2]));
+            out.set(match[1], /\.escape\(/.test(match[2]));
         }
         return out;
     }
 
     /**
-     * Finds every `${NAME}` usage of a known `jsStr` constant and classifies
+     * Finds every `${NAME}` usage of a known `scriptString` constant and classifies
      * the line it appears on as an HTML sink (attribute/`innerHTML` text) or
      * a safe sink (`.textContent`, or an `errors.push({ msg })`-style object).
      *
      * @param src - Comment-stripped source text.
-     * @param constNames - Names returned by {@link findJsStrConsts}.
+     * @param constNames - Names returned by {@link findScriptConsts}.
      * @returns One entry per usage, tagged `isSafe` / `isHtmlSink`.
      *
      * @example
@@ -164,46 +164,49 @@ suite('l10n — jsStr client-script constants never reach an HTML sink unescaped
     }
 
     /**
-     * Scans a `src/`-relative client-script file for `jsStr` constants that
-     * reach an HTML sink without an inner `escHtml(`.
+     * Scans a `src/`-relative client-script file for `scriptString` constants that
+     * reach an HTML sink without an inner `escape(`.
      *
      * @param relPath - Path relative to `src/`.
+     * @param atLeast - Constants the file is known to hold: a search that finds fewer looks for the wrong spelling.
      * @returns Offending usages, if any.
      *
      * @example
-     * scanClientScript('ui/panels/artifactPicker/preview.clientJs.ts')
+     * scanClientScript('ui/panels/artifactPicker/preview.clientJs.ts', 2)
      */
-    function scanClientScript(relPath: string): { name: string; line: number; text: string }[] {
+    function scanClientScript(relPath: string, atLeast: number): { name: string; line: number; text: string }[] {
         const src = stripComments(fs.readFileSync(path.join(ROOT, 'src', relPath), 'utf8'));
-        const consts = findJsStrConsts(src);
+        const consts = findScriptConsts(src);
+        assert.ok(consts.size >= atLeast, `found ${consts.size} scriptString constants in ${relPath}, expected at least ${atLeast}`);
         const usages = findUsages(src, [...consts.keys()]);
         return usages
             .filter(u => u.isHtmlSink && !(u.isSafe && !u.isHtmlSink) && !consts.get(u.name))
             .map(({ name, line, text }) => ({ name, line, text }));
     }
 
-    test('form.clientJs.ts escapes every jsStr constant before it reaches HTML', () => {
-        const offenders = scanClientScript('ui/panels/artifactForm/form.clientJs.ts');
+    test('form.clientJs.ts escapes every scriptString constant before it reaches HTML', () => {
+        const offenders = scanClientScript('ui/panels/artifactForm/form.clientJs.ts', 14);
         assert.deepStrictEqual(offenders, [],
-            `jsStr constant(s) reach HTML without escHtml in form.clientJs.ts:\n${
+            `scriptString constant(s) reach HTML without escape in form.clientJs.ts:\n${
                 offenders.map(o => `  line ${o.line} (${o.name}): ${o.text}`).join('\n')}`);
     });
 
-    test('preview.clientJs.ts escapes every jsStr constant before it reaches HTML', () => {
-        const offenders = scanClientScript('ui/panels/artifactPicker/preview.clientJs.ts');
+    test('preview.clientJs.ts escapes every scriptString constant before it reaches HTML', () => {
+        const offenders = scanClientScript('ui/panels/artifactPicker/preview.clientJs.ts', 2);
         assert.deepStrictEqual(offenders, [],
-            `jsStr constant(s) reach HTML without escHtml in preview.clientJs.ts:\n${
+            `scriptString constant(s) reach HTML without escape in preview.clientJs.ts:\n${
                 offenders.map(o => `  line ${o.line} (${o.name}): ${o.text}`).join('\n')}`);
     });
 
     test('does not flag a constant that only reaches .textContent or an errors object', () => {
         const src = [
-            "const SAFE_JS = jsStr(vscode.l10n.t('Invalid name.'));",
+            "const SAFE_JS = html.scriptString(vscode.l10n.t('Invalid name.'));",
             'nameError.textContent = ${SAFE_JS};',
             "errors.push({ field: 'title', msg: ${SAFE_JS} });",
         ].join('\n');
-        const consts = findJsStrConsts(src);
+        const consts = findScriptConsts(src);
         const usages = findUsages(src, [...consts.keys()]);
+        assert.strictEqual(usages.length, 2);
         assert.ok(usages.every(u => u.isSafe), 'safe-sink usages must not be flagged as HTML sinks');
     });
 });

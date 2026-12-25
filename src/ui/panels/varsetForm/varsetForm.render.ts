@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
-import { escHtml, styleLinkTags } from '../../../utils/html.js';
-import { jsStr, WEBVIEW_ESC_LBL_JS } from '../artifactPicker/webviewSnippets.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { WEBVIEW_ESC_LBL_JS } from '../artifactPicker/webviewSnippets.js';
 import { buildTagsField, TAGS_FIELD_CLIENT_JS } from '../shared/tagsField.js';
 import { buildReorderButtons } from '../shared/reorderControls.js';
 import { renderSubSetGroup, SUBSET_EDIT_CLIENT_JS } from './varsetForm.subsets.js';
 import type { VarSetFormPayload, VarsEditPayload, VarsEditWirePayload } from '../../../types/varset.types.js';
+
+const html = new Html();
 
 /** Every variable name carries this prefix; the form shows it fixed and edits only the rest. */
 const VK_PREFIX = 'VK-';
@@ -26,7 +28,7 @@ const VK_PREFIX = 'VK-';
 function renderVarNameCell(name: string, inputAttrs: string): string {
     const rest = name.startsWith(VK_PREFIX) ? name.slice(VK_PREFIX.length) : name;
     return `<td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">${VK_PREFIX}</span>`
-        + `<input class="form-input var-input" data-role="name"${inputAttrs} aria-label="${escHtml(vscode.l10n.t('Variable name'))}" value="${escHtml(rest)}"></div></td>`;
+        + `<input class="form-input var-input" data-role="name"${inputAttrs} aria-label="${html.escape(vscode.l10n.t('Variable name'))}" value="${html.escape(rest)}"></div></td>`;
 }
 
 /**
@@ -60,19 +62,19 @@ export function renderVarPairRows(pairs: [string, string][], subSetIndex?: numbe
     // Edit-mode actions: the shared ↑/↓ (row order = order in the file) + remove.
     const actionsCell = (i: number): string => isEdit
         ? `
-        <td class="var-actions">${buildReorderButtons('var-row', i, pairs.length)}<button class="row-remove" title="${escHtml(vscode.l10n.t('Remove variable'))}" aria-label="${escHtml(vscode.l10n.t('Remove variable'))}"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>`
+        <td class="var-actions">${buildReorderButtons('var-row', i, pairs.length)}<button class="row-remove" title="${html.escape(vscode.l10n.t('Remove variable'))}" aria-label="${html.escape(vscode.l10n.t('Remove variable'))}"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>`
         : '';
     const rowsHtml = pairs.map(([name, value], i) => {
         const nameAttrs = ' data-index="' + i + '"' + subsetAttr;
         return `
       <tr class="var-row">
         ${renderVarNameCell(name, nameAttrs)}
-        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="${i}"${subsetAttr} value="${escHtml(value)}"></td>${actionsCell(i)}
+        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="${i}"${subsetAttr} value="${html.escape(value)}"></td>${actionsCell(i)}
       </tr>`;
     }).join('');
     const table = `<table class="vars-table"><tbody>${rowsHtml}</tbody></table>`;
     if (!isEdit) { return table; }
-    const addLabel = escHtml(vscode.l10n.t('Add variable'));
+    const addLabel = html.escape(vscode.l10n.t('Add variable'));
     return `${table}<button class="add-var-row">${addLabel}</button>`;
 }
 
@@ -84,7 +86,7 @@ export function renderVarPairRows(pairs: [string, string][], subSetIndex?: numbe
  * precedent this follows): inline `<style nonce>` plus one `<script nonce>`
  * IIFE with a single `acquireVsCodeApi()` call built from
  * {@link buildVarSetFormClientJs}. Rows are server-rendered and pre-escaped
- * through {@link escHtml}. The client script DOES build HTML — the shared tags
+ * through {@link Html.escape}. The client script DOES build HTML — the shared tags
  * field and the added variable rows — so it carries `esc` via
  * `WEBVIEW_ESC_LBL_JS`.
  *
@@ -104,7 +106,7 @@ export function renderVarPairRows(pairs: [string, string][], subSetIndex?: numbe
  * @example
  * renderVarSetFormHtml(
  *     { title: 'Local Dev', description: '', tags: ['api'], pairs: [['VK-host', 'localhost']] },
- *     ['base.css', 'form.css'], webview.cspSource, getNonce(),
+ *     ['base.css', 'form.css'], webview.cspSource, html.nonce(),
  * )
  */
 export function renderVarSetFormHtml(
@@ -114,7 +116,7 @@ export function renderVarSetFormHtml(
     nonce: string,
     mode: 'create' | 'edit' = 'create',
 ): string {
-    const safeNonce = escHtml(nonce);
+    const safeNonce = html.escape(nonce);
     // cspSource is the webview's own opaque scheme token (e.g.
     // `vscode-webview://…`), not vault/user content, so it is interpolated
     // raw here — the same choice `renderIdleHtml` (mainView.render.ts:149)
@@ -130,7 +132,7 @@ export function renderVarSetFormHtml(
         + `style-src ${cspSource} 'nonce-${safeNonce}';${fontSrc}`;
 
     // Tags are vault frontmatter (untrusted) and this value is embedded inside
-    // an inline <script>, not HTML text — escHtml (meant for HTML/attributes)
+    // an inline <script>, not HTML text — Html.escape (meant for HTML/attributes)
     // would not stop a tag containing "</script>" from closing the block
     // early. `<` → `<` is the standard guard for JSON-in-<script>.
     const backslash = String.fromCodePoint(92);
@@ -145,14 +147,14 @@ export function renderVarSetFormHtml(
         ? renderVarPairRows(payload.pairs)
         : `<div id="vsfSubSets">${payload.subSets.map((sub, i) =>
             renderSubSetGroup(sub.heading, i, payload.subSets.length, renderVarPairRows(sub.pairs, i), sub.description)).join('')}</div>
-      <button class="add-subset">${escHtml(vscode.l10n.t('Add sub-set'))}</button>`;
+      <button class="add-subset">${html.escape(vscode.l10n.t('Add sub-set'))}</button>`;
 
     return /* html */`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
-${styleLinkTags(cssUris)}
+${html.styleLinks([cssUris].flat())}
 <style nonce="${safeNonce}">
   .varset-form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
   .varset-form-error { color: var(--vscode-errorForeground, #f48771); font-size: 0.85rem; }
@@ -161,22 +163,22 @@ ${styleLinkTags(cssUris)}
 <body class="form-body">
   <div class="form-panel">
     <div class="form-section">
-      <label for="vsfTitle">${escHtml(vscode.l10n.t('Name'))}</label>
-      <input class="form-input" id="vsfTitle" value="${escHtml(payload.title)}">
+      <label for="vsfTitle">${html.escape(vscode.l10n.t('Name'))}</label>
+      <input class="form-input" id="vsfTitle" value="${html.escape(payload.title)}">
     </div>
     <div class="form-section">
-      <label for="vsfDescription">${escHtml(vscode.l10n.t('Description'))}</label>
-      <textarea class="form-input form-textarea" id="vsfDescription">${escHtml(payload.description)}</textarea>
+      <label for="vsfDescription">${html.escape(vscode.l10n.t('Description'))}</label>
+      <textarea class="form-input form-textarea" id="vsfDescription">${html.escape(payload.description)}</textarea>
     </div>
     ${buildTagsField(payload.tags)}
     <div class="form-section">
-      <label>${escHtml(vscode.l10n.t('Variables'))}</label>
+      <label>${html.escape(vscode.l10n.t('Variables'))}</label>
       ${rowsHtml}
     </div>
     <div id="vsfError" class="varset-form-error" hidden></div>
     <div class="varset-form-actions">
-      <button id="vsfCancel">${escHtml(vscode.l10n.t('Cancel'))}</button>
-      <button id="vsfSave">${escHtml(vscode.l10n.t('Save'))}</button>
+      <button id="vsfCancel">${html.escape(vscode.l10n.t('Cancel'))}</button>
+      <button id="vsfSave">${html.escape(vscode.l10n.t('Save'))}</button>
     </div>
   </div>
 <script nonce="${safeNonce}">
@@ -237,7 +239,7 @@ export function buildVarSetFormClientJs(mode: 'create' | 'edit', tagsJs: string)
   // name is not doubled.
   function vkName(rest) {
     if (rest === '') { return ''; }
-    return rest.indexOf(${jsStr(VK_PREFIX)}) === 0 ? rest : ${jsStr(VK_PREFIX)} + rest;
+    return rest.indexOf(${html.scriptString(VK_PREFIX)}) === 0 ? rest : ${html.scriptString(VK_PREFIX)} + rest;
   }
 
   // Tags are LIVE, not the render-time array: this used to post \`tags: [...]\`
@@ -260,9 +262,9 @@ ${TAGS_FIELD_CLIENT_JS}
     const tr = document.createElement('tr');
     tr.className = 'var-row';
     tr.innerHTML =
-      '<td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">${VK_PREFIX}</span><input class="form-input var-input" data-role="name" aria-label="' + ${jsStr(escHtml(vscode.l10n.t('Variable name')))} + '" value=""></div></td>' +
+      '<td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">${VK_PREFIX}</span><input class="form-input var-input" data-role="name" aria-label="' + ${html.scriptString(html.escape(vscode.l10n.t('Variable name')))} + '" value=""></div></td>' +
       '<td class="var-default"><input class="form-input var-input" data-role="value" value=""></td>' +
-      '<td class="var-actions">' + reorderButtonsHtml('var-row') + '<button class="row-remove" title="' + ${jsStr(escHtml(vscode.l10n.t('Remove variable')))} + '" aria-label="' + ${jsStr(escHtml(vscode.l10n.t('Remove variable')))} + '"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>';
+      '<td class="var-actions">' + reorderButtonsHtml('var-row') + '<button class="row-remove" title="' + ${html.scriptString(html.escape(vscode.l10n.t('Remove variable')))} + '" aria-label="' + ${html.scriptString(html.escape(vscode.l10n.t('Remove variable')))} + '"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>';
     body.appendChild(tr);
     wireRowRemove();
     rowsChanged();

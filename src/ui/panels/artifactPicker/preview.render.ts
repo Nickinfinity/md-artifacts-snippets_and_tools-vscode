@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
 import type { ParsedArtifactFile, ParsedVar } from '../../../types/parsed-artifact.types.js';
-import { escHtml, styleLinkTags } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildCodeBlockHtml } from './codeBlock.js';
 import { PREVIEW_CLIENT_JS } from './preview.clientJs.js';
 import { labelForVar, popupShell } from './preview.helpers.js';
 import { writesWholeFile, isTerminalOnly } from '../../../services/artifact-type-config.service.js';
+
+const html = new Html();
 
 // ── Var-merge helper ─────────────────────────────────────────────────────────
 
@@ -63,7 +65,7 @@ export function renderPreviewHtml(
     varSources: Record<string, string> = {},
     insertAvailable = true,
 ): string {
-    const e = escHtml;
+    const e = (text: string): string => html.escape(text);
     const title    = e(a.frontmatter.title || a.fileName);
     const type     = e(a.frontmatter.artifactType);
     const lang     = a.frontmatter.language ? e(a.frontmatter.language) : '';
@@ -108,7 +110,7 @@ export function renderPreviewHtml(
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
-${styleLinkTags(cssUri)}
+${html.styleLinks([cssUri].flat())}
 </head>
 <body class="popup-body">
   <h1>${title}</h1>
@@ -165,7 +167,7 @@ export function renderMultiBlockPreviewHtml(
     cssUri: string | string[],
     cspSource: string,
 ): string {
-    const e = escHtml;
+    const e = (text: string): string => html.escape(text);
     const title    = e(a.frontmatter.title || a.fileName);
     const type     = e(a.frontmatter.artifactType);
     const lang     = a.frontmatter.language ? e(a.frontmatter.language) : '';
@@ -206,7 +208,7 @@ export function renderMultiBlockPreviewHtml(
  */
 export function renderPopupEmptyHtml(cssUri: string | string[], cspSource: string): string {
     return popupShell(
-        `<p style="text-align:center;margin-top:40px">${escHtml(vscode.l10n.t('Select a file to preview'))}</p>`,
+        `<p style="text-align:center;margin-top:40px">${html.escape(vscode.l10n.t('Select a file to preview'))}</p>`,
         cssUri,
         cspSource,
     );

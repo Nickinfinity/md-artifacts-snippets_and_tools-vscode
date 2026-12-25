@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { PaneWidthController, type PaneMetrics } from '../../../services/pane-width.service.js';
 import { getPreviewWidthSteps, getVariablesHeightFraction, setVariablesHeightFraction } from '../../../services/config.service.js';
 import { varsHeightCss } from '../../../services/pane-layout.service.js';
-import type { HostMessage } from './webviewHost.js';
+import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 
 /** How long a pane measurement may take before the widen loop gives up on the view. */
 const MEASURE_TIMEOUT_MS = 600;
@@ -44,7 +44,7 @@ export class PreviewWidth {
      * @example
      * new PreviewWidth(msg => host.post(msg));
      */
-    constructor(private readonly post: (msg: HostMessage) => void) {}
+    constructor(private readonly post: (msg: WebviewMessage) => void) {}
 
     /**
      * Widens the pane for a preview.

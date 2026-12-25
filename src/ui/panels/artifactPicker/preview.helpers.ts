@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
-import { getEngine } from '../../../engine/engine.vscode.js';
+import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { getEngine, handleWriteError, sendWrite } from '../../../app/bridge.js';
 import { engineMeta, toEngineModel } from '../../../engine/model.js';
-import { EngineRequestError } from '../../../engine/request-error.js';
-import { handleWriteError, sendWrite } from '../../../services/conflict.service.js';
 import { artifactToFormModel } from '../../../commands/create-prefill.helpers.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { out } from './shared.js';
@@ -11,7 +11,8 @@ import { rereadBlock } from './preview.reread.js';
 import { getEntry } from '../../../services/artifact-type-config.service.js';
 import type { ArtifactContext } from '../../../types/artifact.types.js';
 import type { ArtifactType, ParsedArtifactFile, ParsedBlock } from '../../../types/parsed-artifact.types.js';
-import { styleLinkTags } from '../../../utils/html.js';
+
+const html = new Html();
 
 /**
  * Converts a `VK-xxx` variable name to a human-readable input label.
@@ -45,7 +46,7 @@ export function labelForVar(name: string): string {
  * return popupShell('<p>Hello</p>', cssUri, cspSource);
  */
 export function popupShell(body: string, cssUri: string | string[], cspSource = "'unsafe-inline'"): string {
-    const linkTag = styleLinkTags(cssUri);
+    const linkTag = html.styleLinks([cssUri].flat());
     return /* html */`<!DOCTYPE html>
 <html lang="en">
 <head>

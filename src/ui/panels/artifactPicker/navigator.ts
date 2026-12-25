@@ -1,14 +1,13 @@
 import * as path from 'node:path';
+import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
-import { getEngine, requestOrNotify } from '../../../engine/engine.vscode.js';
+import { getEngine, onVaultChanged, requestOrNotify } from '../../../app/bridge.js';
 import { toParsedArtifactFile, toVaultPath } from '../../../engine/adapt.js';
-import { onVaultChanged } from '../../../services/vault-watch.service.js';
 import type { BlockRef } from './preview.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
 import { ArtifactItem, buildItem, isIndexArtifact, PREVIEW_DEBOUNCE_MS, treeToItems } from './navigator.helpers.js';
 import { PreviewPanelController, blockAsArtifact } from './preview.js';
-import { WebviewHost } from './webviewHost.js';
 import { getMainViewProvider, type MainViewProvider } from '../../views/mainView.provider.js';
 import { ensureView } from '../../views/mainView.preview.js';
 import type { InvocationSurface } from './preview.helpers.js';
@@ -18,6 +17,9 @@ import { resolveDestination } from '../destFolderPicker.panel.js';
 import { MultiIndexRunner } from './multiIndex.js';
 import { chooseStepDestination } from './multiIndex.dest.js';
 import { openVarsEditForm } from '../../../commands/open-vars-edit.helpers.js';
+
+/** Messages that say which section or block was saved: while the pane is hidden each one waits, none replaces another. */
+const QUEUE_AS_EVENTS: ReadonlySet<string> = new Set(['sectionSaved', 'blockUpdated']);
 
 /**
  * Opens a QuickPick navigator for the given vault artifact directory.
@@ -108,7 +110,7 @@ class ArtifactNavigator {
     private readonly refreshedUris = new Set<string>();
     private readonly preview: PreviewPanelController;
     /** One transport per picker session; re-attached whenever the pane resolves. */
-    private readonly host = new WebviewHost();
+    private readonly host = new WebviewChannel(QUEUE_AS_EVENTS);
 
     /** Vault-relative POSIX path of the listed dir (`Snippets`, `Snippets/sub`). */
     private currentDir: string;
@@ -154,9 +156,9 @@ class ArtifactNavigator {
             ensureView:   async () => {
                 const pane = requirePane();
                 await ensureView(pane.viewTarget());
-                const target = pane.hostTarget();
-                if (!target) { throw new Error('main pane resolved but exposed no host target'); }
-                this.host.attachTarget(target);
+                const view = pane.resolvedView();
+                if (!view) { throw new Error('main pane resolved but exposed no view'); }
+                this.host.attach(view);
             },
             endPreview:       () => { getMainViewProvider()?.endPreview(); },
             showPreviewState: state => { requirePane().showPreview(state); },

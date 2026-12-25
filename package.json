@@ -834,6 +834,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "highlight.js": "^11.11.1"
+    "highlight.js": "^11.11.1",
+    "md-artifacts-client-lib-ts": "git+https://github.com/Nickinfinity/md-artifacts-client-lib-ts.git#v0.1.0"
   }
 }

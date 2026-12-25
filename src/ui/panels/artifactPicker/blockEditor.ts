@@ -3,8 +3,10 @@ import type { BlockRef } from './preview.types.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { blockAsArtifact } from './preview.helpers.js';
 import { openScratchFile, disposeScratchFile } from '../../../services/scratch-file.service.js';
-import { extForLang, resolveLangId } from '../../../services/language-map.service.js';
+import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import { out } from './shared.js';
+
+const languages = new LanguageCatalog(LANGUAGE_TABLES);
 
 /**
  * Scratch subdirectory this controller owns, under the extension storage dir.
@@ -87,8 +89,8 @@ export class BlockEditController {
 
         // ── Resolve language + cosmetic extension ─────────────────────────────
         const known  = await vscode.languages.getLanguages();
-        const langId = resolveLangId(language, language, known);
-        const ext    = extForLang(langId);
+        const langId = languages.resolve([language, language], known);
+        const ext    = languages.extension(langId);
         // The service REJECTS a name that slugs to empty, where this controller
         // previously fell back to 'block'. Supply that fallback here rather than
         // softening the service: rejection is the service's job, and a default

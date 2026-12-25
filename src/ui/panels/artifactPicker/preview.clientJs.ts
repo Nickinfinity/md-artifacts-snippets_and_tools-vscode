@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import { CODE_BLOCK_CLIENT_JS, INPUT_DEBOUNCE_MS } from './codeBlock.js';
-import { jsStr } from './webviewSnippets.js';
-import { escHtml } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+
+const html = new Html();
 
 /**
  * Localised strings baked into {@link PREVIEW_CLIENT_JS} at import time.
@@ -9,25 +10,25 @@ import { escHtml } from '../../../utils/html.js';
  * A webview `<script>` cannot call `vscode.l10n.t` itself — it runs outside
  * the extension host — so the module that *builds* the script string resolves
  * these once, here, at whatever display language VS Code started with, and
- * splices the resulting JS-string-literal (via {@link jsStr}) into the
+ * splices the resulting JS-string-literal (via {@link Html.scriptString}) into the
  * template. `NO_VARS_DEFINED` shares its English source with
  * `preview.render.ts`'s copy (T6.2a) and `FROM_PREFIX` likewise, so the l10n
  * extractor emits one bundle key for each rather than two near-duplicates.
  *
  * `NO_VARS_DEFINED_JS` lands in `innerHTML` (see `rebuildVarInputs` below), so
  * it is escaped BEFORE being quoted as a JS string literal —
- * `jsStr(escHtml(...))`, the inverse of the usual order, because the client
+ * `html.scriptString(html.escape(...))`, the inverse of the usual order, because the client
  * script builds HTML by concatenation and the bundle value crosses both a
  * script-literal boundary and an HTML-sink boundary. `FROM_PREFIX_JS` only
  * ever reaches `.textContent` (see `varSources` handling), so it stays
- * `jsStr`-only — wrapping it in `escHtml` too would double-escape and render
+ * `Html.scriptString`-only — wrapping it in `Html.escape` too would double-escape and render
  * entities literally.
  *
  * @example
  * `box.innerHTML = ${NO_VARS_DEFINED_JS};`
  */
-const NO_VARS_DEFINED_JS = jsStr(escHtml(vscode.l10n.t('No variables defined.')));
-const FROM_PREFIX_JS = jsStr(vscode.l10n.t('from: '));
+const NO_VARS_DEFINED_JS = html.scriptString(html.escape(vscode.l10n.t('No variables defined.')));
+const FROM_PREFIX_JS = html.scriptString(vscode.l10n.t('from: '));
 
 /**
  * Client-side JavaScript bundle for the interactive artifact preview popup.

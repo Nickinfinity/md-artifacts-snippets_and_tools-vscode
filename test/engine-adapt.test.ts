@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { EngineArtifact, VarsFile } from '../src/types/engine.types.js';
-import { EngineRequestError } from '../src/engine/request-error.js';
+import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
 import { toParsedArtifactFile, toVaultPath, varsFileToParsed } from '../src/engine/adapt.js';
 
 const read = (n: string): EngineArtifact =>

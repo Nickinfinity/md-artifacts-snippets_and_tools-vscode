@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { getVaultRootUri } from '../services/config.service.js';
 import { engineMeta, toEngineModel } from '../engine/model.js';
-import { sendWrite } from '../services/conflict.service.js';
+import { sendWrite } from '../app/bridge.js';
 import { variablesFileToEditPayload, editPayloadToModel } from '../services/varset.service.js';
 import { openVarSetFormPanel } from '../ui/panels/varsetForm/varsetForm.panel.js';
 import type { VarsEditPayload } from '../types/varset.types.js';

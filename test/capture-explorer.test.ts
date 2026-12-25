@@ -2,8 +2,8 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import { captureExplorerFile } from '../src/commands/capture/explorer.capture.js';
 import type { PrefillFn } from '../src/commands/capture/editor.capture.js';
-import { createFakeEngine, loadOpCases } from './fake-engine.js';
-import { requestOrNotify, startEngine } from '../src/engine/engine.vscode.js';
+import { FakeEngine, RecordingNotifier, loadOpCases } from './fake-engine.js';
+import { requestOrNotify } from '../src/app/bridge.js';
 import type { EngineModel } from '../src/types/engine.types.js';
 
 /**
@@ -42,10 +42,10 @@ suite('captureExplorerFile', () => {
     });
 
     test('hostile name: engine answers naming.path_injection -> undefined, one toast, name sent untrimmed', async () => {
-        const fake = createFakeEngine();
+        const fake = new FakeEngine();
         fake.on('artifact.prefill', () => ({ error: { code: 'naming.path_injection', params: { field: 'fileName' } } }));
         const toasts: string[] = [];
-        handles.push(startEngine({ spawn: () => fake, enginePath: process.execPath, showError: async m => { toasts.push(m); return undefined; } }));
+        handles.push(fake.connect({ notifier: new RecordingNotifier(toasts) }));
         const result = await captureExplorerFile(
             { fileName: '../../etc/passwd', contents: 'x', languageId: 'plaintext' }, 'AIAgentsConfig',
             p => requestOrNotify('artifact.prefill', p),

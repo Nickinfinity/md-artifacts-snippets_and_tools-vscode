@@ -3,31 +3,32 @@ import { CODE_BLOCK_CLIENT_JS } from '../artifactPicker/codeBlock.js';
 import { TAGS_FIELD_CLIENT_JS } from '../shared/tagsField.js';
 import { REORDER_CLIENT_JS } from '../shared/reorderControls.js';
 import { FORM_BLOCK_TOOLS_JS } from './formBlockTools.clientJs.js';
-import { jsStr } from '../artifactPicker/webviewSnippets.js';
-import { escHtml } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+
+const html = new Html();
 
 // Localised client-script literals — resolved once at import time (extension
 // host), spliced bare into the template below (see preview.clientJs.ts JSDoc).
 // Every constant that lands in HTML (an attribute or innerHTML) is escaped
-// BEFORE it is quoted as a JS string literal — `jsStr(escHtml(...))` — because
+// BEFORE it is quoted as a JS string literal — `html.scriptString(html.escape(...))` — because
 // the client script builds HTML by concatenation, so a bundle value crosses
-// two boundaries: script literal, then HTML sink. `jsStr` alone only covers
+// two boundaries: script literal, then HTML sink. `Html.scriptString` alone only covers
 // the first. The tags field's own strings ('Remove {0}', 'Add tag…') live in
 // `shared/tagsField.ts` alongside the behaviour that uses them.
-const BLOCK_HEADING_JS = jsStr(escHtml(vscode.l10n.t('Block heading')));
-const EXPAND_BLOCK_JS = jsStr(escHtml(vscode.l10n.t('Expand block in editor')));
-const CLEAR_BLOCK_JS = jsStr(escHtml(vscode.l10n.t('Clear code in this block')));
-const EXPAND_TIP_JS = jsStr(escHtml(vscode.l10n.t('Open this code in a full editor tab. Save there to bring your changes back to the form.')));
-const CLEAR_TIP_JS = jsStr(escHtml(vscode.l10n.t('Clear all the code in this block. You are asked to confirm first.')));
-const TOGGLE_BLOCK_JS = jsStr(escHtml(vscode.l10n.t('Toggle block')));
-const DESCRIPTION_JS = jsStr(escHtml(vscode.l10n.t('Description')));
-const OPTIONAL_BLOCK_DESC_JS = jsStr(escHtml(vscode.l10n.t('Optional block description')));
-const TITLE_REQUIRED_JS = jsStr(vscode.l10n.t('Title is required.'));
-const NEEDS_CODE_JS = jsStr(vscode.l10n.t('At least one block must have code.'));
-const NEEDS_HEADINGS_JS = jsStr(vscode.l10n.t('Every block must have a heading.'));
-const INVALID_NAME_JS = jsStr(vscode.l10n.t('Invalid name.'));
-const DEFAULT_VALUE_JS = jsStr(escHtml(vscode.l10n.t('Default value')));
-const VARIABLES_LABEL_JS = jsStr(escHtml(vscode.l10n.t('Variables')));
+const BLOCK_HEADING_JS = html.scriptString(html.escape(vscode.l10n.t('Block heading')));
+const EXPAND_BLOCK_JS = html.scriptString(html.escape(vscode.l10n.t('Expand block in editor')));
+const CLEAR_BLOCK_JS = html.scriptString(html.escape(vscode.l10n.t('Clear code in this block')));
+const EXPAND_TIP_JS = html.scriptString(html.escape(vscode.l10n.t('Open this code in a full editor tab. Save there to bring your changes back to the form.')));
+const CLEAR_TIP_JS = html.scriptString(html.escape(vscode.l10n.t('Clear all the code in this block. You are asked to confirm first.')));
+const TOGGLE_BLOCK_JS = html.scriptString(html.escape(vscode.l10n.t('Toggle block')));
+const DESCRIPTION_JS = html.scriptString(html.escape(vscode.l10n.t('Description')));
+const OPTIONAL_BLOCK_DESC_JS = html.scriptString(html.escape(vscode.l10n.t('Optional block description')));
+const TITLE_REQUIRED_JS = html.scriptString(vscode.l10n.t('Title is required.'));
+const NEEDS_CODE_JS = html.scriptString(vscode.l10n.t('At least one block must have code.'));
+const NEEDS_HEADINGS_JS = html.scriptString(vscode.l10n.t('Every block must have a heading.'));
+const INVALID_NAME_JS = html.scriptString(vscode.l10n.t('Invalid name.'));
+const DEFAULT_VALUE_JS = html.scriptString(html.escape(vscode.l10n.t('Default value')));
+const VARIABLES_LABEL_JS = html.scriptString(html.escape(vscode.l10n.t('Variables')));
 
 // ── Exported client JS bundle ─────────────────────────────────────────────────
 

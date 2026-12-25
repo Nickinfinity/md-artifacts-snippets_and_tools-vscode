@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
-import { escHtml } from '../../../utils/html.js';
-import { jsStr } from '../artifactPicker/webviewSnippets.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+
+const html = new Html();
 
 /**
  * THE editable tags field — markup and client behaviour, for every form that
@@ -34,8 +35,8 @@ import { jsStr } from '../artifactPicker/webviewSnippets.js';
 export function buildTagChips(tags: string[]): string {
     if (tags.length === 0) { return ''; }
     return tags.map(tag => {
-        const safe = escHtml(tag);
-        const removeLabel = escHtml(vscode.l10n.t('Remove {0}', tag));
+        const safe = html.escape(tag);
+        const removeLabel = html.escape(vscode.l10n.t('Remove {0}', tag));
         return `    <span class="tag-chip">${safe}<button class="tag-remove" data-tag="${safe}" aria-label="${removeLabel}">×</button></span>\n`;
     }).join('');
 }
@@ -56,9 +57,9 @@ export function buildTagsField(tags: string[], labelClass = ''): string {
     const chips = buildTagChips(tags);
     const labelAttr = labelClass !== '' ? ` class="${labelClass}"` : '';
     return `<div class="form-section">
-  <div${labelAttr}>${escHtml(vscode.l10n.t('Tags'))}</div>
+  <div${labelAttr}>${html.escape(vscode.l10n.t('Tags'))}</div>
   <div class="tags-row" id="tags-row">
-${chips}    <input type="text" id="tag-input" class="tag-input" placeholder="${escHtml(vscode.l10n.t('Add tag…'))}">
+${chips}    <input type="text" id="tag-input" class="tag-input" placeholder="${html.escape(vscode.l10n.t('Add tag…'))}">
   </div>
 </div>`;
 }
@@ -85,10 +86,10 @@ export const TAGS_FIELD_CLIENT_JS = `
     const chips = tags.map(function(t) {
       const safeTag = esc(t); // untrusted tag text — escape before it hits an attribute
       return '<span class="tag-chip">' + safeTag +
-        '<button class="tag-remove" data-tag="' + safeTag + '" aria-label="' + ${jsStr(escHtml(vscode.l10n.t('Remove {0}', '{0}')))}.replace('{0}', safeTag) + '">\\xd7</button>' +
+        '<button class="tag-remove" data-tag="' + safeTag + '" aria-label="' + ${html.scriptString(html.escape(vscode.l10n.t('Remove {0}', '{0}')))}.replace('{0}', safeTag) + '">\\xd7</button>' +
         '</span>';
     }).join('');
-    row.innerHTML = chips + (input ? input.outerHTML : '<input type="text" id="tag-input" class="tag-input" placeholder="' + ${jsStr(escHtml(vscode.l10n.t('Add tag…')))} + '">');
+    row.innerHTML = chips + (input ? input.outerHTML : '<input type="text" id="tag-input" class="tag-input" placeholder="' + ${html.scriptString(html.escape(vscode.l10n.t('Add tag…')))} + '">');
     wireTagInput();
   }
 

@@ -25,14 +25,14 @@ src/
 │   ├── variables-info.command.ts     # View Info — the Variables adapter for the info popup
 │   ├── var-name-prompt.helpers.ts    # Pane prompts with the fixed VK- prefix
 │   └── variables-apply.command.ts · variables-search.command.ts
-├── engine/                           # THE engine client — the only code that talks to `mda`
-│   ├── session.ts                    # NDJSON JSON-RPC framing, ids, pending, timeout (the only wire code)
-│   ├── supervisor.ts                 # spawn, handshake (protocol 2.4, O-2 type check), restart with backoff
-│   ├── engine.vscode.ts              # the VS Code edge: real spawn, Output channel, getEngine() (sole child_process)
-│   ├── locate.ts                     # find the binary (setting → PATH), install hint
-│   ├── errors.ts                     # THE code → vscode.l10n.t table (en + es)
-│   ├── request-error.ts              # the error a request rejects with
-│   ├── adapt.ts                      # THE engine → extension shape + path conversion (isPathWithin)
+├── app/
+│   ├── snippets-app.ts               # THE Composition Root — builds the package's client, registers everything, starts
+│   ├── bridge.ts                     # Scaffolding: old function names over the app's objects (no new users)
+│   └── snippets-messages.ts          # Texts of the error codes this extension raises itself
+├── ports/                            # What a feature class takes instead of vscode: input · choice · clipboard · terminals · commands
+├── shared/vault-places.ts            # Paths the engine sends → checked places in the vault
+├── engine/                           # Shapes only; the client is the package md-artifacts-client-lib-ts
+│   ├── adapt.ts                      # THE engine → extension shape + path conversion (VaultPath.isWithin)
 │   └── model.ts                      # THE extension ↔ engine write model (copies read layout / paths)
 ├── services/                         # UI-side logic only — every vault rule is the engine's
 │   ├── artifact-type-config.service.ts   # THE ARTIFACTS reader — getEntry, getAllTypes, getFormConfig…
@@ -41,12 +41,9 @@ src/
 │   ├── template.service(.helpers).ts     # resolveOutputFileName — the Create File prompt's default name (W5 R2; ER-5 would retire it)
 │   ├── varset.service.ts                 # VarSetScanner (cache over vars.list), getVarsFileShape, extractSubSets, edit-payload adapters
 │   ├── scratch-file.service.ts           # THE temp edit-file lifecycle (extension storage, O-10) + slugify for scratch names
-│   ├── vault-watch.service.ts            # session vault + FileSystemWatcher cache invalidation (the engine sends no change events)
-│   ├── conflict.service.ts               # THE file.conflict / file.exists UX for every engine write
-│   ├── context.service.ts · language-map.service.ts · preview-target.service.ts
+│   ├── context.service.ts · preview-target.service.ts
 │   ├── pane-width.service.ts         # THE pane-resize rule — closed-loop widen, equal-and-opposite restore (vscode-free)
 │   ├── pane-layout.service.ts        # THE variables-height bounds — clamp + varsHeightCss (vscode-free)
-│   ├── confirm.service.ts            # THE modal confirm — confirmModal (Cancel and Escape both = no)
 │   └── preview-mode.service.ts
 ├── ui/
 │   ├── views/                        # The activity-bar surfaces (WebviewView-based, not TreeDataProvider)
@@ -60,7 +57,7 @@ src/
 │   │   ├── artifactPicker/           # Parts table under Architecture. navigator · codeBlock ·
 │   │   │                             # preview(.render/.clientJs/.helpers/.createFile/.batch) ·
 │   │   │                             # blockEditor · varSetController · varSetDiff ·
-│   │   │                             # multiIndex(.dest) · webviewHost · webviewSnippets · shared
+│   │   │                             # multiIndex(.dest) · webviewSnippets · shared
 │   │   │                             # (+ *.helpers.ts siblings)
 │   │   ├── artifactForm/             # panel(.helpers) · form.html · form.blocks ·
 │   │   │                             # form.clientJs · form.helpers · blockExpand · shared
@@ -71,21 +68,17 @@ src/
 │   │   └── settings.panel.ts · varsetPicker.panel.ts · destFolderPicker.panel.ts
 │   ├── base.css                      # Global reset + bare h1/hr/button — EVERY panel links this
 │   ├── main-view.css                 # Narrow-pane layout overrides for the sidebar preview
-│   ├── codicon.css · codicon.ttf     # Vendored @vscode/codicons — see "One runtime dependency" below
+│   ├── codicon.css · codicon.ttf     # Vendored @vscode/codicons — see "Two runtime dependencies" in packaging.md
 │   └── settings.css · picker.css · form.css · hljs.css · code-block.css · varset.css
 ├── types/
-│   ├── constants.ts                  # ARTIFACTS · LANG_ALIAS · LANG_FENCE · LANG_EXT
+│   ├── constants.ts                  # ARTIFACTS, pane sizes, Variables row actions
 │   ├── parsed-artifact.types.ts      # ArtifactType union, ParsedArtifactFile, ParsedBlock, ParsedVar
 │   ├── multi-index.types.ts          # IndexStep · IndexPlan · DestCandidate · CarryOver · BatchOutcome
 │   ├── info.types.ts                 # InfoModel — what a View Info popup shows (artifact-agnostic)
 │   └── artifact.types.ts · artifact-form.types.ts (CaptureResult) · varset.types.ts
-├── utils/
-│   ├── helpers.ts                    # getNonce() — CSPRNG-backed
-│   ├── html.ts                       # THE escHtml (& < > " ') + styleLinkTags
-│   └── path-containment.ts           # THE containment rule — isPathWithin(root, candidate)
 ├── features/ · providers/            # (empty) reserved
 media/md-artifacts.svg          # Activity-bar container icon — replaceable, referenced by path only
-test/                                 # 1607 tests (W5). fixtures/ (engine/op-cases, engine/recorded) + snapshots/form-html
+test/                                 # fixtures/ (engine/op-cases, engine/recorded) + snapshots/form-html
 ├── snapshots/varset/*.md             # Byte-exact var-set emission goldens — NEVER edit
 ├── snapshots/form-html/*.html        # Form-panel HTML snapshots
 └── drift guards: language-consistency · frontmatter-keys · constants · webview-snippets ·
@@ -96,14 +89,18 @@ test/                                 # 1607 tests (W5). fixtures/ (engine/op-ca
 
 ## Architecture
 
-### Activation flow (`src/extension.ts`)
+### Activation flow (`src/app/snippets-app.ts`)
 
-`activate()` registers the settings/insert/create commands, then **awaits**
-`refreshVaultContext()` — without the await the context keys land late and the
-first right-click shows no items. If no vault path is stored, the Settings panel
-opens automatically. An `onDidChangeConfiguration` listener watches the section
-(via `CONFIG_SECTION`) and re-creates enabled-but-missing directories on Settings
-Sync — **create only, never auto-delete.**
+`SnippetsApp`, started by `extension.ts`, goes through three steps:
+
+1. **build** — log, engine client (lazy: the first request starts the process), error texts,
+   vault, watcher, prompts, then `connectBridge`, before any view can ask for the engine.
+2. **register** — commands, the main pane, the Variables tree with its commands, then the
+   watcher's listener, so the first vault change is not missed.
+3. **start** — asks the engine for the current vault (an error is shown, never thrown: a throw
+   would dispose every command), selects it, then **awaits** `refreshVaultContext()`. Without
+   the await the context keys land late and the first right-click shows no items. Without a
+   vault the Settings panel opens.
 
 ### Settings panel (`src/ui/panels/settings.panel.ts`)
 
@@ -130,7 +127,7 @@ back-compat with `commands/insert.command.ts`.
 | `preview.ts` | `PreviewPanelController` — popup lifecycle + message routing, **including the full-edit flow** (`handleFullEdit`, `'fullEdit'` message): the real `.md` opens in an editor tab, save → `fileUpdated`, change (500 ms) → `updateVars`. There is no `fullEditor.ts`; an earlier version of this table listed one. **Controller only.** |
 | `preview.render.ts` | `renderPreviewHtml`, `renderMultiBlockPreviewHtml`, `renderPopupEmptyHtml`, `mergeVarsWithDefaults` |
 | `preview.clientJs.ts` | `PREVIEW_CLIENT_JS` — the popup's webview-side script |
-| `blockEditor.ts` | `BlockEditController` — one block to a temp file; `normalizeLangId` / `resolveLangId` / `extForLang` |
+| `blockEditor.ts` | `BlockEditController` — one block to a temp file; languages come from the package's `LanguageCatalog` |
 | `varSetController.ts` · `varSetDiff.ts` | Variable-set apply/save routing and diff HTML |
 | `webviewSnippets.ts` | `WEBVIEW_ESC_LBL_JS` — shared client-JS `esc`/`lbl` |
 | `shared.ts` | Single `out` OutputChannel |
@@ -209,8 +206,7 @@ content across a mode switch instead of being torn down and rebuilt.
   preview host: `createWebviewPanel` no longer appears anywhere under
   `src/ui/panels/artifactPicker/`.
 
-Extension→pane transport goes through `WebviewHost` (`artifactPicker/webviewHost.ts`),
-a `vscode`-free wrapper unit-tested against a fake target. It exists because a
+Extension→pane transport goes through the package's `WebviewChannel`. It exists because a
 `WebviewView` breaks assumptions a `WebviewPanel`-based popup could make for
 free — four constraints, each a named fact so the next person does not
 rediscover one through a silently dropped message:
@@ -223,22 +219,16 @@ rediscover one through a silently dropped message:
   that such a view's scripts are suspended; `WebviewPanelOptions` documents the
   same restriction for panels. The option-specific doc governs. This was
   litigated once during review and the finding was withdrawn; do not re-open it.
-  `WebviewHost.post()` queues while hidden and flushes on visible, last-write-wins
-  per `command` (except `QUEUE_AS_EVENTS`, which queue in arrival order because
-  each is a distinct fact rather than a state snapshot). Guard: `test/webview-host.test.ts`.
+  `WebviewChannel.post()` queues while hidden and flushes on visible, last-write-wins
+  per `command` (except `QUEUE_AS_EVENTS` in `navigator.ts`, which queue in arrival order
+  because each is a distinct fact rather than a state snapshot). Guard: the package's
+  `webview-channel.test.ts`.
 - **H2 — hiding a view disposes it, and disposed ≠ cancelled.** A `WebviewView`
-  fires `onDidDispose` on a mere sidebar hide, not only on a real end. `WebviewHost`
-  exposes `onDidDispose` (view instance gone) and `onTeardown` (the extension is
-  actually done with this host, via explicit `teardown()`) as separate events —
-  but **`onTeardown` currently has no subscriber anywhere, and `host.teardown()`
-  has no caller**; nothing wires the batch abort to it. The batch actually aborts
-  in `preview.ts`'s `dispose()` — `this.batch.settle({ kind: 'aborted' })` — reached
-  from cancel, insert, `handleCreateFile` and the navigator's hide/dispose path.
-  H2's conclusion still holds (a hide parks a run rather than cancelling it,
-  because `dispose()` is what a hide reaches, not a cancel-specific path), but
-  the mechanism is `dispose()`, not `onTeardown` — do not go instrument the
-  latter expecting it to fire. Guard: `test/webview-host.test.ts` (dispose vs
-  teardown as distinct events).
+  fires `onDidDispose` on a mere sidebar hide, not only on a real end. The channel
+  lets go of the view and keeps its queue for the next one. The batch aborts in
+  `preview.ts`'s `dispose()` — `this.batch.settle({ kind: 'aborted' })` — reached from
+  cancel, insert, `handleCreateFile` and the navigator's hide/dispose path: a hide parks
+  a run rather than cancelling it.
 - **H3 — `resolveWebviewView` fires lazily, on first reveal.** `executeCommand('<viewId>.focus')`
   settles when the *reveal* completes, not when the provider callback runs, so
   revealing and immediately posting is a race. `ensureView()` (`mainView.preview.ts`)
@@ -319,7 +309,7 @@ round trip itself is the engine's: conformance `serialize/form-*`, `rs-idem-*`).
 Edit-mode save goes back to the same file through `artifact.update`: no folder
 picker, no filename prompt. It sends the read's `expectedHash` and copies its
 `layout` / `frontmatter.paths` (`engine/model.ts`); if the file changed since
-the read, the engine answers `file.conflict` and `conflict.service.ts` shows the
+the read, the engine answers `file.conflict` and the package's `GuardedWrite` shows the
 reload / overwrite modal — nothing is written silently.
 
 **Preview edits are staged, never live.** Typing in the code area *and* saving

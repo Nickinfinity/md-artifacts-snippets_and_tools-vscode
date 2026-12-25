@@ -3,9 +3,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type * as vscode from 'vscode';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
+import { FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { setSessionVault } from '../src/app/bridge.js';
 import { handleDirToggle } from '../src/ui/panels/settings.panel.js';
 
 suite('settings panel through the engine', () => {
@@ -22,10 +21,10 @@ suite('settings panel through the engine', () => {
         fs.mkdirSync(path.join(tmp, '.obsidian'));
         fs.mkdirSync(path.join(tmp, 'Snippets'));
         toasts = [];
-        fake = createFakeEngine();
+        fake = new FakeEngine();
         fake.on('types.set_enabled', () => ({ result: { type: 'Snippet', enabled: false, created: false } }));
         fake.on('types.list', () => ({ result: typeRows }));
-        handle = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: m => { toasts.push(m); return Promise.resolve(undefined); } });
+        handle = fake.connect({ notifier: new RecordingNotifier(toasts) });
         setSessionVault(tmp);
     });
     teardown(() => { setSessionVault(undefined); handle.dispose(); fs.rmSync(tmp, { recursive: true, force: true }); });

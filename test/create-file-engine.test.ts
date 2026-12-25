@@ -3,9 +3,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
+import { FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { setSessionVault } from '../src/app/bridge.js';
 import { askFileName, runCreateFileFlow, type CreateFileIo } from '../src/ui/panels/artifactPicker/preview.createFile.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import type { EngineArtifact, EngineErrorData } from '../src/types/engine.types.js';
@@ -50,8 +49,8 @@ suite('Create File → artifact.write_file', () => {
         ws = fs.mkdtempSync(path.join(os.tmpdir(), 'create-file-engine-'));
         wsUri = vscode.Uri.file(ws);
         asked = []; collisions = 0; collisionAnswer = undefined; toasts.length = 0;
-        fake = createFakeEngine();
-        const h = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: m => { toasts.push(m); return Promise.resolve(undefined); } });
+        fake = new FakeEngine();
+        const h = fake.connect({ notifier: new RecordingNotifier(toasts) });
         setSessionVault('/v');
         dispose = () => { setSessionVault(undefined); h.dispose(); };
         fake.on('artifact.write_file', p => ({ result: { path: path.posix.join((p as { destDir: string }).destDir, (p as { fileName: string }).fileName), hash: 'new', warnings: [] } }));
@@ -161,9 +160,9 @@ suite('Create File — file-name prompt', () => {
     });
 
     test('regression net (green both sides): an engine naming.reserved refusal ⇒ one toast, cancelled, exactly one write_file', async () => {
-        const fake = createFakeEngine();
+        const fake = new FakeEngine();
         const toasts: string[] = [];
-        const h = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: m => { toasts.push(m); return Promise.resolve(undefined); } });
+        const h = fake.connect({ notifier: new RecordingNotifier(toasts) });
         setSessionVault('/v');
         const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'create-file-naming-'));
         try {

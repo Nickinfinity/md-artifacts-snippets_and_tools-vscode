@@ -1,12 +1,14 @@
 import * as vscode from 'vscode';
 import { getCreateFormTypes, getBrowseTypes, getEntry } from '../../services/artifact-type-config.service.js';
-import { escHtml, styleLinkTags } from '../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 // THE create-id scheme — same authority insert.command.ts's artifactCommandId is
 // for insert. Constructing the id inline here would be a second spelling.
 import { createCommandId } from '../../commands/create-from-surface.command.js';
 // THE insert-id scheme, for the same reason.
 import { artifactCommandId } from '../../commands/insert.command.js';
 import type { ArtifactType } from '../../types/parsed-artifact.types.js';
+
+const html = new Html();
 
 /** Command id the pane's Settings row runs — registered by `openSettings.command.ts`. */
 export const SETTINGS_COMMAND_ID = 'md-artifacts.settings';
@@ -116,7 +118,7 @@ export function resolveBrowseCommandId(type: string): string | undefined {
  * Renders the idle-mode webview HTML — a filterable list of rows behind a
  * New/Open toggle, plus a pinned Settings row.
  *
- * Every interpolated value is escaped via `escHtml`. New and Open render the
+ * Every interpolated value is escaped via `Html.escape`. New and Open render the
  * same five labels (D-9 drops the `Create ` prefix so the toggle alone
  * carries the verb); `IDLE_CLIENT_JS` hides whichever list the current mode
  * and filter text do not match, and both lists ship the inactive one already
@@ -135,7 +137,7 @@ export function resolveBrowseCommandId(type: string): string | undefined {
  * @returns Complete HTML document string for `webview.html`.
  *
  * @example
- * renderIdleHtml(buildCreateItems(), [baseCssUri, codiconCssUri], webview.cspSource, getNonce(), buildBrowseItems())
+ * renderIdleHtml(buildCreateItems(), [baseCssUri, codiconCssUri], webview.cspSource, html.nonce(), buildBrowseItems())
  */
 export function renderIdleHtml(
     items: CreateItem[],
@@ -153,7 +155,7 @@ export function renderIdleHtml(
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src ${cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'; font-src ${cspSource};">
-${styleLinkTags(cssUris)}
+${html.styleLinks([cssUris].flat())}
 <style nonce="${nonce}">
   .create-row {
     display: flex;
@@ -184,21 +186,21 @@ ${styleLinkTags(cssUris)}
 </head>
 <body class="popup-body">
   <div class="idle-filter-wrap">
-    <input type="text" id="idleFilter" aria-label="${escHtml(vscode.l10n.t('Filter artifact types'))}" placeholder="${escHtml(vscode.l10n.t('Filter…'))}">
-    <button type="button" id="idleFilterClear" aria-label="${escHtml(vscode.l10n.t('Clear filter'))}" title="${escHtml(vscode.l10n.t('Clear filter'))}" hidden>
+    <input type="text" id="idleFilter" aria-label="${html.escape(vscode.l10n.t('Filter artifact types'))}" placeholder="${html.escape(vscode.l10n.t('Filter…'))}">
+    <button type="button" id="idleFilterClear" aria-label="${html.escape(vscode.l10n.t('Clear filter'))}" title="${html.escape(vscode.l10n.t('Clear filter'))}" hidden>
       <span class="codicon codicon-close" aria-hidden="true"></span>
     </button>
   </div>
   <div class="idle-toggle" role="group">
-    <button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true">${escHtml(vscode.l10n.t('New'))}</button>
-    <button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false">${escHtml(vscode.l10n.t('Open'))}</button>
+    <button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true">${html.escape(vscode.l10n.t('New'))}</button>
+    <button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false">${html.escape(vscode.l10n.t('Open'))}</button>
   </div>
   <div class="create-list">${rows}${browseRows}</div>
   <div class="pane-spacer"></div>
   <div class="pane-footer">
     <button class="create-row" id="paneSettingsBtn">
       <span class="codicon codicon-gear" aria-hidden="true"></span>
-      <span class="create-row-label">${escHtml(vscode.l10n.t('Settings'))}</span>
+      <span class="create-row-label">${html.escape(vscode.l10n.t('Settings'))}</span>
     </button>
   </div>
 <script nonce="${nonce}">
@@ -232,9 +234,9 @@ ${styleLinkTags(cssUris)}
 function renderRows(items: CreateItem[], action: string, icon: string, startHidden: boolean): string {
     const hiddenAttr = startHidden ? ' hidden' : '';
     return items.map(item => `
-      <button class="create-row" data-type="${escHtml(item.type)}" data-action="${escHtml(action)}"${hiddenAttr}>
-        <span class="codicon codicon-${escHtml(icon)}" aria-hidden="true"></span>
-        <span class="create-row-label">${escHtml(item.label)}</span>
+      <button class="create-row" data-type="${html.escape(item.type)}" data-action="${html.escape(action)}"${hiddenAttr}>
+        <span class="codicon codicon-${html.escape(icon)}" aria-hidden="true"></span>
+        <span class="create-row-label">${html.escape(item.label)}</span>
       </button>`).join('');
 }
 

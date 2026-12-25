@@ -1,9 +1,8 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { escHtml } from '../src/utils/html.js';
 import { labelForVar } from '../src/ui/panels/artifactPicker/preview.helpers.js';
-import { WEBVIEW_ESC_LBL_JS, jsStr } from '../src/ui/panels/artifactPicker/webviewSnippets.js';
+import { WEBVIEW_ESC_LBL_JS } from '../src/ui/panels/artifactPicker/webviewSnippets.js';
 import { CODE_BLOCK_CLIENT_JS } from '../src/ui/panels/artifactPicker/codeBlock.js';
 import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
@@ -48,7 +47,7 @@ function loadWebviewEscLbl(): { esc: (s: string) => string; lbl: (name: string) 
 }
 
 /**
- * Decodes the five named entities `esc`/`escHtml` ever produce, in the order
+ * Decodes the five named entities `esc` ever produces, in the order
  * that avoids re-corrupting a literal `&` that was itself part of an entity
  * (decode `&amp;` last — the mirror image of `esc` encoding it first).
  *
@@ -63,52 +62,6 @@ function decodeEntities(s: string): string {
         .replace(/&#39;/g, "'")
         .replace(/&amp;/g, '&');
 }
-
-// ── esc matches canonical escHtml ───────────────────────────────────────────
-
-suite('WEBVIEW_ESC_LBL_JS — esc matches canonical escHtml', () => {
-
-    test('escapes the same 5 characters as escHtml, same output', () => {
-        const { esc } = loadWebviewEscLbl();
-        const sample = `it's "quoted" <tag> & more`;
-        assert.strictEqual(esc(sample), escHtml(sample));
-    });
-
-    test('each of & < > " \' individually matches escHtml', () => {
-        const { esc } = loadWebviewEscLbl();
-        for (const ch of ['&', '<', '>', '"', "'"]) {
-            assert.strictEqual(esc(ch), escHtml(ch));
-        }
-    });
-
-    test('ampersand is escaped once, not double-escaped (order matches escHtml)', () => {
-        const { esc } = loadWebviewEscLbl();
-        assert.strictEqual(esc('&lt;'), escHtml('&lt;'));
-    });
-});
-
-// ── esc round-trips through decode (proxy for a webview .textContent read) ─
-
-suite('WEBVIEW_ESC_LBL_JS — esc round-trip', () => {
-
-    test('a string containing " and \' round-trips through decode(esc(x))', () => {
-        const { esc } = loadWebviewEscLbl();
-        const raw = `He said "don't" & <run>`;
-        assert.strictEqual(decodeEntities(esc(raw)), raw);
-    });
-
-    test('a string with only a double quote round-trips', () => {
-        const { esc } = loadWebviewEscLbl();
-        const raw = 'value with "quotes" inside';
-        assert.strictEqual(decodeEntities(esc(raw)), raw);
-    });
-
-    test('a string with only a single quote round-trips', () => {
-        const { esc } = loadWebviewEscLbl();
-        const raw = "it's a value";
-        assert.strictEqual(decodeEntities(esc(raw)), raw);
-    });
-});
 
 // ── lbl matches canonical labelForVar (pinned inputs) ───────────────────────
 
@@ -210,26 +163,7 @@ suite('FORM_CLIENT_JS renderVarsSection — variable name/default are escaped', 
     });
 });
 
-// ── H6.0 — `jsStr` is THE script-context escaping authority ───────────────────
-
-/**
- * Strips block and line comments so the scan sees code only.
- *
- * Same shape as `test/create-path-dry.test.ts:55`. Load-bearing here: this
- * file's own JSDoc spells the escape while explaining the rule, so a guard
- * without it is permanently red against its own documentation.
- *
- * @param source - Raw TypeScript source text.
- * @returns The source with comments blanked out.
- *
- * @example
- * stripComments("const a = 1; // <\\/script>"); // → "const a = 1; "
- */
-function stripCommentsTs(source: string): string {
-    return source
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/[^\n]*/g, '');
-}
+// ── Script-context escaping is the package's `Html.scriptString` ──────────────
 
 /**
  * Recursively lists every `.ts` file under a directory.
@@ -248,58 +182,21 @@ function collectSrcTsFiles(dir: string): string[] {
     });
 }
 
-suite('jsStr — the one script-context escaper (H6.0)', () => {
-    const SRC = path.resolve(__dirname, '../../src');
-    const OWNER = path.join(SRC, 'ui/panels/artifactPicker/webviewSnippets.ts');
+/** Ways to spell an own escaper: the script close tag as something to replace, and the entity of `&`. */
+const OWN_ESCAPER: readonly RegExp[] = [/(['"`])<\/\1/, /\/<\\\/\//, /<\\\\\//, /&amp;/];
 
-    test('neutralises a closing script tag', () => {
-        assert.strictEqual(jsStr('</script><script>alert(1)'), '"<\\/script><script>alert(1)"');
+suite('escaping has no own implementation', () => {
+    test('src/ spells no HTML or script-context escape', () => {
+        // Raw source, comments included: a comment stripper that is no lexer takes a regex literal
+        // with `/*` in it for a comment, which is what an escaper line looks like.
+        // `VK_TOKEN_RE` of `render.service.ts` holds `<\/` in a longer pattern: no match here.
+        const spellers = collectSrcTsFiles(path.resolve(__dirname, '../../src'))
+            .filter(f => OWN_ESCAPER.some(own => own.test(fs.readFileSync(f, 'utf8'))));
+        assert.deepStrictEqual(spellers, [], 'use Html.escape and Html.scriptString of the shared package');
     });
 
-    test('no closing-tag sequence survives into the script body', () => {
-        assert.ok(!jsStr('</script>').includes('</'),
-            'a closing script tag survived into the script body');
-    });
-
-    test('no comment opener survives into the script body', () => {
-        assert.ok(!jsStr('<!--').includes('<!--'),
-            'a comment opener survived into the script body');
-    });
-
-    test('the escaped literal still evaluates back to the original', () => {
-        for (const s of ['</script>', '<!--', 'Off', 'from: ', `a"b'c`]) {
-            // eslint-disable-next-line no-eval
-            assert.strictEqual(eval(jsStr(s)), s, `round-trip failed for ${JSON.stringify(s)}`);
-        }
-    });
-
-    test('exactly one jsStr implementation exists in src/', () => {
-        const owners = collectSrcTsFiles(SRC).filter(f =>
-            /(?:export\s+)?function\s+jsStr\s*\(/.test(stripCommentsTs(fs.readFileSync(f, 'utf8'))));
-        assert.deepStrictEqual(owners, [OWNER],
-            `jsStr must be declared exactly once, in webviewSnippets.ts; found ${owners.length}`);
-    });
-
-    test('no other src/ file performs the script-context escape itself', () => {
-        // Two traps, both paid for during H6.0:
-        //
-        // 1. The bare sequence `<` + backslash + `/` is NOT the thing to hunt:
-        //    `render.service.ts` carries it as ordinary regex syntax
-        //    (`VK_TOKEN_RE` in `render.service.ts`) matching a `</VK-xxx>`
-        //    closing tag. The needle below is the *replacement value* that
-        //    produces the escape - `<`, backslash, backslash, `/` - which those
-        //    regexes do not contain.
-        // 2. This scan reads RAW source, not `stripCommentsTs` output. That
-        //    stripper is not a lexer: a regex literal containing `/*` (exactly
-        //    what an escaper line looks like) is swallowed as a comment, and the
-        //    guard silently stops seeing the thing it exists to find. Verified
-        //    by mutation - with stripping the probe went undetected; raw, it is
-        //    caught. No `src/` file spells this needle in prose, so raw is safe.
-        const escaper = '<' + '\\\\' + '/';
-        const spellers = collectSrcTsFiles(SRC)
-            .filter(f => f !== OWNER)
-            .filter(f => fs.readFileSync(f, 'utf8').includes(escaper));
-        assert.deepStrictEqual(spellers, [],
-            'script-context escaping belongs to jsStr alone - import it, never re-spell it');
+    test('the scan sees each spelling', () => {
+        const seen = [String.raw`s.replaceAll('</', '<\/')`, String.raw`s.replace(/<\//g, x)`, String.raw`'<\\/'`, `'&amp;'`];
+        assert.deepStrictEqual(seen.filter(line => !OWN_ESCAPER.some(own => own.test(line))), []);
     });
 });

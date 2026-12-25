@@ -1,9 +1,13 @@
 import * as assert from 'node:assert';
+import type * as vscode from 'vscode';
 import { getVaultPath } from '../src/services/config.service.js';
-import { getSessionVault, setSessionVault } from '../src/services/vault-watch.service.js';
+import { getSessionVault, setSessionVault } from '../src/app/bridge.js';
+import { FakeEngine } from './fake-engine.js';
 
 suite('config.service — session vault', () => {
-    teardown(() => setSessionVault(undefined));
+    let handle: vscode.Disposable;
+    setup(() => { handle = new FakeEngine().connect(); });
+    teardown(() => handle.dispose());
 
     test('session vault round trip', () => {
         setSessionVault('/a');

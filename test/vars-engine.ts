@@ -1,10 +1,8 @@
 import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { setConfirmSink } from '../src/services/confirm.service.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
+import { FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { setSessionVault } from '../src/app/bridge.js';
 import type { EngineArtifact } from '../src/types/engine.types.js';
 
 import { recordedReadsByHash } from './recorded.js';
@@ -31,19 +29,21 @@ export interface VarsEngine {
 /**
  * Starts a fake engine wired as the session engine (call in `setup`, `dispose` in `teardown`).
  *
- * @param confirmAnswer - What the shared modal sink answers (default accept).
+ * @param confirmAnswer - Asked at every question for the user's answer (default accept).
  * @returns The harness.
  * @example
  * const eng = startVarsEngine();
  * const file = eng.serve('Variables/a.md', md);
  */
-export function startVarsEngine(confirmAnswer = true): VarsEngine {
-    const fake = createFakeEngine();
+export function startVarsEngine(confirmAnswer: () => boolean = () => true): VarsEngine {
+    const fake = new FakeEngine();
     const files = new Map<string, EngineArtifact>();
     const toasts: string[] = [], modals: string[] = [];
-    const handle = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: m => { toasts.push(m); return Promise.resolve(undefined); } });
+    const handle = fake.connect({
+        notifier: new RecordingNotifier(toasts),
+        confirm: { ask: async q => { modals.push(q.message); return confirmAnswer(); } },
+    });
     setSessionVault(VAULT.fsPath);
-    setConfirmSink(async o => { modals.push(o.message); return confirmAnswer; });
     fake.on('artifact.read', p => {
         const hit = files.get((p as { path: string }).path);
         return hit ? { result: hit } : { error: { code: 'artifact.not_found', params: { path: (p as { path: string }).path } } };
@@ -66,7 +66,7 @@ export function startVarsEngine(confirmAnswer = true): VarsEngine {
             files.set(rel, { ...hit, filePath: rel, fileName: path.posix.basename(rel, '.md'), relativePath: rel.split('/').slice(1).join('/') });
             return abs;
         },
-        dispose() { setConfirmSink(undefined); setSessionVault(undefined); handle.dispose(); },
+        dispose() { setSessionVault(undefined); handle.dispose(); },
     };
 }
 
@@ -77,7 +77,7 @@ export function startVarsEngine(confirmAnswer = true): VarsEngine {
  * @example
  * suite('x', () => { const eng = useVarsEngine(); test('y', () => { eng().serve(...); }); });
  */
-export function useVarsEngine(confirmAnswer = true): () => VarsEngine {
+export function useVarsEngine(confirmAnswer?: () => boolean): () => VarsEngine {
     let e: VarsEngine | undefined;
     setup(() => { e = startVarsEngine(confirmAnswer); });
     teardown(() => { e?.dispose(); e = undefined; });

@@ -1,0 +1,44 @@
+import * as assert from 'node:assert';
+import * as path from 'node:path';
+import {
+	LayerRule, ModuleStateRule, OneDoorRule, PatternDocRule, RuleReport, type Door, type Layer,
+} from 'md-artifacts-client-lib-ts/testing';
+import { KNOWN_VIOLATIONS } from './architecture.allowlist.js';
+import { UnusedExports } from './unused-exports.js';
+
+const SRC = path.resolve(__dirname, '../../src');
+const PACKAGE = 'md-artifacts-client-lib-ts';
+
+/** What each folder may import. A file in no layer is a violation, so a new folder needs a row. */
+const LAYERS: readonly Layer[] = [
+	{ path: 'extension.ts', mayImport: ['vscode', 'app/'] },
+	{ path: 'app/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'services/', 'types/', 'ui/'] },
+	{ path: 'commands/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'engine/', 'services/', 'types/', 'ui/'] },
+	{ path: 'ui/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'engine/', 'services/', 'types/', 'ui/'] },
+	{ path: 'services/', mayImport: ['node:', 'vscode', 'highlight.js', PACKAGE, 'app/', 'engine/', 'services/', 'types/'] },
+	{ path: 'engine/', mayImport: ['node:', PACKAGE, 'engine/', 'types/'] },
+	{ path: 'ports/', mayImport: ['vscode'] },
+	{ path: 'shared/', mayImport: [PACKAGE] },
+	{ path: 'types/', mayImport: ['types/'] },
+];
+
+/**
+ * Nobody here starts a process or reads a file through Node: the package does both. The names as
+ * strings too, because `process.getBuiltinModule('child_process')` is not an import.
+ */
+const DOORS: readonly Door[] = [
+	{ kind: 'module', match: /^(?:child_process|cluster)$/, owners: [] },
+	{ kind: 'string', match: /^(?:node:)?(?:child_process|cluster|process_wrap|spawn_sync)$/, owners: [] },
+	{ kind: 'module', match: /^fs(?:\/promises)?$/, owners: [] },
+	{ kind: 'string', match: /^(?:node:)?fs(?:\/promises)?$/, owners: [] },
+];
+
+suite('architecture', () => {
+	test('src/ keeps the design rules, but for the known violations', function () {
+		this.timeout(30_000);  // one compiler run over src
+		const rules = [new PatternDocRule(), new ModuleStateRule(), new OneDoorRule(DOORS), new LayerRule(LAYERS), new UnusedExports(SRC)];
+		const { scanned, violations } = new RuleReport(rules, KNOWN_VIOLATIONS).run(SRC);
+		assert.ok(scanned.includes('extension.ts'));
+		assert.deepStrictEqual(violations.map(v => `${v.path}:${v.line} ${v.rule} ${v.subject}`), []);
+	});
+});

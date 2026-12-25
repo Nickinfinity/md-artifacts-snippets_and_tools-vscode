@@ -47,7 +47,7 @@ literal as a bug.
   `spec/ARTIFACT_FILE_FORMAT.md` §5.2 (see [`ARTIFACT_FILE_FORMAT.md`](../ARTIFACT_FILE_FORMAT.md)).
 - `ui/panels/artifactForm/form.html.ts` — `buildExtensionField` and
   `buildAgentFieldsSection` both render through **`buildOptionalTextField`**, so
-  the markup and its `escHtml` seeding exist once. `form.clientJs.ts` reads all
+  the markup and its `html.escape` seeding exist once. `form.clientJs.ts` reads all
   four keys from one `TYPE_FIELD_IDS` list (absent input → `''`).
 
 Adding a third whole-file type is therefore a `constants.ts` row plus one branch
@@ -89,7 +89,7 @@ writes into the **workspace**. Three layers, each **rejecting, never
 sanitising**: (1) the engine refuses a hostile link in `index.plan` (`..`,
 absolute paths, drive letters / schemes → `rejected`, never a step); (2) the
 chosen destination must sit inside the workspace folder — `isWithinRoot`
-(`destFolderPicker.panel.ts`, over `utils/path-containment.ts`'s `isPathWithin`)
+(`destFolderPicker.panel.ts`, over the package's `VaultPath.isWithin`)
 immediately before the write, and `createIndexRunner` checks the vault the same
 way; (3) the engine contains `artifact.write_file` / `index.create` to the
 `workspaceRoot` it is given (never vault-derived). The IDE analyser does no

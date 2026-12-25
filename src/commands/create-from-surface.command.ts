@@ -6,7 +6,7 @@ import { openArtifactFormPanel } from '../ui/panels/artifactForm/panel.js';
 import type { ArtifactContext } from '../types/artifact.types.js';
 import type { ArtifactType } from '../types/parsed-artifact.types.js';
 import type { CaptureResult } from '../types/artifact-form.types.js';
-import { requestOrNotify } from '../engine/engine.vscode.js';
+import { requestOrNotify } from '../app/bridge.js';
 import { captureEditor, type PrefillFn } from './capture/editor.capture.js';
 import { captureTerminal } from './capture/terminal.capture.js';
 import { captureExplorerFile } from './capture/explorer.capture.js';

@@ -9,7 +9,7 @@ import { DELIVERY_IO, performInsert, renderForDelivery, type DeliveryIO } from '
 import { mergeVarsWithDefaults } from './preview.render.js';
 import { runCreateFileFlow, toBatchOutcome } from './preview.createFile.js';
 import type { BatchGate } from './preview.batch.js';
-import type { HostMessage } from './webviewHost.js';
+import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 
 /** Callback bag for {@link PreviewActions}; state stays on the controller. */
 export interface PreviewActionsCallbacks {
@@ -23,7 +23,7 @@ export interface PreviewActionsCallbacks {
     getBlockRef: () => BlockRef;
     getModeController: () => PreviewModeController | undefined;
     setCache: (uri: vscode.Uri, parsed: ParsedArtifactFile) => void;
-    post: (msg: HostMessage) => void;
+    post: (msg: WebviewMessage) => void;
     /** Ends the preview session (the controller's `dispose`). */
     dispose: () => void;
     closePicker: () => void;

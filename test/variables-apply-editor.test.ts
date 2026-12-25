@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import * as vscode from 'vscode';
 import { handleApplyToEditor, type ApplyDeps } from '../src/commands/variables-apply.command.js';
 import { onPreviewTargetChanged, setPreviewTarget, type PreviewVarTarget } from '../src/services/preview-target.service.js';
-import { engineErrorMessage } from '../src/engine/errors.js';
+import { engineErrorMessage } from '../src/app/bridge.js';
 import type { VariableNode } from '../src/ui/views/variablesView.provider.js';
 import { useVarsEngine, recordedSource, VAULT } from './vars-engine.js';
 

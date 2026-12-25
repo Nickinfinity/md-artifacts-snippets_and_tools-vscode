@@ -1,7 +1,7 @@
 import type * as vscode from 'vscode';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import type { InvocationSurface } from './preview.helpers.js';
-import type { WebviewHost } from './webviewHost.js';
+import type { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import type { MainViewPreviewState } from '../../views/mainView.preview.js';
 
 /** Callback bag the controller uses to push state back to the navigator. */
@@ -18,7 +18,7 @@ export interface PreviewCallbacks {
      * (Wave 7). Queues posts while the pane is hidden and distinguishes a
      * hide-dispose from a real teardown (H1/H2).
      */
-    host: WebviewHost;
+    host: WebviewChannel;
     /**
      * Reveals the main pane, waits for `resolveWebviewView` to have fired,
      * and attaches the live view to {@link host} (H3).

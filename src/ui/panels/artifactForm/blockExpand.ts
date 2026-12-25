@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
 import { openScratchFile, disposeScratchFile } from '../../../services/scratch-file.service.js';
-import { extForLang, mapLanguageId, normalizeLangId } from '../../../services/language-map.service.js';
+import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
+import { confirmModal } from '../../../app/bridge.js';
 import { slugify } from '../../../services/scratch-file.service.js';
 import type { ArtifactFormBlock } from '../../../types/artifact-form.types.js';
-import { confirmModal } from '../../../services/confirm.service.js';
 import { out } from './shared.js';
+
+const languages = new LanguageCatalog(LANGUAGE_TABLES);
 
 /** Highest block index the webview may name; the host model is stale by design, so this is the only bound. */
 const MAX_BLOCK_INDEX = 1000;
@@ -63,7 +65,7 @@ function blockNameParts(
 ): { baseName: string; ext: string } {
     const slug = slugify(block.heading).slice(0, MAX_SLUG_LEN);
     const baseName = slug.length > 0 ? slug : `untitled-block-${index + 1}`;
-    const ext = extForLang(normalizeLangId(block.language));
+    const ext = languages.extension(languages.normalize(block.language));
     return { baseName, ext };
 }
 
@@ -149,7 +151,7 @@ export class FormBlockExpandController {
         // ── Open + set editor language (cosmetic; extension already picked ext) ──
         let doc = await vscode.workspace.openTextDocument(uri);
         const known = await vscode.languages.getLanguages();
-        const langId = normalizeLangId(block.language);
+        const langId = languages.normalize(block.language);
         if (known.includes(langId)) {
             // The returned document is the one carrying the new language.
             doc = await vscode.languages.setTextDocumentLanguage(doc, langId);
@@ -170,7 +172,7 @@ export class FormBlockExpandController {
                 this.cb.onSaved(
                     index,
                     d.getText(),
-                    d.languageId === openedLangId ? undefined : mapLanguageId(d.languageId),
+                    d.languageId === openedLangId ? undefined : languages.toFence(d.languageId),
                 );
             }),
         );

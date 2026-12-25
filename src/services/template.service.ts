@@ -14,11 +14,13 @@
  * lives once in `template.service.helpers.ts`.
  *
  * All exports are `vscode`-free so they are unit-testable without an extension
- * host. Language↔extension mapping stays in `language-map.service.ts`.
+ * host. Language↔extension mapping is `LanguageCatalog` of the shared package.
  */
-import { extForLang, normalizeLangId } from './language-map.service.js';
+import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import { assertNoPathInjection, carriesExtension, stripTrailingDots } from './template.service.helpers.js';
 import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
+
+const languages = new LanguageCatalog(LANGUAGE_TABLES);
 
 /** Inputs to `resolveTemplateFileName`. All optional — precedence fills the gaps. */
 export interface TemplateFileNameArgs {
@@ -70,7 +72,7 @@ export function resolveOutputFileName(artifact: ParsedArtifactFile): string {
  *
  * A typed name that already carries an extension wins whole. Otherwise the base
  * comes from `typed` (or `fallbackBase`, or `'template'`) and the extension from
- * `frontmatterExt` (dot optional) or, last, `extForLang(normalizeLangId(langId))`.
+ * `frontmatterExt` (dot optional) or, last, `languages.extension(languages.normalize(langId))`.
  * `typed` and `frontmatterExt` are path-injection vectors and throw on a
  * separator / `..` / NUL rather than being sanitised (§5.2).
  *
@@ -154,7 +156,7 @@ function resolveExtension(fmExt: string, langId: string | undefined): string {
     }
     const lang = langId?.trim();
     if (lang !== undefined && lang !== '') {
-        return extForLang(normalizeLangId(lang));
+        return languages.extension(languages.normalize(lang));
     }
     return '';
 }

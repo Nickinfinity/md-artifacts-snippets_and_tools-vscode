@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import type { ApplyChange } from '../../../types/varset.types.js';
-import { escHtml } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+
+const html = new Html();
 
 /**
  * Maps the `ApplyChange.action` domain enum to its localised UI label.
@@ -41,7 +43,7 @@ function actionLabel(action: ApplyChange['action']): string {
  * panel.webview.postMessage({ command: 'showVarSetDiff', html: renderVarSetDiffHtml(changes, 'Local Dev') });
  */
 export function renderVarSetDiffHtml(changes: ApplyChange[], subSetName: string): string {
-    const e = escHtml;
+    const e = (text: string): string => html.escape(text);
 
     const rowsHtml = changes.map(c => {
         const oldCell = c.oldValue === ''

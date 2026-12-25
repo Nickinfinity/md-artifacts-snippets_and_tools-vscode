@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { isPathWithin } from '../../utils/path-containment.js';
+import { VaultPath } from 'md-artifacts-client-lib-ts/core';
 
 // ── Name validation (shared with the create form's file-name prompt) ───────
 
@@ -106,7 +106,7 @@ export function buildBreadcrumb(rootUri: vscode.Uri, currentUri: vscode.Uri): st
  * isWithinRoot(root, Uri.file('/tmp/evil'))      // false
  */
 export function isWithinRoot(rootUri: vscode.Uri, candidateUri: vscode.Uri): boolean {
-    return isPathWithin(rootUri.fsPath, candidateUri.fsPath);
+    return VaultPath.isWithin(rootUri.fsPath, candidateUri.fsPath);
 }
 
 /**

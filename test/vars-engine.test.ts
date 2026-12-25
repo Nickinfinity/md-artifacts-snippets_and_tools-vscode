@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import type { EngineArtifact } from '../src/types/engine.types.js';
 import { startVarsEngine, recordedSource, type VarsEngine } from './vars-engine.js';
-import { getEngine } from '../src/engine/engine.vscode.js';
+import { getEngine } from '../src/app/bridge.js';
 
 /** The Variables harness serves recorded engine reads, never a TS parse of the bytes (ledger #44). */
 suite('vars-engine harness', () => {

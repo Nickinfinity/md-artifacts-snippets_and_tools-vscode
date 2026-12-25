@@ -18,11 +18,10 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { getVaultPath } from '../../../services/config.service.js';
-import { getEngine } from '../../../engine/engine.vscode.js';
+import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
+import { engineErrorMessage, getEngine } from '../../../app/bridge.js';
 import { toParsedArtifactFile } from '../../../engine/adapt.js';
 import { engineMeta } from '../../../engine/model.js';
-import { engineErrorMessage } from '../../../engine/errors.js';
-import { EngineRequestError } from '../../../engine/request-error.js';
 import { isWithinRoot } from '../destFolderPicker.panel.js';
 import { out } from './shared.js';
 import type { EngineResult } from '../../../types/engine.types.js';

@@ -45,49 +45,6 @@ export type Values = Readonly<Record<string, VksValue>>;
  */
 export interface EngineErrorData { readonly code: string; readonly params: Readonly<Record<string, string>> }
 
-/**
- * Codes the client raises itself, beside the engine's own.
- *
- * @example
- * const c: ClientErrorCode = 'client.timeout';
- */
-export type ClientErrorCode =
-    | 'client.not_found' | 'client.invalid_path' | 'client.incompatible'
-    | 'client.exited' | 'client.timeout' | 'client.protocol' | 'client.unavailable' | 'client.closed';
-
-// ── The process seam (shared by the fake, the session, the supervisor and the edge) ──
-
-/**
- * The two pipes the NDJSON session speaks over.
- *
- * @example
- * const s: EngineStreams = { stdin: new PassThrough(), stdout: new PassThrough() };
- */
-export interface EngineStreams { readonly stdin: NodeJS.WritableStream; readonly stdout: NodeJS.ReadableStream }
-
-/**
- * A running engine process — real (`child_process`) or the test fake.
- *
- * @example
- * proc.onExit(code => log(`engine exited (code ${code})`));
- */
-export interface EngineProcess extends EngineStreams {
-    readonly stderr: NodeJS.ReadableStream;
-    kill(): void;
-    onExit(handler: (code: number | null) => void): void;
-}
-
-/**
- * Starts an engine process from an absolute binary path and an argv array (never a shell string).
- *
- * @param binPath - Absolute path to `mda`.
- * @param args - Argument vector, e.g. `['serve']`.
- * @returns The started process.
- * @example
- * const proc = spawn('/usr/local/bin/mda', ['serve']);
- */
-export type SpawnFn = (binPath: string, args: readonly string[]) => EngineProcess;
-
 // ── Read shapes ─────────────────────────────────────────────────────────────
 
 /**
@@ -147,20 +104,6 @@ export interface EngineArtifact {
 export interface TreeFile {
     readonly path: string; readonly name: string; readonly title?: string; readonly description?: string;
     readonly tags?: readonly string[]; readonly error?: { readonly code: string };
-}
-
-/**
- * The engine's registry entry for one artifact type, sent at handshake.
- *
- * @example
- * const t: TypeInfo = { type: 'Snippet', dir: 'Snippets', contexts: ['editor'], defaultEnabled: true, writesFile: false, multiBlock: true };
- */
-export interface TypeInfo {
-    readonly type: ArtifactType; readonly dir: string;
-    readonly contexts: readonly ('editor' | 'terminal' | 'explorer' | 'all')[];
-    readonly defaultEnabled: boolean; readonly writesFile: boolean;
-    readonly outputNameKey?: 'target' | 'extension'; readonly multiBlock: boolean;
-    readonly language?: { readonly mode: 'free' | 'locked' | 'hidden'; readonly default: string };
 }
 
 /**
@@ -339,11 +282,3 @@ export type EngineParams<M extends EngineMethod> = EngineOps[M]['params'];
  * let r: EngineResult<'system.version'>; // { engine, protocol }
  */
 export type EngineResult<M extends EngineMethod> = EngineOps[M]['result'];
-
-/**
- * The `initialize` handshake reply.
- *
- * @example
- * const info: InitializeResult = { protocol: '2.4', engine: '0.14.0', types: [] };
- */
-export interface InitializeResult { readonly protocol: string; readonly engine: string; readonly types: readonly TypeInfo[] }

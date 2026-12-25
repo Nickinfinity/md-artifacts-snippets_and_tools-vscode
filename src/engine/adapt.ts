@@ -2,8 +2,7 @@ import * as path from 'node:path';
 import type { EngineArtifact, EngineBlock, EngineVar, Layout, VarsFile } from '../types/engine.types.js';
 import type { ParsedArtifactFile, ParsedBlock, ParsedVar } from '../types/parsed-artifact.types.js';
 import type { ApplyChange, ApplyResult } from '../types/varset.types.js';
-import { isPathWithin } from '../utils/path-containment.js';
-import { EngineRequestError } from './request-error.js';
+import { EngineRequestError, VaultPath } from 'md-artifacts-client-lib-ts/core';
 
 /**
  * Absolute path to vault-relative POSIX; `undefined` when outside the vault or the root itself.
@@ -15,7 +14,7 @@ import { EngineRequestError } from './request-error.js';
  * toVaultPath('/v/Snippets/a.md', '/v'); // 'Snippets/a.md'
  */
 export function toVaultPath(absPath: string, vaultRoot: string): string | undefined {
-    if (!isPathWithin(vaultRoot, absPath)) { return undefined; }
+    if (!VaultPath.isWithin(vaultRoot, absPath)) { return undefined; }
     const rel = path.relative(path.resolve(vaultRoot), path.resolve(absPath));
     return rel === '' ? undefined : rel.split(path.sep).join('/');
 }

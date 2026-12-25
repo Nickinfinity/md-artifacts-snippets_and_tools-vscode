@@ -3,12 +3,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { engineErrorMessage } from '../src/engine/errors.js';
+import { FakeEngine } from './fake-engine.js';
+import { engineErrorMessage, setSessionVault } from '../src/app/bridge.js';
 import { out } from '../src/ui/panels/artifactPicker/shared.js';
 import { engineMeta } from '../src/engine/model.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
 import { toParsedArtifactFile } from '../src/engine/adapt.js';
 import { recordedRead } from './recorded.js';
 import { MultiIndexRunner, summariseRun } from '../src/ui/panels/artifactPicker/multiIndex.js';
@@ -56,8 +54,8 @@ function readReply(rel: string, def: string): EngineArtifact {
 
 /** Fake engine serving `index.plan` (the given reply) and `artifact.read` for the three steps. */
 function startFake(plan: unknown = { steps: STEPS, rejected: [] }): { fake: FakeEngine; dispose: () => void } {
-    const fake = createFakeEngine();
-    const handle = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: () => Promise.resolve(undefined) });
+    const fake = new FakeEngine();
+    const handle = fake.connect();
     setSessionVault('/v');
     fake.on('index.plan', () => ({ result: plan }));
     fake.on('artifact.read', p => {

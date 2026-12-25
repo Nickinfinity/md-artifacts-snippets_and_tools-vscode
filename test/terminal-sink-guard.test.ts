@@ -8,6 +8,7 @@ import { stripComments } from './read-path-guard.test.js';
 // (`t['sendText']`) evades the scan. A tokenizer would close it; not worth one for a grep guard.
 const srcRoot = path.resolve(__dirname, '../../src');
 const SINK = 'ui/panels/artifactPicker/preview.insert.ts';
+const PORT = 'ports/terminals.ts';
 
 /** Recursively lists every `.ts` file under a directory. */
 function tsFiles(dir: string): string[] {
@@ -39,8 +40,8 @@ suite('Terminal sink guard (T7.2)', () => {
         assert.deepStrictEqual(hits(/\.sendText\(|sendSequence/g), [SINK]);
     });
 
-    test('(b) createTerminal( only inside DELIVERY_IO', () => {
-        assert.deepStrictEqual(hits(/\bcreateTerminal\(/g), [SINK]);
+    test('(b) createTerminal( only in the port and inside DELIVERY_IO, once each', () => {
+        assert.deepStrictEqual(hits(/\bcreateTerminal\(/g).sort(), [PORT, SINK]);
         const start = sink.indexOf('DELIVERY_IO: DeliveryIO = {');
         assert.ok(start >= 0, 'DELIVERY_IO not found');
         const body = sink.slice(start, sink.indexOf('\n};', start));

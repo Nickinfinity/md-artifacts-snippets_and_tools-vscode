@@ -1,12 +1,8 @@
 import * as vscode from 'vscode';
-import { getNonce } from '../../utils/helpers.js';
-import { escHtml, styleLinkTags } from '../../utils/html.js';
-import { jsStr } from './artifactPicker/webviewSnippets.js';
-import { getEngine, requestOrNotify } from '../../engine/engine.vscode.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { confirmModal, getEngine, getSessionVault, requestOrNotify, setSessionVault } from '../../app/bridge.js';
 import type { EngineResult } from '../../types/engine.types.js';
-import { getSessionVault, setSessionVault } from '../../services/vault-watch.service.js';
 import { getAllTypes, getEntry, getTypeForDir } from '../../services/artifact-type-config.service.js';
-import { confirmModal } from '../../services/confirm.service.js';
 import { refreshVaultContext } from '../../services/context.service.js';
 import { CONFIG_SECTION, getPreviewWidthSteps, getVariablesHeightFraction } from '../../services/config.service.js';
 import {
@@ -16,6 +12,8 @@ import {
 	MAIN_PANE_CLIENT_JS,
 	isMainPaneKey,
 } from './settings.panel.helpers.js';
+
+const html = new Html();
 
 /**
  * Opens the configuration panel webview where users can:
@@ -280,10 +278,10 @@ export async function handleDirToggle(panel: SettingsPanelLike, message: Record<
  */
 export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.Uri) {
 	// Generate a random nonce for Content Security Policy (prevents inline script injection attacks)
-	const nonce = getNonce();
+	const nonce = html.nonce();
 	// Load external CSS stylesheet from src/ui folder (loaded as URI for security)
 	// Order matters — base.css carries the global reset shared by every panel.
-	const styleTags = styleLinkTags(
+	const styleTags = html.styleLinks(
 		['base.css', 'settings.css'].map(f =>
 			webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'src', 'ui', f)).toString(),
 		),
@@ -291,7 +289,7 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
 
 	// Extracted rather than inlined into the `.replace()` below: nesting a
 	// template literal inside another is an S4624 violation (CLAUDE.md).
-	const vaultStrong = `<strong>${escHtml(vscode.l10n.t('Obsidian vault'))}</strong>`;
+	const vaultStrong = `<strong>${html.escape(vscode.l10n.t('Obsidian vault'))}</strong>`;
 
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -304,44 +302,44 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
   ${styleTags}
   <!-- Section-local styles; nonce-matched, which is why style-src carries the nonce too -->
   <style nonce="${nonce}">${MAIN_PANE_SECTION_CSS}</style>
-  <title>${escHtml(vscode.l10n.t('MD Artifacts: AI Snippets & Tools - CONFIG'))}</title>
+  <title>${html.escape(vscode.l10n.t('MD Artifacts: AI Snippets & Tools - CONFIG'))}</title>
 </head>
 <body class="settings-body">
   <div id="webviewContent">
     <!-- Header: extension logo and title -->
     <div class="logo-row">
       <span class="logo-icon">🔮</span>
-      <h1>${escHtml(vscode.l10n.t('MD Artifacts: AI Snippets & Tools'))}</h1>
+      <h1>${html.escape(vscode.l10n.t('MD Artifacts: AI Snippets & Tools'))}</h1>
     </div>
-    <p class="tagline">${escHtml(vscode.l10n.t('Bring your Obsidian vault into VS Code'))}</p>
+    <p class="tagline">${html.escape(vscode.l10n.t('Bring your Obsidian vault into VS Code'))}</p>
 
     <hr>
 
     <!-- Introduction section explaining what the extension does -->
     <div class="intro">
-      <p>${escHtml(vscode.l10n.t('This extension connects VS Code to your {0}, letting you browse notes, insert snippets, and create new entries without leaving the editor.', '{{vault}}')).replace('{{vault}}', vaultStrong)}</p>
-      <p>${escHtml(vscode.l10n.t("To get started, point the extension to your vault's root folder — the directory that contains your {0} folder. Your selection is saved locally and persists across sessions.", '{{obsidianDir}}')).replace('{{obsidianDir}}', '<code>.obsidian/</code>')}</p>
+      <p>${html.escape(vscode.l10n.t('This extension connects VS Code to your {0}, letting you browse notes, insert snippets, and create new entries without leaving the editor.', '{{vault}}')).replace('{{vault}}', vaultStrong)}</p>
+      <p>${html.escape(vscode.l10n.t("To get started, point the extension to your vault's root folder — the directory that contains your {0} folder. Your selection is saved locally and persists across sessions.", '{{obsidianDir}}')).replace('{{obsidianDir}}', '<code>.obsidian/</code>')}</p>
     </div>
 
     <!-- Vault Features section: shown only after vault selection -->
     <!-- Contains checkbox list for directory management -->
     <div id="directoriesSection" class="directories-section">
-      <p class="section-label">${escHtml(vscode.l10n.t('Vault Features'))}</p>
+      <p class="section-label">${html.escape(vscode.l10n.t('Vault Features'))}</p>
       <!-- Directory checkboxes will be rendered here by JavaScript -->
       <div id="directoryList" class="directory-list"></div>
     </div>
 
     <!-- Vault Location section: shows selected path and folder picker button -->
     <div class="vault-dir-section">
-      <p class="section-label">${escHtml(vscode.l10n.t('Vault Location'))}</p>
+      <p class="section-label">${html.escape(vscode.l10n.t('Vault Location'))}</p>
 
       <div class="vault-card">
         <span class="vault-icon">📁</span>
-        <span id="folderPath">${escHtml(vscode.l10n.t('No vault selected'))}</span>
+        <span id="folderPath">${html.escape(vscode.l10n.t('No vault selected'))}</span>
       </div>
 
       <button id="selectFolderButton">
-        <span>${escHtml(vscode.l10n.t('Select Vault Folder'))}</span>
+        <span>${html.escape(vscode.l10n.t('Select Vault Folder'))}</span>
       </button>
     </div>
 ${MAIN_PANE_SECTION_HTML}
@@ -423,7 +421,7 @@ ${MAIN_PANE_CLIENT_JS}
 
         const hint = document.createElement('span');
         hint.className = 'directory-hint';
-        hint.textContent = dir.default ? ${jsStr(vscode.l10n.t('(automatically created)'))} : ${jsStr(vscode.l10n.t('(optional)'))};
+        hint.textContent = dir.default ? ${html.scriptString(vscode.l10n.t('(automatically created)'))} : ${html.scriptString(vscode.l10n.t('(optional)'))};
 
         labelDiv.appendChild(labelText);
         labelDiv.appendChild(hint);

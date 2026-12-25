@@ -2,8 +2,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
+import { FakeEngine, RecordingNotifier } from './fake-engine.js';
 import { toApplyResult } from '../src/engine/adapt.js';
 import { VarSetController } from '../src/ui/panels/artifactPicker/varSetController.js';
 import type { VarSetRef } from '../src/services/preview-target.service.js';
@@ -35,8 +34,8 @@ suite('varsets.apply → diff step', () => {
 
     setup(() => {
         toasts = []; posts = [];
-        fake = createFakeEngine();
-        const h = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: m => { toasts.push(m); return Promise.resolve(undefined); } });
+        fake = new FakeEngine();
+        const h = fake.connect({ notifier: new RecordingNotifier(toasts) });
         dispose = () => { h.dispose(); };
         ctrl = new VarSetController(vscode.Uri.file('/ext'), {
             getCurrentArtifact: () => undefined, postMessage: m => { posts.push(m); }, rememberAppliedSet: () => undefined,

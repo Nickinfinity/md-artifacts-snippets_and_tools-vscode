@@ -10,8 +10,7 @@ import type { ParsedArtifactFile } from '../../types/parsed-artifact.types.js';
  * Structural shape `ensureView` needs from the pane's resolution state.
  *
  * Declared locally rather than imported from `mainView.provider.ts` (T4's
- * `Owns`, not this task's) or `webviewHost.ts` (T20's — built in parallel and
- * not guaranteed to exist yet). ORCH-7 supplies the real implementation at
+ * `Owns`, not this task's). ORCH-7 supplies the real implementation at
  * wave close, the same callback-bag shape every controller in this repo
  * composes with.
  */
@@ -122,7 +121,7 @@ export type MainViewPreviewState =
  * @returns Complete HTML document string, ready for `webview.html`.
  *
  * @example
- * renderMainViewPreviewHtml({ kind: 'empty' }, ['base.css'], webview.cspSource, getNonce())
+ * renderMainViewPreviewHtml({ kind: 'empty' }, ['base.css'], webview.cspSource, new Html().nonce())
  */
 export function renderMainViewPreviewHtml(
     state: MainViewPreviewState,

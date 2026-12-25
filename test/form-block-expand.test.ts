@@ -4,8 +4,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { FormBlockExpandController, handleClearBlock, handleExpandMessage } from '../src/ui/panels/artifactForm/blockExpand.js';
-import { setConfirmSink } from '../src/services/confirm.service.js';
 import type { ArtifactFormBlock } from '../src/types/artifact-form.types.js';
+import { FakeEngine } from './fake-engine.js';
 
 /**
  * `blockExpand.ts` (T5, VSX-207) — form block expand → editor → back.
@@ -232,14 +232,16 @@ suite('form-block-expand', () => {
     // ── Clear ────────────────────────────────────────────────────────────────
 
     suite('handleClearBlock', () => {
-        teardown(() => setConfirmSink(undefined));
+        let answer: boolean, handle: vscode.Disposable;
+        setup(() => { handle = new FakeEngine().connect({ confirm: { ask: async () => answer } }); });
+        teardown(() => handle.dispose());
 
         test('confirmed on the active index tears the session down and posts true', async () => {
             const ctrl = new FormBlockExpandController({ storageUri: makeTmpDir(), onSaved: () => { /* unused */ }, getViewColumn: () => undefined });
             await handleExpandMessage(ctrl, { index: 2, code: 'x', language: 'css', heading: 'h' });
             const tempUri = vscode.window.activeTextEditor!.document.uri;
             const posted: Array<Record<string, unknown>> = [];
-            setConfirmSink(async () => true);
+            answer = true;
             await handleClearBlock(2, ctrl, m => posted.push(m));
             assert.strictEqual(await exists(tempUri), false);
             assert.strictEqual(ctrl.activeIndex, undefined);
@@ -251,7 +253,7 @@ suite('form-block-expand', () => {
             await handleExpandMessage(ctrl, { index: 2, code: 'x', language: 'css', heading: 'h' });
             const tempUri = vscode.window.activeTextEditor!.document.uri;
             const posted: Array<Record<string, unknown>> = [];
-            setConfirmSink(async () => false);
+            answer = false;
             try {
                 await handleClearBlock(2, ctrl, m => posted.push(m));
                 assert.strictEqual(await exists(tempUri), true);
@@ -264,7 +266,7 @@ suite('form-block-expand', () => {
         test('confirmed on another index keeps the session', async () => {
             const ctrl = new FormBlockExpandController({ storageUri: makeTmpDir(), onSaved: () => { /* unused */ }, getViewColumn: () => undefined });
             await handleExpandMessage(ctrl, { index: 2, code: 'x', language: 'css', heading: 'h' });
-            setConfirmSink(async () => true);
+            answer = true;
             try {
                 await handleClearBlock(0, ctrl, () => { /* unused */ });
                 assert.strictEqual(ctrl.activeIndex, 2);

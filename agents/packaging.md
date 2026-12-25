@@ -2,11 +2,13 @@
 
 The runtime dependency rule, key config files, `.vscodeignore` and the VS Code notes. Part of [`AGENTS.md`](../AGENTS.md) — read it first.
 
-### One runtime dependency
+### Two runtime dependencies
 
-`highlight.js` — imported by `render.service.ts` for code-preview highlighting,
-and the only entry in `dependencies`. Everything else is the VS Code API and
-Node `fs`/`path`. Keep it that way; the ladder is reuse → stdlib → native
+`highlight.js` — imported by `render.service.ts` for code-preview highlighting — and
+`md-artifacts-client-lib-ts`, our own shared client, installed from its git tag. pnpm
+builds it at install, which `pnpm-workspace.yaml` allows for the commit of that tag
+(`allowBuilds`): a new tag needs a new key there. Everything else is the VS Code API and
+`node:path`: `architecture.test.ts` refuses `fs` and `child_process`. Keep it that way; the ladder is reuse → stdlib → native
 before any new dep.
 
 *(This section previously claimed "no third-party packages" while `highlight.js`
@@ -18,8 +20,7 @@ used by the main pane's create rows. Its assets are **vendored**, not loaded
 from `node_modules` at runtime: `src/ui/codicon.css` + `src/ui/codicon.ttf` are
 copies checked into `src/ui/`, which is what both `localResourceRoots`
 (`extensionUri/src/ui`) and `vsce --no-dependencies` can actually reach —
-`node_modules` is invisible to both. That is the count staying at one and not
-becoming two; do not "fix" it by moving `@vscode/codicons` to `dependencies`.
+`node_modules` is invisible to both. Do not "fix" it by moving `@vscode/codicons` to `dependencies`.
 
 **Packaging caveat.** `npx vsce ls` fails on this repo with `npm error
 ELSPROBLEMS`: `vsce` shells out to `npm list --production`, which cannot read

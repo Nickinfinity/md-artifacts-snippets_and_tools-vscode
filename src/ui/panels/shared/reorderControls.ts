@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
-import { escHtml } from '../../../utils/html.js';
-import { jsStr } from '../artifactPicker/webviewSnippets.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+
+const html = new Html();
 
 /**
  * THE ↑/↓ reorder control — markup and client behaviour, for every editor
@@ -40,7 +41,7 @@ export function buildReorderButtons(item: string, index: number, total: number, 
     const down = index === total - 1 ? ' disabled' : '';
     const button = (action: string, label: string, glyph: string, disabled: string): string =>
         `<button class="reorder-btn" data-reorder="${item}" data-action="${action}"${attrs}${disabled}`
-        + ` title="${escHtml(label)}" aria-label="${escHtml(label)}">${glyph}</button>`;
+        + ` title="${html.escape(label)}" aria-label="${html.escape(label)}">${glyph}</button>`;
     return button('up', MOVE_UP, '↑', up) + button('down', MOVE_DOWN, '↓', down);
 }
 
@@ -65,9 +66,9 @@ const ATTRS_SLOT = '__REORDER_ATTRS__';
  */
 export const REORDER_CLIENT_JS = `
   // ── Reorder ↑/↓ — shared (shared/reorderControls.ts) ───────────────────────
-  var REORDER_TPL = ${jsStr(buildReorderButtons(ITEM_SLOT, 1, 3, ATTRS_SLOT))};
+  var REORDER_TPL = ${html.scriptString(buildReorderButtons(ITEM_SLOT, 1, 3, ATTRS_SLOT))};
   function reorderButtonsHtml(item, attrs) {
-    return REORDER_TPL.split(${jsStr(ITEM_SLOT)}).join(item).split(${jsStr(ATTRS_SLOT)}).join(attrs || '');
+    return REORDER_TPL.split(${html.scriptString(ITEM_SLOT)}).join(item).split(${html.scriptString(ATTRS_SLOT)}).join(attrs || '');
   }
   function reorderPeers(item, cls) {
     var parent = item.parentElement;

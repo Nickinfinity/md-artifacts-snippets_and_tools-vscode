@@ -1,6 +1,8 @@
 import hljs from 'highlight.js';
-import { escHtml } from '../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import type { ParsedVar } from '../types/parsed-artifact.types.js';
+
+const html = new Html();
 
 /**
  * Matches a `<VK-Hint>` variable token — **opening or closing form** — where
@@ -82,25 +84,25 @@ function renderLineHtml(line: string, fenceLang?: string): string {
     });
 
     // ── Syntax-highlight or plain-escape ─────────────────────────────────────
-    let html: string;
+    let marked: string;
     if (fenceLang) {
         try {
-            html = hljs.highlight(safe, { language: fenceLang }).value;
+            marked = hljs.highlight(safe, { language: fenceLang }).value;
         } catch {
-            html = escHtml(safe);
+            marked = html.escape(safe);
         }
     } else {
-        html = escHtml(safe);
+        marked = html.escape(safe);
     }
 
     // ── Restore VK tokens as styled spans ────────────────────────────────────
     for (const [placeholder, original] of tokenMap) {
         const inner = original.slice(1, -1); // strip surrounding < >
         const span  = `<span class="vk-var">&lt;${inner}&gt;</span>`;
-        html = html.replaceAll(placeholder, span);
+        marked = marked.replaceAll(placeholder, span);
     }
 
-    return html;
+    return marked;
 }
 
 /**

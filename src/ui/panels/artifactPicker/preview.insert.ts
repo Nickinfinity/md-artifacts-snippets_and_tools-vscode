@@ -1,10 +1,8 @@
 import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
-import { confirmModal } from '../../../services/confirm.service.js';
-import { notifyEngineError, requestOrNotify } from '../../../engine/engine.vscode.js';
-import { engineWarningMessage } from '../../../engine/errors.js';
+import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
+import { confirmModal, engineWarningMessage, notifyEngineError, requestOrNotify } from '../../../app/bridge.js';
 import { engineMeta } from '../../../engine/model.js';
-import { EngineRequestError } from '../../../engine/request-error.js';
 import type { Rendered } from '../../../types/engine.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { blockIndex } from './preview.createFile.js';

@@ -82,7 +82,7 @@ insert menus.
 
 **Other shared pieces worth knowing:** `base.css`'s `button[hidden]` rule (a
 bare `button { display }` otherwise beats the UA's `[hidden]`), `confirmModal`,
-`escHtml` / `jsStr`, and the test harness (`test/webview-dom-harness.ts`, which
+`Html.escape` / `Html.scriptString`, and the test harness (`test/webview-dom-harness.ts`, which
 now supports `insertBefore`, `removeAttribute`, `hasAttribute` and textarea
 values) for clicking real client scripts in tests.
 

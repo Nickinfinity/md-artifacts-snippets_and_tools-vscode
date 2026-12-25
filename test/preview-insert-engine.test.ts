@@ -2,11 +2,8 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { engineErrorMessage, engineWarningMessage } from '../src/engine/errors.js';
-import { setConfirmSink } from '../src/services/confirm.service.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
+import { FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { engineErrorMessage, engineWarningMessage, setSessionVault } from '../src/app/bridge.js';
 import { PreviewActions, type PreviewActionsCallbacks } from '../src/ui/panels/artifactPicker/preview.actions.js';
 import { performInsert, renderForDelivery, type DeliveryIO } from '../src/ui/panels/artifactPicker/preview.insert.js';
 import type { BlockRef } from '../src/ui/panels/artifactPicker/preview.types.js';
@@ -58,11 +55,13 @@ suite('Insert / Copy → artifact.render', () => {
 
     setup(() => {
         toasts = []; sent = []; terminals = 0; confirms = 0; confirmAnswer = true; warnings = []; clip = []; infos = [];
-        fake = createFakeEngine();
-        const h = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: m => { toasts.push(m); return Promise.resolve(undefined); } });
+        fake = new FakeEngine();
+        const h = fake.connect({
+            notifier: new RecordingNotifier(toasts),
+            confirm: { ask: () => { confirms++; return Promise.resolve(confirmAnswer); } },
+        });
         setSessionVault('/v');
-        setConfirmSink(() => { confirms++; return Promise.resolve(confirmAnswer); });
-        dispose = () => { setConfirmSink(undefined); setSessionVault(undefined); h.dispose(); };
+        dispose = () => { setSessionVault(undefined); h.dispose(); };
     });
     teardown(() => { dispose(); });
 
@@ -71,7 +70,7 @@ suite('Insert / Copy → artifact.render', () => {
         assert.ok(r);
         return r;
     };
-    const refusal = engineErrorMessage({ code: 'render.contains_escape', params: {} });
+    const refusal = (): string => engineErrorMessage({ code: 'render.contains_escape', params: {} });
 
     // ── T4.1 ─────────────────────────────────────────────────────────────────
 
@@ -82,7 +81,7 @@ suite('Insert / Copy → artifact.render', () => {
         assert.strictEqual(sent.length, 0);
         assert.strictEqual(terminals, 0);
         assert.strictEqual(confirms, 0);
-        assert.deepStrictEqual(toasts, [refusal]);
+        assert.deepStrictEqual(toasts, [refusal()]);
 
         // Multi-line AIPrompt from the terminal: the confirm would fire, so order is observable.
         toasts.length = 0;
@@ -91,7 +90,7 @@ suite('Insert / Copy → artifact.render', () => {
         assert.strictEqual(sent.length, 0);
         assert.strictEqual(terminals, 0);
         assert.strictEqual(confirms, 0);
-        assert.deepStrictEqual(toasts, [refusal]);
+        assert.deepStrictEqual(toasts, [refusal()]);
     });
 
     test('🔒 containsEscape absent or non-boolean ⇒ refused (fail closed on an unguarded engine reply)', async () => {
@@ -103,7 +102,7 @@ suite('Insert / Copy → artifact.render', () => {
             assert.strictEqual(sent.length, 0);
             assert.strictEqual(terminals, 0);
             assert.strictEqual(confirms, 0);
-            assert.deepStrictEqual(toasts, [refusal]);
+            assert.deepStrictEqual(toasts, [refusal()]);
         }
     });
 
@@ -171,7 +170,7 @@ suite('Insert / Copy → artifact.render', () => {
         assert.strictEqual(confirms, 0);
         assert.strictEqual(terminals, 0);
         assert.deepStrictEqual(sent, []);
-        assert.deepStrictEqual(toasts, [refusal]);
+        assert.deepStrictEqual(toasts, [refusal()]);
     });
 
     test('🔒 CR / tab with containsEscape false: sent plain, zero confirms (the engine flag is the gate); LF still confirms + wraps', async () => {

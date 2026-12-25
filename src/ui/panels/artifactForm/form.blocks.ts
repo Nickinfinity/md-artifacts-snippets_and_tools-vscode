@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { escHtml } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildReorderButtons } from '../shared/reorderControls.js';
 import { labelForVar } from '../artifactPicker/preview.helpers.js';
 import { buildCodeBlockHtml } from '../artifactPicker/codeBlock.js';
@@ -8,6 +8,8 @@ import { FREE_LANGUAGE_OPTIONS } from './form.helpers.js';
 import type { ArtifactFormBlock, ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import type { ParsedVar } from '../../../types/parsed-artifact.types.js';
 import type { LanguageMode } from '../../../types/artifact.types.js';
+
+const html = new Html();
 
 // ── Language selector ─────────────────────────────────────────────────────────
 
@@ -41,7 +43,7 @@ export function buildLanguageSelector(
     const languageLabel = vscode.l10n.t('Language');
 
     if (mode === 'locked') {
-        const safe = escHtml(lockedLang);
+        const safe = html.escape(lockedLang);
         return `<div class="field-row lang-row">
   <label class="slabel" for="${id}">${languageLabel}</label>
   <select id="${id}" class="lang-select" ${dataAttr} disabled>
@@ -55,8 +57,8 @@ export function buildLanguageSelector(
     const known   = FREE_LANGUAGE_OPTIONS.includes(currentLang);
     const options = [...FREE_LANGUAGE_OPTIONS, ...(known ? [] : [currentLang])].map(val => {
         const label  = val === '' ? vscode.l10n.t('Plain text') : val;
-        const safeV  = escHtml(val);
-        const safeL  = escHtml(label);
+        const safeV  = html.escape(val);
+        const safeL  = html.escape(label);
         const selStr = val === currentLang ? ' selected' : '';
         return `    <option value="${safeV}"${selStr}>${safeL}</option>`;
     }).join('\n');
@@ -87,18 +89,18 @@ ${options}
 export function buildVarsTable(vars: ParsedVar[], blockIndex: number): string {
     if (vars.length === 0) { return ''; }
     const rows = vars.map(v => {
-        const safeName  = escHtml(v.name);
-        const safeVal   = escHtml(v.defaultValue);
-        const safeLabel = escHtml(labelForVar(v.name));
+        const safeName  = html.escape(v.name);
+        const safeVal   = html.escape(v.defaultValue);
+        const safeLabel = html.escape(labelForVar(v.name));
         return `      <tr class="var-row" data-var="${safeName}" data-block="${blockIndex}">
         <td class="var-name">${safeLabel}</td>
         <td class="var-default">
-          <input type="text" class="var-input" data-var="${safeName}" data-block="${blockIndex}" value="${safeVal}" placeholder="${escHtml(vscode.l10n.t('Default value'))}">
+          <input type="text" class="var-input" data-var="${safeName}" data-block="${blockIndex}" value="${safeVal}" placeholder="${html.escape(vscode.l10n.t('Default value'))}">
         </td>
       </tr>`;
     }).join('\n');
     return `<div class="vars-section">
-  <div class="slabel">${escHtml(vscode.l10n.t('Variables'))}</div>
+  <div class="slabel">${html.escape(vscode.l10n.t('Variables'))}</div>
   <table class="vars-table"><tbody>
 ${rows}
   </tbody></table>
@@ -183,8 +185,8 @@ ${varsHtml}
  * expandButtonHtml(0); // '<button class="expand-editor-btn" data-block="0" …>⤢</button>'
  */
 function expandButtonHtml(blockIndex: number): string {
-    const tip = escHtml(vscode.l10n.t('Open this code in a full editor tab. Save there to bring your changes back to the form.'));
-    return `<button class="expand-editor-btn" data-block="${blockIndex}" title="${tip}" aria-label="${escHtml(vscode.l10n.t('Expand block in editor'))}">⤢</button>`;
+    const tip = html.escape(vscode.l10n.t('Open this code in a full editor tab. Save there to bring your changes back to the form.'));
+    return `<button class="expand-editor-btn" data-block="${blockIndex}" title="${tip}" aria-label="${html.escape(vscode.l10n.t('Expand block in editor'))}">⤢</button>`;
 }
 
 /**
@@ -198,8 +200,8 @@ function expandButtonHtml(blockIndex: number): string {
  * clearButtonHtml(1); // '<button class="clear-block-btn" data-block="1" …>✕</button>'
  */
 function clearButtonHtml(blockIndex: number): string {
-    const tip = escHtml(vscode.l10n.t('Clear all the code in this block. You are asked to confirm first.'));
-    return `<button class="clear-block-btn" data-block="${blockIndex}" title="${tip}" aria-label="${escHtml(vscode.l10n.t('Clear code in this block'))}">✕</button>`;
+    const tip = html.escape(vscode.l10n.t('Clear all the code in this block. You are asked to confirm first.'));
+    return `<button class="clear-block-btn" data-block="${blockIndex}" title="${tip}" aria-label="${html.escape(vscode.l10n.t('Clear code in this block'))}">✕</button>`;
 }
 
 // ── Multi-block area (accordion cards) ────────────────────────────────────────
@@ -264,8 +266,8 @@ export function buildBlockCard(
     codeBlockHtml:(code: string, lang: string) => string,
 ): string {
     const isFirst      = blockIndex === 0;
-    const headingVal   = escHtml(block.heading);
-    const descVal      = escHtml(block.description);
+    const headingVal   = html.escape(block.heading);
+    const descVal      = html.escape(block.description);
     const langSelector = buildLanguageSelector(blockIndex, block.language, mode, lockedLang);
     const resolvedLang = mode === 'locked' ? lockedLang : block.language;
     const codeHtml     = codeBlockHtml(block.code, resolvedLang);
@@ -274,17 +276,17 @@ export function buildBlockCard(
 
     return `<div class="block-card" data-block-index="${blockIndex}">
   <div class="card-header">
-    <input type="text" id="block-${blockIndex}-heading" class="block-heading-input" value="${headingVal}" data-block="${blockIndex}" placeholder="${escHtml(vscode.l10n.t('Block heading'))}">
+    <input type="text" id="block-${blockIndex}-heading" class="block-heading-input" value="${headingVal}" data-block="${blockIndex}" placeholder="${html.escape(vscode.l10n.t('Block heading'))}">
     ${langSelector}
     ${buildReorderButtons('block-card', blockIndex, total, ' data-block="' + blockIndex + '"')}
     <button class="remove-block-btn" data-block="${blockIndex}">×</button>
     ${expandButtonHtml(blockIndex)}
-    <button class="expand-btn" data-block="${blockIndex}" aria-label="${escHtml(vscode.l10n.t('Toggle block'))}">⌄</button>
+    <button class="expand-btn" data-block="${blockIndex}" aria-label="${html.escape(vscode.l10n.t('Toggle block'))}">⌄</button>
   </div>
   <div class="${bodyClass}" data-block="${blockIndex}">
     <div class="field-row">
-      <label class="slabel" for="block-${blockIndex}-desc">${escHtml(vscode.l10n.t('Description'))}</label>
-      <textarea id="block-${blockIndex}-desc" class="form-input form-textarea" data-block="${blockIndex}" rows="2" placeholder="${escHtml(vscode.l10n.t('Optional block description'))}">${descVal}</textarea>
+      <label class="slabel" for="block-${blockIndex}-desc">${html.escape(vscode.l10n.t('Description'))}</label>
+      <textarea id="block-${blockIndex}-desc" class="form-input form-textarea" data-block="${blockIndex}" rows="2" placeholder="${html.escape(vscode.l10n.t('Optional block description'))}">${descVal}</textarea>
     </div>
     <div class="block-code">
 ${codeHtml}

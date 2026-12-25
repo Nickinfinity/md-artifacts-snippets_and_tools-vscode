@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { ARTIFACTS } from '../types/constants.js';
 import { getAllTypes } from './artifact-type-config.service.js';
-import { getEngine } from '../engine/engine.vscode.js';
+import { getEngine } from '../app/bridge.js';
 import type { EngineResult } from '../types/engine.types.js';
 import type { ArtifactType } from '../types/parsed-artifact.types.js';
 

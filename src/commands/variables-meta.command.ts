@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { getVaultRootUri } from '../services/config.service.js';
-import { sendWrite } from '../services/conflict.service.js';
+import { sendWrite } from '../app/bridge.js';
 import {
     EDIT_DESCRIPTION_COMMAND_ID, EDIT_TAGS_COMMAND_ID,
     resolveTarget, sendVarsEdit, defaultIO, type CommandIO, type ResolvedTarget,

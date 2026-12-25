@@ -3,12 +3,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { startVarsEngine, VAULT, type VarsEngine } from './vars-engine.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
-import { setConfirmSink } from '../src/services/confirm.service.js';
+import { requestOrNotify, setSessionVault } from '../src/app/bridge.js';
 import { toParsedArtifactFile } from '../src/engine/adapt.js';
 import { artifactToFormModel } from '../src/commands/create-prefill.helpers.js';
 import { EDIT_ARTIFACT_COMMAND_ID } from '../src/commands/editArtifact.command.js';
-import { requestOrNotify } from '../src/engine/engine.vscode.js';
 import { deleteWithConfirm, pruneVarsForSave, saveToEngine, type SaveIO } from '../src/ui/panels/artifactForm/panel.helpers.js';
 import type { OpenFormOpts } from '../src/ui/panels/artifactForm/panel.js';
 import type { EngineRead } from '../src/engine/model.js';
@@ -39,7 +37,7 @@ suite('artifact form — engine writes', () => {
     };
     const editOpts = (read: EngineRead): OpenFormOpts => ({ mode: 'edit', type: 'Snippet', sourceUri: vscode.Uri.file(read.filePath), read });
 
-    setup(() => { answer = true; dirs = []; notes = []; eng = startVarsEngine(); setConfirmSink(async o => { eng.modals.push(o.message); return answer; }); });
+    setup(() => { answer = true; dirs = []; notes = []; eng = startVarsEngine(() => answer); });
     teardown(() => eng.dispose());
 
     test('edit save sends exactly one artifact.update carrying the opened read\'s hash', async () => {

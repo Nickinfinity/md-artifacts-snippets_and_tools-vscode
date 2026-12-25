@@ -8,11 +8,13 @@ import { EDIT_ARTIFACT_COMMAND_ID } from '../../../commands/editArtifact.command
 import { FormBlockExpandController, handleClearBlock, handleExpandMessage } from './blockExpand.js';
 import { formCodeBlockHtml } from './form.blocks.js';
 import { extractVars } from '../../../services/render.service.js';
-import { getNonce } from '../../../utils/helpers.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { getEntry, getTypeSingular } from '../../../services/artifact-type-config.service.js';
 import type { EngineRead } from '../../../engine/model.js';
 import type { ArtifactType } from '../../../types/parsed-artifact.types.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
+
+const html = new Html();
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -313,7 +315,7 @@ class ArtifactFormController {
 
     private render(): void {
         if (!this.panel) { return; }
-        const nonce  = getNonce();
+        const nonce  = html.nonce();
         // Order matters — base.css carries the global reset. No hljs.css: those
         // rules are all .popup-body-scoped and never applied to this panel.
         const cssUri = ['base.css', 'form.css', 'code-block.css'].map(

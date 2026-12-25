@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
-import { getNonce } from '../../../utils/helpers.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { renderInfoHtml } from './infoPanel.render.js';
 import type { InfoModel } from '../../../types/info.types.js';
+
+const html = new Html();
 
 const INFO_VIEW_TYPE = 'mdArtifacts.info';
 
@@ -39,5 +41,5 @@ export function openInfoPanel(extensionUri: vscode.Uri, model: InfoModel): void 
         current.reveal(vscode.ViewColumn.Beside, true);
     }
     const baseCss = current.webview.asWebviewUri(vscode.Uri.joinPath(uiRoot, 'base.css')).toString();
-    current.webview.html = renderInfoHtml(model, [baseCss], current.webview.cspSource, getNonce());
+    current.webview.html = renderInfoHtml(model, [baseCss], current.webview.cspSource, html.nonce());
 }

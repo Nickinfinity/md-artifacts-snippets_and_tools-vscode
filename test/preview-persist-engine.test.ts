@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { getEngine } from '../src/engine/engine.vscode.js';
+import { getEngine } from '../src/app/bridge.js';
 import { toParsedArtifactFile } from '../src/engine/adapt.js';
 import { blockAsArtifact, persistBlockCode } from '../src/ui/panels/artifactPicker/preview.helpers.js';
 import type { BlockRef } from '../src/ui/panels/artifactPicker/preview.types.js';

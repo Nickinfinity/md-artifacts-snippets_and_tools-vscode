@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
-import { escHtml } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { WEBVIEW_ESC_LBL_JS } from './webviewSnippets.js';
 import { CODE_BLOCK_MIN_LINES } from '../../../types/constants.js';
+
+const html = new Html();
 
 /**
  * Debounce window (ms) shared by the code area's local re-render and the
@@ -31,7 +33,7 @@ export const INPUT_DEBOUNCE_MS = 150;
  * buildCodeBlockHtml(renderCodeRowsHtml(code, 'javascript'), 'javascript', { toolbar: false })
  */
 export function buildCodeBlockHtml(rowsHtml: string, lang: string, opts: { toolbar?: boolean } = {}): string {
-    const expandLabel = escHtml(vscode.l10n.t('Open this block in the editor'));
+    const expandLabel = html.escape(vscode.l10n.t('Open this block in the editor'));
     const toolbar = opts.toolbar === false ? '' : `
   <div class="code-toolbar">
     <button class="expand-editor-btn" id="expandCodeBtn" title="${expandLabel}"
@@ -39,7 +41,7 @@ export function buildCodeBlockHtml(rowsHtml: string, lang: string, opts: { toolb
   </div>`;
     return /* html */`${toolbar}
   <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
-       style="--mda-code-min-lines: ${CODE_BLOCK_MIN_LINES}" data-lang="${escHtml(lang)}">${rowsHtml || ''}</div>`;
+       style="--mda-code-min-lines: ${CODE_BLOCK_MIN_LINES}" data-lang="${html.escape(lang)}">${rowsHtml || ''}</div>`;
 }
 
 /**

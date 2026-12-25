@@ -5,7 +5,7 @@ import { PreviewModeController, type SectionKey } from '../../../services/previe
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
 import { sanitiseVarsSnapshot, hasVisibleEditor } from './preview.helpers.js';
-import type { HostMessage } from './webviewHost.js';
+import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 import { BlockEditController } from './blockEditor.js';
 import { VarSetController } from './varSetController.js';
 import { BatchGate } from './preview.batch.js';
@@ -129,7 +129,7 @@ export class PreviewPanelController {
     private postToWebview(msg: unknown): void {
         if (typeof msg !== 'object' || msg === null) { return; }
         if (typeof (msg as { command?: unknown }).command !== 'string') { return; }
-        this.cb.host.post(msg as HostMessage);
+        this.cb.host.post(msg as WebviewMessage);
     }
 
     /** True while a preview session is active (regardless of pane visibility). */
@@ -233,9 +233,9 @@ export class PreviewPanelController {
         this.modeController  = new PreviewModeController(artifact.code);
 
         // Before `ensureHost`, never after: `ensureView` re-attaches the target
-        // and `attachTarget` flushes a visible one, so clearing afterwards would
+        // and `attach` flushes a visible one, so clearing afterwards would
         // run *after* the flush it exists to prevent (ledger #119).
-        this.cb.host.clearQueue();
+        this.cb.host.clear();
         if (!await this.ensureHost()) { return; }
 
         // Claimed here, not inside `ensureHost`: `showMultiBlockPreview`
@@ -268,7 +268,7 @@ export class PreviewPanelController {
      * await controller.showMultiBlockPreview(artifact);
      */
     async showMultiBlockPreview(artifact: ParsedArtifactFile): Promise<void> {
-        this.cb.host.clearQueue();   // before ensureHost — see showPreview (ledger #119)
+        this.cb.host.clear();   // before ensureHost — see showPreview (ledger #119)
         if (!await this.ensureHost()) { return; }
         this.cb.showPreviewState({ kind: 'multi', artifact });
         void this.width.widen();

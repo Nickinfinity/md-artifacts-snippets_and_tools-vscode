@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
-import { requestOrNotify } from '../engine/engine.vscode.js';
+import { requestOrNotify, sendWrite, type WriteMethod } from '../app/bridge.js';
 import { toParsedArtifactFile, toVaultPath } from '../engine/adapt.js';
 import { engineMeta } from '../engine/model.js';
-import { sendWrite, type WriteMethod } from '../services/conflict.service.js';
 import { getEntry } from '../services/artifact-type-config.service.js';
 import { extractSubSets, getVarsFileShape } from '../services/varset.service.js';
 import type { EngineParams, SubsetRef } from '../types/engine.types.js';

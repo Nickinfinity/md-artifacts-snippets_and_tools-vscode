@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1798 passing after VSX-288)
+npm run test           # Compile + lint + run all tests (1224 passing after VSX-289)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -57,28 +57,33 @@ and write, every parse, render and vault rule is the engine's (R-4: no TS
 fallback). The extension owns only what is VS Code-specific — menus, panes,
 webviews, delivery to editor / terminal / clipboard, confirmations, localisation.
 
-## The engine client (`src/engine/`) — rules every task touches
+## The engine client — rules every task touches
 
-- **One authority per job:** `session.ts` is the only wire code; `supervisor.ts`
-  spawns, handshakes and restarts; `engine.vscode.ts` is the only `child_process`
-  import (argv array, never a shell); `errors.ts` turns a code into words;
-  `adapt.ts` converts engine shapes and vault-relative POSIX paths (through
-  `isPathWithin`); `model.ts` builds the write model; `request-error.ts` defines
-  the rejection. Guard: `test/engine-imports-guard.test.ts`.
-- **Engine output is untrusted** — parsed in a `try`, shape-guarded; its strings
-  reach webviews only through `escHtml` / `jsStr`.
+- **The client is the shared package `md-artifacts-client-lib-ts`** (tag `v0.1.0`):
+  process, wire, handshake, restart, error texts, vault path rule, HTML escaping,
+  language tables and webview transport. A bug in it is fixed there and released,
+  never worked around here. `src/app/snippets-app.ts` is the Composition Root: the
+  only place that builds the client. `extension.ts` only starts and disposes the app.
+- **`src/app/bridge.ts` is scaffolding**: the old function names (`getEngine`,
+  `sendWrite`, `confirmModal`, …) over the app's objects, for code that is not a class
+  yet. New code takes the objects by constructor and never imports the bridge.
+- `src/engine/adapt.ts` converts engine shapes and vault-relative POSIX paths (through
+  `VaultPath.isWithin`); `src/engine/model.ts` builds the write model. Nothing in `src/`
+  starts a process. Guard: `test/architecture.test.ts`.
+- **Engine output is untrusted** — shape-guarded; its strings reach webviews only
+  through `Html.escape` / `Html.scriptString`.
 - **Errors are codes + string params**, localised through the one table
   (`engineErrorMessage`) — never shown raw; `op.bad_request.reason` is log-only.
 - **Every write of a read file sends that read's `expectedHash` and copies its
   `layout` and `frontmatter.paths` into the model**, or the engine refuses a
   flagged / index file. Conflicts (`file.conflict`, `file.exists`) go through
-  `conflict.service.ts`.
+  `sendWrite` of the bridge, which runs the package's `GuardedWrite`.
 - **The engine sends no change events** — caches are invalidated by the
-  `FileSystemWatcher` in `vault-watch.service.ts`.
+  package's `VaultWatcher` (`onVaultChanged` of the bridge).
 - **A TS re-implementation of anything the engine answers is a defect** (a sibling
   of the engine). The only recorded file-system exceptions outside the engine
-  (E-1) are `scratch-file.service.ts` (extension storage), `engine.vscode.ts`
-  (binary check), `destFolderPicker.panel.ts` (folder navigation) and
+  (E-1) are `scratch-file.service.ts` (extension storage),
+  `destFolderPicker.panel.ts` (folder navigation) and
   `create-from-surface.command.ts` (capture size check) — held exactly by
   `test/w5-cleanup-guard.test.ts`.
 - The on-disk format is the engine's: ```` ```yaml VKs ```` defaults only — see
@@ -105,26 +110,29 @@ the regression this table exists to prevent.
 | Fact | Sole owner | Guard |
 |---|---|---|
 | Every vault rule — parse, serialize, flags, slugs for vault files, index links, frontmatter keys, migration, render, var-set apply / save, Variables mutation, vault-path containment | **the engine** (`mda` `v0.14.0`) | engine conformance + op cases; `w5-cleanup-guard.test.ts` (deleted services stay deleted) |
-| Artifact types | `artifact-type-config.service.ts` — `getEntry` / `getAllTypes` (+ O-2 handshake vs the engine) | `constants.test.ts` · `engine-supervisor.test.ts` |
+| Artifact types | `artifact-type-config.service.ts` — `getEntry` / `getAllTypes` (+ O-2 handshake vs the engine) | `constants.test.ts` · the package's `handshake-check.test.ts` |
 | Settings section | `config.service.ts` — `CONFIG_SECTION`, `getVaultPath`, `getVaultRootUri` | — (never call `getConfiguration('mdArtifacts')` elsewhere) |
-| Engine wire / spawn / errors / shapes / write model | `src/engine/` (see above) | `engine-imports-guard.test.ts` |
-| HTML escaping | `utils/html.ts` — `escHtml` (all five of `&<>"'`) | `webview-snippets.test.ts` |
+| Engine process, wire, errors | package `/core`, `/vscode` | `architecture.test.ts` |
+| Engine shapes · write model | `src/engine/adapt.ts` · `src/engine/model.ts` | `engine-adapt.test.ts` · `engine-model.test.ts` |
+| Which object gets which | `src/app/snippets-app.ts` | `app-start.test.ts` · `bridge.test.ts` |
+| Design rules on `src/` (patterns, layers, module state, doors, unused exports) | the package's rules, run here with a list of known violations that can only shrink (`architecture.allowlist.ts`) | `architecture.test.ts` |
+| HTML escaping | package `Html.escape` (all five of `&<>"'`) | `webview-snippets.test.ts` |
 | Webview `esc` / `lbl` | `artifactPicker/webviewSnippets.ts` — `WEBVIEW_ESC_LBL_JS` | `webview-snippets.test.ts` |
-| Script-context escaping (`<\/`, `<!--`) | `webviewSnippets.ts` — `jsStr` | `webview-snippets.test.ts` |
-| Bundle values never reach HTML unescaped | `escHtml` / `jsStr` / `jsStr(escHtml(…))` | `l10n-html-escaping.test.ts` |
+| Script-context escaping (`<\/`, `<!--`) | package `Html.scriptString` | `webview-snippets.test.ts` |
+| Bundle values never reach HTML unescaped | `escape` / `scriptString` / `scriptString(escape(…))` | `l10n-html-escaping.test.ts` |
 | `<VK-xxx>` token syntax (UI highlighting, live detection) | `render.service.ts` — `VK_TOKEN_RE` (matches `</VK-xxx>` too), `extractVars` | `vk-closing-tag.test.ts` (one declaration + the webview `vkWrap` twin) |
-| Language tables | `types/constants.ts` — `LANG_ALIAS` / `LANG_FENCE` / `LANG_EXT` | `language-consistency.test.ts` |
+| Language tables | package `LANGUAGE_TABLES`, read through `LanguageCatalog` | `language-consistency.test.ts` |
 | Context-menu surfaces | `constants.ts` — each `ARTIFACTS` entry's `contexts` | `package-menus.test.ts` · `package-create-menus.test.ts` |
 | Write-a-file vs insert · single-block forms | `constants.ts` — `writesFile`, `form.multiBlock` (read via `writesWholeFile` / `canMultiBlock`) | `artifact-type-config.test.ts` |
 | Create File default name | `template.service.ts` — `resolveOutputFileName` (the write is the engine's) | `template.service.test.ts` |
-| Path containment rule | `utils/path-containment.ts` — `isPathWithin` | `path-containment.test.ts` |
+| Path containment rule | package `VaultPath.isWithin` | `path-containment.test.ts` |
 | Create-form payload shape | `artifactForm/form.clientJs.ts` — client `extractModel()` | `form-clientjs-model-shape.test.ts` |
 | Create-surface derivation | `artifact-type-config.service.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
-| Webview transport (queue-while-hidden, dispose ≠ cancel) | `artifactPicker/webviewHost.ts` — `WebviewHost` | `webview-host.test.ts` |
+| Webview transport (queue-while-hidden, dispose ≠ cancel) | package `WebviewChannel` | `main-view-integration.test.ts` |
 | Temp edit files | `scratch-file.service.ts` — `openScratchFile` | via `blockEditor.ts` callers |
 | Capture shape | `types/artifact-form.types.ts` — `CaptureResult` | compiler |
 | Pane width / Variables height | `pane-width.service.ts` · `pane-layout.service.ts` | `pane-width.service.test.ts` · `pane-layout.service.test.ts` |
-| Modal confirmation | `confirm.service.ts` — `confirmModal` | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
+| Modal confirmation | package `VsConfirmPrompt` (`confirmModal` of the bridge) | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
 | Block-code writes | `preview.helpers.ts` — `persistBlockCode` (→ `artifact.patch`) | `preview-buttons.test.ts` |
 | Max pane width / code-area min height | `constants.ts` — `MAX_PANE_WIDTH_PX`, `CODE_BLOCK_MIN_LINES` | `preview-buttons.test.ts` |
 | Insert target (editor vs terminal) | `preview-target.service.ts` · `resolveInsertTarget` | `preview-target.service.test.ts` · `insert-target.test.ts` |
@@ -140,18 +148,18 @@ the regression this table exists to prevent.
 `contributes.commands` / `menus` are a static mirror (read before activation);
 a type wired in constants but missing there shows **no menu entry, no error** —
 the `package-*menus` guards catch it. **Never write `ARTIFACTS.find(...)`, a
-second `escHtml`, or a second slug.**
+second HTML escape, or a second slug.**
 
 ## 🔒 Escaping is per destination
 
 | Destination | Rule |
 |---|---|
-| HTML text or attribute | `escHtml` |
-| A string literal inside a client script | `jsStr` |
-| A localised string a client script concatenates into HTML | `jsStr(escHtml(l10n.t(...)))` |
+| HTML text or attribute | `html.escape` |
+| A string literal inside a client script | `html.scriptString` |
+| A localised string a client script concatenates into HTML | `html.scriptString(html.escape(l10n.t(...)))` |
 
-`escHtml` is wrong inside `<script>`; `jsStr` is not an HTML escape. Escape
-**after** formatting (`escHtml(l10n.t('x {0}', v))`), never both, never neither.
+`html` is the package's `Html`. `escape` is wrong inside `<script>`; `scriptString` is not an HTML escape. Escape
+**after** formatting (`html.escape(l10n.t('x {0}', v))`), never both, never neither.
 Keep markup out of bundle strings. Detail: [`agents/i18n.md`](agents/i18n.md).
 
 ## Design rules — DRY, OOP, SOLID, design patterns
@@ -253,8 +261,8 @@ interpolated into webview HTML. **So is engine output** (see the engine-client r
 - Comments should explain **why**, not **what** — well-named identifiers already describe what the code does.
 
 ### File organisation
-Vault domain logic is the **engine's**; `src/engine/` is the client (see above).
-UI-side logic in classes in `services/`; no new function in `utils/`, a shared helper is a
+Vault domain logic is the **engine's**; the client is the shared package (see above).
+UI-side logic in classes in `services/`; a shared helper is a
 class that is injected. Constants in
 `types/constants.ts`, types in `types/` (**no `vscode` imports there** — adapt at
 the edges), webview HTML + message handling in `ui/panels/`. Commands and panels

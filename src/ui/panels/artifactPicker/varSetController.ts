@@ -1,11 +1,10 @@
 import * as vscode from 'vscode';
-import { notifyEngineError, requestOrNotify } from '../../../engine/engine.vscode.js';
+import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
+import { notifyEngineError, requestOrNotify, sendWrite } from '../../../app/bridge.js';
 import { toApplyResult } from '../../../engine/adapt.js';
-import { EngineRequestError } from '../../../engine/request-error.js';
 import type { VarSetRef } from '../../../services/preview-target.service.js';
 import { getEntry } from '../../../services/artifact-type-config.service.js';
 import { getVaultRootUri } from '../../../services/config.service.js';
-import { sendWrite } from '../../../services/conflict.service.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import type { ApplyResult, VarSetFormPayload } from '../../../types/varset.types.js';
 import { getVarSetScanner } from '../varsetPicker.panel.js';

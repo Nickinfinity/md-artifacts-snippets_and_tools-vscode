@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
 import { getLanguageMode, getDefaultLanguage, canMultiBlock, getTypeSingular } from '../../../services/artifact-type-config.service.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
-import { escHtml, styleLinkTags } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildTagsField } from '../shared/tagsField.js';
 import { labelForAddBlock, labelForDeleteEntire } from './form.helpers.js';
 import { buildSingleBlockContent, buildMultiBlockArea } from './form.blocks.js';
+
+const html = new Html();
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -63,7 +65,7 @@ export function buildFormHtml(args: BuildFormHtmlArgs): string {
     const addBtn       = multiAllowed ? buildAddBlockButton(model.artifactType) : '';
     const footer       = buildFooter(model.artifactType);
     const areaClass    = `blocks-area${multi ? ' multi-block' : ''}`;
-    const areaAttrs    = `id="blocks-area" class="${areaClass}" data-lang-mode="${escHtml(languageMode)}" data-default-lang="${escHtml(lockedLang)}" data-type="${escHtml(model.artifactType)}" data-singular="${escHtml(singular)}"`;
+    const areaAttrs    = `id="blocks-area" class="${areaClass}" data-lang-mode="${html.escape(languageMode)}" data-default-lang="${html.escape(lockedLang)}" data-type="${html.escape(model.artifactType)}" data-singular="${html.escape(singular)}"`;
 
     const scriptTag = args.clientJs
         ? buildScriptTag(nonce, args.clientJs)
@@ -99,7 +101,7 @@ ${scriptTag}
  * buildScriptTag('abc123', FORM_CLIENT_JS)
  */
 function buildScriptTag(nonce: string, clientJs: string): string {
-    const safeNonce = escHtml(nonce);
+    const safeNonce = html.escape(nonce);
     return `<script nonce="${safeNonce}">(function(){const vscode=acquireVsCodeApi();${clientJs}})()</script>`;
 }
 
@@ -117,8 +119,8 @@ function buildScriptTag(nonce: string, clientJs: string): string {
  * buildHead('abc123', panel.webview.cspSource, cssUri.toString())
  */
 function buildHead(nonce: string, cspSource: string, cssUri: string | string[]): string {
-    const csp = `default-src 'none'; script-src 'nonce-${escHtml(nonce)}'; style-src ${escHtml(cspSource)};`;
-    const link = styleLinkTags(cssUri);
+    const csp = `default-src 'none'; script-src 'nonce-${html.escape(nonce)}'; style-src ${html.escape(cspSource)};`;
+    const link = html.styleLinks([cssUri].flat());
     return `<head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
@@ -138,15 +140,15 @@ ${link}
  * buildFrontmatterSection(model)
  */
 function buildFrontmatterSection(model: ArtifactFormModel): string {
-    const titleVal = escHtml(model.title);
-    const descVal  = escHtml(model.description);
+    const titleVal = html.escape(model.title);
+    const descVal  = html.escape(model.description);
     return `<div class="form-section">
-  <label class="slabel" for="title">${escHtml(vscode.l10n.t('Title'))}</label>
-  <input type="text" id="title" class="form-input" value="${titleVal}" placeholder="${escHtml(vscode.l10n.t('Artifact title'))}">
+  <label class="slabel" for="title">${html.escape(vscode.l10n.t('Title'))}</label>
+  <input type="text" id="title" class="form-input" value="${titleVal}" placeholder="${html.escape(vscode.l10n.t('Artifact title'))}">
 </div>
 <div class="form-section">
-  <label class="slabel" for="description">${escHtml(vscode.l10n.t('Description'))}</label>
-  <textarea id="description" class="form-input form-textarea" rows="2" placeholder="${escHtml(vscode.l10n.t('Optional description'))}">${descVal}</textarea>
+  <label class="slabel" for="description">${html.escape(vscode.l10n.t('Description'))}</label>
+  <textarea id="description" class="form-input form-textarea" rows="2" placeholder="${html.escape(vscode.l10n.t('Optional description'))}">${descVal}</textarea>
 </div>
 ${buildExtensionField(model)}${buildAgentFieldsSection(model)}${buildTagsField(model.tags, 'slabel')}`;
 }
@@ -175,7 +177,7 @@ function buildExtensionField(model: ArtifactFormModel): string {
  * `version`).
  *
  * Exists so those keys cannot drift apart in markup or, worse, in escaping: the
- * seed crosses the webview boundary, so it passes `escHtml` **here**, once, for
+ * seed crosses the webview boundary, so it passes `Html.escape` **here**, once, for
  * every caller.
  *
  * @param id          - Input element id; also the posted model key.
@@ -188,11 +190,11 @@ function buildExtensionField(model: ArtifactFormModel): string {
  * buildOptionalTextField('provider', 'Provider', 'Claude', 'e.g. Claude') // → '<div class="form-section">…'
  */
 function buildOptionalTextField(id: string, label: string, value: string | undefined, placeholder: string): string {
-    const safeVal = escHtml(value ?? '');
-    const safeLabel = escHtml(label);
-    const safePlaceholder = escHtml(placeholder);
+    const safeVal = html.escape(value ?? '');
+    const safeLabel = html.escape(label);
+    const safePlaceholder = html.escape(placeholder);
     return `<div class="form-section">
-  <label class="slabel" for="${id}">${safeLabel} <span class="muted">${escHtml(vscode.l10n.t('(optional)'))}</span></label>
+  <label class="slabel" for="${id}">${safeLabel} <span class="muted">${html.escape(vscode.l10n.t('(optional)'))}</span></label>
   <input type="text" id="${id}" class="form-input" value="${safeVal}" placeholder="${safePlaceholder}">
 </div>
 `;
@@ -208,7 +210,7 @@ function buildOptionalTextField(id: string, label: string, value: string | undef
  * three are provenance only.
  *
  * Rendered through the same `buildOptionalTextField` the template-only
- * `extension` key uses, so the markup and the `escHtml` seeding of these
+ * `extension` key uses, so the markup and the `Html.escape` seeding of these
  * webview-bound values are literally the same code, not a parallel copy.
  *
  * @param model - Form model (its `type` gates the fields, the four keys seed them).
@@ -240,7 +242,7 @@ function buildAgentFieldsSection(model: ArtifactFormModel): string {
  * buildAddBlockButton('Snippet') // → '<button …>+ Add additional snippet</button>'
  */
 function buildAddBlockButton(type: ArtifactFormModel['artifactType']): string {
-    const label = escHtml(labelForAddBlock(type));
+    const label = html.escape(labelForAddBlock(type));
     return `<button id="add-block-btn" class="add-block-btn">${label}</button>`;
 }
 
@@ -259,10 +261,10 @@ function buildAddBlockButton(type: ArtifactFormModel['artifactType']): string {
  * buildFooter('Snippet')
  */
 function buildFooter(type: ArtifactFormModel['artifactType']): string {
-    const deleteLabel = escHtml(labelForDeleteEntire(type));
+    const deleteLabel = html.escape(labelForDeleteEntire(type));
     return `<div class="form-footer">
-  <button id="save-btn" class="btn btn-primary">${escHtml(vscode.l10n.t('Save'))}</button>
-  <button id="cancel-btn" class="btn">${escHtml(vscode.l10n.t('Cancel'))}</button>
+  <button id="save-btn" class="btn btn-primary">${html.escape(vscode.l10n.t('Save'))}</button>
+  <button id="cancel-btn" class="btn">${html.escape(vscode.l10n.t('Cancel'))}</button>
   <button id="delete-btn" class="btn btn-danger">${deleteLabel}</button>
 </div>`;
 }

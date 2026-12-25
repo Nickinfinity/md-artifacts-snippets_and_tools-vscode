@@ -1,12 +1,21 @@
 /**
- * In-process stand-in for `mda serve`: a pure stream peer speaking NDJSON JSON-RPC (PROTOCOL §1–§2).
- * No `vscode`, no `child_process`. Also loads the engine's op-case fixtures.
+ * In-process stand-in for the engine behind the bridge. Also loads the engine's op-case fixtures.
  */
+import { EngineRequestError, GuardedWrite, SessionVault, type RequestPort } from 'md-artifacts-client-lib-ts/core';
+import { FakeEngineClient } from 'md-artifacts-client-lib-ts/testing';
+import {
+    CLIENT_MESSAGES, ErrorPresenter, MessageCatalog, ModalConflictPrompt, VaultWatcher, VsConfirmPrompt,
+    type ConfirmPrompt, type Notifier,
+} from 'md-artifacts-client-lib-ts/vscode';
+import { INDEXES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/indexes';
+import { RENDERING_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/rendering';
+import { VARIABLES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/variables';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as readline from 'node:readline';
-import { PassThrough } from 'node:stream';
-import type { EngineErrorData, EngineProcess, TypeInfo } from '../src/types/engine.types.js';
+import * as vscode from 'vscode';
+import { connectBridge } from '../src/app/bridge.js';
+import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
+import type { EngineErrorData } from '../src/types/engine.types.js';
 
 const FIXTURES = path.join(__dirname, '../../test/fixtures/engine');
 
@@ -25,93 +34,129 @@ export type Reply = { result: unknown } | { error: EngineErrorData };
  */
 export type FakeHandler = (params: unknown) => Reply | Promise<Reply>;
 
-/** A fake engine process plus test controls. */
-export interface FakeEngine extends EngineProcess {
-    readonly received: readonly { id: number | string; method: string; params: unknown }[];
-    readonly killed: number;
-    on(method: string, handler: FakeHandler): void;
-    sendRaw(line: string): void;
-    crash(code?: number): void;
-    hang(): void;
+/**
+ * Keeps every message instead of showing it; the user picks no action.
+ *
+ * Pattern: Adapter (test double)
+ *
+ * @example
+ * const toasts: string[] = [];
+ * fake.connect({ notifier: new RecordingNotifier(toasts) });
+ */
+export class RecordingNotifier implements Notifier {
+    /**
+     * @param messages - Gets every message, of all three kinds.
+     * @example
+     * new RecordingNotifier();
+     */
+    constructor(readonly messages: string[] = []) {}
+
+    /** @inheritdoc */
+    readonly error = (message: string): Promise<undefined> => { this.messages.push(message); return Promise.resolve(undefined); };
+    /** @inheritdoc */
+    readonly warning = this.error;
+    /** @inheritdoc */
+    readonly info = this.error;
 }
 
 /**
- * Builds a fake engine that handshakes per PROTOCOL §2.
+ * `FakeEngineClient` with replies that depend on the params, and with the order of the wire: a
+ * request is recorded when it arrives, replies leave in request order, and a handler that throws
+ * answers `op.internal`.
  *
- * @param opts - `protocol` it claims (default `2.4`), `types` it reports (default `initialize.json`'s).
- * @returns The fake, already listening on its stdin.
+ * Pattern: Decorator (test double)
+ *
  * @example
- * const fake = createFakeEngine({ protocol: '2.4' });
- * fake.stdin.write('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol":"2.4"}}\n');
+ * const fake = new FakeEngine().on('artifact.read', p => ({ result: files.get(p) }));
+ * const handle = fake.connect();
  */
-export function createFakeEngine(opts: { protocol?: string; types?: readonly TypeInfo[] } = {}): FakeEngine {
-    const protocol = opts.protocol ?? '2.4';
-    const types = opts.types ?? (readJson('initialize.json') as { types: TypeInfo[] }).types;
-    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
-    const handlers = new Map<string, FakeHandler>();
-    const received: { id: number | string; method: string; params: unknown }[] = [];
-    const exitHandlers: ((code: number | null) => void)[] = [];
-    let initialized = false, hung = false, exited = false, killed = 0;
+export class FakeEngine implements RequestPort {
+    private readonly inner = new FakeEngineClient();
+    private readonly handlers = new Map<string, FakeHandler>();
+    private readonly requests: { readonly method: string; readonly params: unknown }[] = [];
+    private queue: Promise<unknown> = Promise.resolve();
 
-    const send = (msg: object): void => { if (!exited) { stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`); } };
-    const fail = (id: unknown, code: number, data: EngineErrorData): void => send({ id, error: { code, message: data.code, data } });
-    const exit = (code: number | null): void => {
-        if (exited) { return; }
-        exited = true;
-        stdout.end();
-        exitHandlers.forEach(h => h(code));
-    };
+    /**
+     * Every request so far, in order of arrival.
+     *
+     * @returns Op and params, the params as the wire carries them.
+     * @example
+     * fake.received.filter(r => r.method === 'vars.list').length;
+     */
+    get received(): readonly { readonly method: string; readonly params: unknown }[] { return this.requests; }
 
-    const initialize = (params: unknown): Reply => {
-        const client = (params as { protocol?: unknown } | null)?.protocol;
-        if (typeof client !== 'string') { return { error: { code: 'op.bad_request', params: {} } }; }
-        if (client.split('.')[0] !== protocol.split('.')[0]) {
-            return { error: { code: 'protocol.version_mismatch', params: { client, server: protocol } } };
+    /**
+     * Sets the handler of one op; without one the op answers `op.unknown`.
+     *
+     * @param method - The op.
+     * @param handler - Gives the reply for the params.
+     * @returns This fake.
+     * @example
+     * fake.on('config.get', () => ({ result: { source: 'none' } }));
+     */
+    on(method: string, handler: FakeHandler): this {
+        this.handlers.set(method, handler);
+        return this;
+    }
+
+    /** @inheritdoc */
+    request(method: string, params: unknown): Promise<unknown> {
+        const sent: unknown = this.copy(params);
+        this.requests.push({ method, params: sent });
+        const reply = this.queue.then(() => this.answer(method, sent));
+        this.queue = reply.catch(() => undefined);
+        return reply;
+    }
+
+    /**
+     * Makes this fake the engine of the bridge, with no vault selected.
+     *
+     * @param show - Where messages and questions go: by default messages nowhere, questions to VS Code.
+     * @returns Disconnects it.
+     * @example
+     * const handle = fake.connect({ notifier: new RecordingNotifier(toasts), confirm: { ask: async () => true } });
+     */
+    connect({ notifier = new RecordingNotifier(), confirm = new VsConfirmPrompt() }: { notifier?: Notifier; confirm?: ConfirmPrompt } = {}): vscode.Disposable {
+        const vault = new SessionVault();
+        const watcher = new VaultWatcher(vault);
+        const catalog = new MessageCatalog([CLIENT_MESSAGES, VARIABLES_MESSAGES, RENDERING_MESSAGES, INDEXES_MESSAGES, SNIPPETS_MESSAGES]);
+        const errors = new ErrorPresenter(notifier, catalog, 'install hint', () => undefined);
+        const conflicts = new ModalConflictPrompt(confirm);
+        const parts = { port: this, vault, watcher, catalog, errors, confirm, conflicts, writes: new GuardedWrite(conflicts, errors) };
+        return vscode.Disposable.from(connectBridge(parts), watcher);
+    }
+
+    /**
+     * Runs the handler, then sends the request through the package's fake.
+     *
+     * @param method - The op.
+     * @param params - Its params.
+     * @returns The reply.
+     * @example
+     * await this.answer('config.get', {});
+     */
+    private async answer(method: string, params: unknown): Promise<unknown> {
+        const op = method as Parameters<FakeEngineClient['on']>[0];
+        const handler = this.handlers.get(method);
+        if (handler) {
+            const internal: Reply = { error: { code: 'op.internal', params: {} } };
+            const reply = await Promise.resolve(params).then(handler).catch(() => internal);
+            this.inner.on(op, 'error' in reply ? new EngineRequestError(reply.error) : this.copy(reply.result));
         }
-        return { result: { protocol, engine: '0.14.0', types } };
-    };
+        return this.inner.request(op, params as never);
+    }
 
-    type Req = { id: number | string; method: string; params?: unknown };
-
-    const answer = async (req: Req): Promise<void> => {
-        const custom = handlers.get(req.method);
-        if (req.method !== 'initialize' && !initialized) { fail(req.id, -32002, { code: 'protocol.not_initialized', params: {} }); return; }
-        if (req.method === 'initialize' && initialized && !custom) { fail(req.id, -32600, { code: 'protocol.already_initialized', params: {} }); return; }
-        const handler = custom ?? (req.method === 'initialize' ? initialize : undefined);
-        if (!handler) { fail(req.id, -32601, { code: 'op.unknown', params: { name: req.method } }); return; }
-        const out = await handler(req.params);
-        if (hung || exited) { return; }
-        if ('error' in out) { fail(req.id, -32000, out.error); return; }
-        if (req.method === 'initialize') { initialized = true; }
-        send({ id: req.id, result: out.result });
-    };
-
-    // Every reply rides one chain, so replies leave in request order even when a
-    // handler is async (the real engine is strictly in-order). Each link catches
-    // its own failure: one throwing handler must not silence every later reply.
-    let queue: Promise<void> = Promise.resolve();
-    const handle = (line: string): void => {
-        if (hung || exited || line.trim() === '') { return; }
-        let req: Req;
-        try { req = JSON.parse(line); } catch { fail(null, -32700, { code: 'protocol.parse_error', params: {} }); return; }
-        received.push({ id: req.id, method: req.method, params: req.params });
-        const step = async (): Promise<void> => {
-            try { await answer(req); } catch { fail(req.id, -32603, { code: 'op.internal', params: {} }); }
-        };
-        queue = queue.then(step, step);
-    };
-    readline.createInterface({ input: stdin }).on('line', handle);
-
-    return {
-        stdin, stdout, stderr, received,
-        get killed() { return killed; },
-        kill() { killed++; exit(null); },
-        onExit(h) { exitHandlers.push(h); },
-        on(method, handler) { handlers.set(method, handler); },
-        sendRaw(line) { if (!exited) { stdout.write(`${line}\n`); } },
-        crash(code = 1) { exit(code); },
-        hang() { hung = true; },
-    };
+    /**
+     * Sends a value through JSON, as the wire does.
+     *
+     * @param value - Any value.
+     * @returns The copy.
+     * @example
+     * this.copy({ a: undefined }); // → {}
+     */
+    private copy(value: unknown): unknown {
+        return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+    }
 }
 
 /** One engine op case, normalised from `op-cases/<method>/<name>.json`. */

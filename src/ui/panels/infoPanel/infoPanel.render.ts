@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
-import { escHtml, styleLinkTags } from '../../../utils/html.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import type { InfoField, InfoModel, InfoSection } from '../../../types/info.types.js';
+
+const html = new Html();
 
 /**
  * Renders one `label: value` line.
@@ -13,7 +15,7 @@ import type { InfoField, InfoModel, InfoSection } from '../../../types/info.type
  */
 function renderField(f: InfoField): string {
     const cls = f.mono ? 'info-value mono' : 'info-value';
-    return `<div class="info-field"><span class="info-label">${escHtml(f.label)}</span><span class="${cls}">${escHtml(f.value)}</span></div>`;
+    return `<div class="info-field"><span class="info-label">${html.escape(f.label)}</span><span class="${cls}">${html.escape(f.value)}</span></div>`;
 }
 
 /**
@@ -26,18 +28,18 @@ function renderField(f: InfoField): string {
  * renderSection({ heading: 'Users', fields: [] , emptyText: 'No variables yet.' });
  */
 function renderSection(s: InfoSection): string {
-    const desc = s.description ? `<p class="info-desc">${escHtml(s.description)}</p>` : '';
+    const desc = s.description ? `<p class="info-desc">${html.escape(s.description)}</p>` : '';
     const body = s.fields.length > 0
         ? s.fields.map(renderField).join('')
-        : `<p class="info-empty">${escHtml(s.emptyText ?? '')}</p>`;
-    return `<section class="info-section"><h2>${escHtml(s.heading)}</h2>${desc}${body}</section>`;
+        : `<p class="info-empty">${html.escape(s.emptyText ?? '')}</p>`;
+    return `<section class="info-section"><h2>${html.escape(s.heading)}</h2>${desc}${body}</section>`;
 }
 
 /**
  * Renders the View Info popup for any artifact — see `InfoModel`.
  *
  * Static by design: the CSP allows **no script** at all (nothing here is
- * interactive), and every model value goes through `escHtml`, since it comes
+ * interactive), and every model value goes through `Html.escape`, since it comes
  * from vault files. The small stylesheet is inline under a nonce rather than a
  * new `src/ui/*.css` file, so the packaged asset set is unchanged.
  *
@@ -48,23 +50,23 @@ function renderSection(s: InfoSection): string {
  * @returns A complete HTML document.
  *
  * @example
- * renderInfoHtml(model, [baseCssUri], webview.cspSource, getNonce());
+ * renderInfoHtml(model, [baseCssUri], webview.cspSource, html.nonce());
  */
 export function renderInfoHtml(model: InfoModel, cssUris: string | string[], cspSource: string, nonce: string): string {
-    const safeNonce = escHtml(nonce);
+    const safeNonce = html.escape(nonce);
     const tags = model.tags.length > 0
-        ? `<div class="info-tags">${model.tags.map(t => `<span class="info-tag">#${escHtml(t)}</span>`).join('')}</div>`
+        ? `<div class="info-tags">${model.tags.map(t => `<span class="info-tag">#${html.escape(t)}</span>`).join('')}</div>`
         : '';
-    const desc = model.description ? `<p class="info-desc">${escHtml(model.description)}</p>` : '';
+    const desc = model.description ? `<p class="info-desc">${html.escape(model.description)}</p>` : '';
     const path = model.path
-        ? `<p class="info-path">${escHtml(vscode.l10n.t('File'))}: <span class="mono">${escHtml(model.path)}</span></p>`
+        ? `<p class="info-path">${html.escape(vscode.l10n.t('File'))}: <span class="mono">${html.escape(model.path)}</span></p>`
         : '';
     return /* html */`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${cspSource} 'nonce-${safeNonce}';">
-${styleLinkTags(cssUris)}
+${html.styleLinks([cssUris].flat())}
 <style nonce="${safeNonce}">
   body { padding: 14px 18px; }
   .info-kind { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--vscode-descriptionForeground); margin: 0; }
@@ -82,8 +84,8 @@ ${styleLinkTags(cssUris)}
 </style>
 </head>
 <body>
-  <p class="info-kind">${escHtml(model.kind)}</p>
-  <h1>${escHtml(model.title)}</h1>
+  <p class="info-kind">${html.escape(model.kind)}</p>
+  <h1>${html.escape(model.title)}</h1>
   ${desc}
   ${tags}
   ${model.fields.map(renderField).join('')}

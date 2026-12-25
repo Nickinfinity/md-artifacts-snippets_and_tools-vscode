@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getNonce } from '../../utils/helpers.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import {
     buildCreateItems,
     buildBrowseItems,
@@ -9,7 +9,8 @@ import {
     SETTINGS_COMMAND_ID,
 } from './mainView.render.js';
 import { renderMainViewPreviewHtml, type MainViewPreviewState, type ViewTarget } from './mainView.preview.js';
-import type { DisposableLike, UriLike, WebviewHostTarget } from '../panels/artifactPicker/webviewHost.js';
+
+const html = new Html();
 
 /** The main pane's two render modes. */
 type MainViewMode = 'idle' | 'preview';
@@ -265,36 +266,16 @@ export class MainViewProvider implements vscode.WebviewViewProvider {
     }
 
     /**
-     * Adapts the resolved view into the structural shape `WebviewHost` wants.
+     * The live view, for the channel that posts to it.
      *
-     * A `WebviewView` splits the members across two objects — `visible`,
-     * `onDidChangeVisibility` and `onDidDispose` live on the view, the rest on
-     * `view.webview` — and it has **no** `onDidChangeViewState`, so visibility
-     * is adapted into that slot.
-     *
-     * @returns The adapter, or `undefined` when the view has not resolved.
+     * @returns The view, or `undefined` when it has not resolved.
      *
      * @example
-     * const target = provider.hostTarget();
-     * if (target) { host.attachTarget(target); }
+     * const view = provider.resolvedView();
+     * if (view) { channel.attach(view); }
      */
-    hostTarget(): WebviewHostTarget | undefined {
-        const view = this.view;
-        if (!view) {
-            return undefined;
-        }
-        return {
-            postMessage: message => view.webview.postMessage(message),
-            get html(): string { return view.webview.html; },
-            set html(value: string) { view.webview.html = value; },
-            get cspSource(): string { return view.webview.cspSource; },
-            asWebviewUri: (uri: UriLike) => view.webview.asWebviewUri(uri as vscode.Uri),
-            get visible(): boolean { return view.visible; },
-            onDidChangeViewState: (listener: () => void): DisposableLike =>
-                view.onDidChangeVisibility(() => listener()),
-            onDidDispose: (listener: () => void): DisposableLike =>
-                view.onDidDispose(() => listener()),
-        };
+    resolvedView(): vscode.WebviewView | undefined {
+        return this.view;
     }
 
     /**
@@ -355,8 +336,8 @@ export class MainViewProvider implements vscode.WebviewViewProvider {
             webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'src', 'ui', f)).toString(),
         );
         webview.html = this.mode === 'idle'
-            ? renderIdleHtml(buildCreateItems(), cssUris, webview.cspSource, getNonce(), buildBrowseItems())
-            : renderMainViewPreviewHtml(this.previewState, cssUris, webview.cspSource, getNonce());
+            ? renderIdleHtml(buildCreateItems(), cssUris, webview.cspSource, html.nonce(), buildBrowseItems())
+            : renderMainViewPreviewHtml(this.previewState, cssUris, webview.cspSource, html.nonce());
     }
 }
 

@@ -4,8 +4,9 @@ import {
     MAX_VARS_HEIGHT_FRACTION,
 } from '../../services/pane-layout.service.js';
 import { MAX_PANE_WIDTH_PX } from '../../types/constants.js';
-import { escHtml } from '../../utils/html.js';
-import { jsStr } from './artifactPicker/webviewSnippets.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+
+const html = new Html();
 
 /**
  * The settings keys this section owns, without the `mdArtifacts.` prefix.
@@ -42,20 +43,20 @@ export function isMainPaneKey(raw: unknown): raw is MainPaneKey {
  *
  * Kept out of `settings.panel.ts` so that file stays inside the ~400-line
  * guideline. Every visible string is resolved through `vscode.l10n.t` at
- * import time and `escHtml`-escaped before interpolation — the fragment is
+ * import time and `Html.escape`-escaped before interpolation — the fragment is
  * no longer interpolation-free, so a translated string containing `&`, `<`,
  * or a quote cannot break out of the markup around it.
  *
  * @example
  * `${MAIN_PANE_SECTION_HTML}`
  */
-const previewPaneTitle = escHtml(vscode.l10n.t('Preview Pane'));
-const resetTitle = escHtml(vscode.l10n.t('Restore both values to their defaults'));
-const resetLabel = escHtml(vscode.l10n.t('Reset'));
-const varsHeightLabel = escHtml(vscode.l10n.t('Variables height'));
-const varsHeightHint = escHtml(vscode.l10n.t('Share of the pane before the list scrolls'));
-const widenOnOpenLabel = escHtml(vscode.l10n.t('Widen on open'));
-const widenOnOpenHint = escHtml(
+const previewPaneTitle = html.escape(vscode.l10n.t('Preview Pane'));
+const resetTitle = html.escape(vscode.l10n.t('Restore both values to their defaults'));
+const resetLabel = html.escape(vscode.l10n.t('Reset'));
+const varsHeightLabel = html.escape(vscode.l10n.t('Variables height'));
+const varsHeightHint = html.escape(vscode.l10n.t('Share of the pane before the list scrolls'));
+const widenOnOpenLabel = html.escape(vscode.l10n.t('Widen on open'));
+const widenOnOpenHint = html.escape(
     vscode.l10n.t('Fallback only — the pane measures itself and targets a third of your screen, up to {0}px', String(MAX_PANE_WIDTH_PX)),
 );
 
@@ -161,7 +162,7 @@ export const MAIN_PANE_SECTION_CSS = /* css */`
  * @example
  * `<script nonce="${nonce}">const vscode = acquireVsCodeApi(); ${MAIN_PANE_CLIENT_JS}</script>`
  */
-const offLabelJs = jsStr(vscode.l10n.t('Off'));
+const offLabelJs = html.scriptString(vscode.l10n.t('Off'));
 
 export const MAIN_PANE_CLIENT_JS = /* js */`
     const stepsInput = document.getElementById('widthSteps');

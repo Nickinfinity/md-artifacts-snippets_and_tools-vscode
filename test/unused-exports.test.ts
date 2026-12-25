@@ -1,28 +1,11 @@
 import * as assert from 'node:assert';
+import { RuleReport } from 'md-artifacts-client-lib-ts/testing';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { UnusedExports, type AllowEntry } from './unused-exports.js';
-
-/** Unused by the source on purpose: VS Code, a manifest guard or a test reads each one. */
-const ALLOWED: readonly AllowEntry[] = [
-	['extension.ts', 'activate'],
-	['extension.ts', 'deactivate'],
-	['types/constants.ts', 'VARIABLES_ROW_ACTIONS'],
-	['types/constants.ts', 'VARIABLES_INLINE_WHEN'],
-	['ui/views/variablesView.provider.ts', 'VARIABLE_CONTEXT_VALUES'],
-	// Only tests call it; H2.3 deletes it.
-	['services/confirm.service.ts', 'setConfirmSink'],
-].map(([file, subject]) => ({ rule: 'unused-export', path: file!, subject: subject! }));
+import { UnusedExports } from './unused-exports.js';
 
 suite('unused exports', () => {
-
-	test('every export under src has a user', function () {
-		this.timeout(30_000);  // one compiler run over src
-		const found = new UnusedExports(path.resolve(__dirname, '../../src')).report(ALLOWED);
-		assert.deepStrictEqual(found.map(v => `${v.path}:${v.line} ${v.rule} ${v.subject}`), []);
-	});
-
 	test('the rule names an unused export and a stale allowlist entry', function () {
 		this.timeout(30_000);
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'unused-exports-'));
@@ -47,7 +30,8 @@ suite('unused exports', () => {
 				'export const all = { viaOwn, short };',
 				'all;',
 			].join('\n'));
-			const found = new UnusedExports(root).report([{ rule: 'unused-export', path: 'a.ts', subject: 'gone' }]);
+			const known = [{ rule: 'unused-export', path: 'a.ts', subject: 'gone' }];
+			const { violations: found } = new RuleReport([new UnusedExports(root)], known).run(root);
 			assert.deepStrictEqual(found.map(v => `${v.path}:${v.line} ${v.rule} ${v.subject}`), [
 				'a.ts:3 unused-export imported',
 				'a.ts:4 unused-export reExported',

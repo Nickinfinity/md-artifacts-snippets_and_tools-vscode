@@ -1,8 +1,10 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
-import { getNonce } from '../../../utils/helpers.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { renderVarSetFormHtml, parseVarSetFormPayload, parseVarsEditPayload } from './varsetForm.render.js';
 import type { VarSetFormPayload, VarsEditPayload } from '../../../types/varset.types.js';
+
+const html = new Html();
 
 const FORM_VIEW_TYPE = 'mdArtifacts.varSetForm';
 
@@ -239,7 +241,7 @@ export function openVarSetFormPanel(
             pairs: Object.entries(opts.values ?? {}),
         };
 
-    panel.webview.html = renderVarSetFormHtml(payload, cssUris, panel.webview.cspSource, getNonce(), opts.mode);
+    panel.webview.html = renderVarSetFormHtml(payload, cssUris, panel.webview.cspSource, html.nonce(), opts.mode);
 
     const bag: VarSetFormCallbacks = {
         ...cb,

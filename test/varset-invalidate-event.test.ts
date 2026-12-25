@@ -1,9 +1,8 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
 import { VarSetScanner } from '../src/services/varset.service.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
-import { createFakeEngine } from './fake-engine.js';
+import { setSessionVault } from '../src/app/bridge.js';
+import { FakeEngine } from './fake-engine.js';
 
 /**
  * Covers T0.2 — `VarSetScanner.invalidate()` must announce itself via
@@ -16,9 +15,9 @@ suite('VarSetScanner.onDidInvalidate', () => {
     let handle: vscode.Disposable;
 
     setup(() => {
-        const fake = createFakeEngine();
+        const fake = new FakeEngine();
         fake.on('vars.list', () => ({ result: { files: [{ path: 'Variables/dev.md', name: 'dev', shape: 'blank', subsets: [] }] } }));
-        handle = startEngine({ spawn: () => fake, enginePath: process.execPath, showError: () => Promise.resolve(undefined) });
+        handle = fake.connect();
         setSessionVault('/v');
     });
     teardown(() => { setSessionVault(undefined); handle.dispose(); });

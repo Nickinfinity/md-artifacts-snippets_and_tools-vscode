@@ -132,10 +132,10 @@ suite('l10n — form/main-view/settings renderers (T6.2b)', () => {
         }
     });
 
-    test('settings.panel.ts splices the two directory-hint strings through jsStr', () => {
+    test('settings.panel.ts splices the two directory-hint strings through scriptString', () => {
         const src = read('ui/panels/settings.panel.ts');
-        assert.match(src, /dir\.default \? \$\{jsStr\(vscode\.l10n\.t\('\(automatically created\)'\)\)\} : \$\{jsStr\(vscode\.l10n\.t\('\(optional\)'\)\)\}/,
-            'the inline <script> directory hint is not spliced through jsStr — a bad splice here ships silently ' +
+        assert.match(src, /dir\.default \? \$\{html\.scriptString\(vscode\.l10n\.t\('\(automatically created\)'\)\)\} : \$\{html\.scriptString\(vscode\.l10n\.t\('\(optional\)'\)\)\}/,
+            'the inline <script> directory hint is not spliced through scriptString — a bad splice here ships silently ' +
             '(test/webview-script-executes.test.ts does not cover this inline script)');
     });
 });

@@ -1,7 +1,6 @@
 import * as assert from 'node:assert';
 import { contextKeysFor, refreshVaultContext } from '../src/services/context.service.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { createFakeEngine } from './fake-engine.js';
+import { FakeEngine, RecordingNotifier } from './fake-engine.js';
 
 const toMap = (keys: ReadonlyArray<readonly [string, boolean]>): Map<string, boolean> => new Map(keys);
 
@@ -24,13 +23,10 @@ suite('context keys from types.list', () => {
 	});
 
 	test('refresh with vault.not_selected: all keys false, no toast, resolves', async () => {
-		const fake = createFakeEngine();
+		const fake = new FakeEngine();
 		fake.on('types.list', () => ({ error: { code: 'vault.not_selected', params: {} } }));
 		const errors: string[] = [];
-		const handle = startEngine({
-			spawn: () => fake, enginePath: process.execPath,
-			showError: async (m) => { errors.push(m); return undefined; },
-		});
+		const handle = fake.connect({ notifier: new RecordingNotifier(errors) });
 		try {
 			const set = new Map<string, unknown>();
 			await refreshVaultContext((k, v) => { set.set(k, v); return Promise.resolve(); });

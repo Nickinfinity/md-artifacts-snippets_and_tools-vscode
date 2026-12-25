@@ -1,9 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
-import { confirmModal } from '../../../services/confirm.service.js';
+import { confirmModal, sendWrite } from '../../../app/bridge.js';
 import type { ArtifactFormBlock, ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { pickDestFolder, runCommonChecks } from '../destFolderPicker.panel.js';
-import { sendWrite } from '../../../services/conflict.service.js';
 import { toEngineModel, type EngineRead } from '../../../engine/model.js';
 import { toVaultPath } from '../../../engine/adapt.js';
 import { getEntry } from '../../../services/artifact-type-config.service.js';

@@ -5,7 +5,7 @@
  * `.pane-footer` and `.pane-spacer` are declared exclusively in
  * `renderIdleHtml`'s inline `<style nonce>` block (`mainView.render.ts`) and
  * must stay there for this wave — a rule here for any of those five would be
- * silently dead: `styleLinkTags` emits this sheet's `<link>` before that
+ * silently dead: the page has this sheet's `<link>` before that
  * block, so at equal (single-class) specificity the inline rule always wins
  * regardless of load order. `.create-list` is styled nowhere at all; leave it
  * alone too. `body.popup-body` is unstyled only in `base.css`/`codicon.css`

@@ -3,9 +3,8 @@ import * as vscode from 'vscode';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import type { Subset, VarsFile } from '../src/types/engine.types.js';
 import { VarSetScanner } from '../src/services/varset.service.js';
-import { startEngine } from '../src/engine/engine.vscode.js';
-import { setSessionVault } from '../src/services/vault-watch.service.js';
-import { createFakeEngine, type FakeEngine } from './fake-engine.js';
+import { setSessionVault } from '../src/app/bridge.js';
+import { FakeEngine } from './fake-engine.js';
 
 /**
  * VarSetScanner over the fake engine: `scan` is one `vars.list`, adapted to the parsed shape,
@@ -51,9 +50,9 @@ suite('VarSetScanner', () => {
 
     setup(() => {
         listing = [];
-        fake = createFakeEngine();
+        fake = new FakeEngine();
         fake.on('vars.list', () => ({ result: { files: listing } }));
-        handle = startEngine({ spawn: () => fake, enginePath: process.execPath, showError });
+        handle = fake.connect();
         setSessionVault('/v');
     });
     teardown(() => { setSessionVault(undefined); handle.dispose(); });

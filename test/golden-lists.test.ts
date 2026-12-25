@@ -2,8 +2,7 @@ import * as vscode from 'vscode';
 import type * as Navigator from '../src/ui/panels/artifactPicker/navigator.helpers.js';
 import type * as Dest from '../src/ui/panels/artifactPicker/multiIndex.dest.js';
 import type * as Variables from '../src/ui/views/variablesView.provider.js';
-import * as languages from '../src/services/language-map.service.js';
-import { LANG_ALIAS, LANG_EXT, LANG_FENCE } from '../src/types/constants.js';
+import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import type { ParsedArtifactFile, ParsedBlock, ParsedVar } from '../src/types/parsed-artifact.types.js';
 import { Golden } from './golden.js';
 import { SpanishTexts } from './spanish-texts.js';
@@ -145,12 +144,13 @@ suite('golden: lists and language lookups', () => {
     });
 
     test('language lookups', () => {
+        const languages = new LanguageCatalog(LANGUAGE_TABLES);
         const pairs = (table: Readonly<Record<string, string>>, look: (id: string) => string): [string, string][] =>
             [...Object.keys(table), 'constructor', 'unknown-id!'].map(id => [id, look(id)]);
         golden.assert('language-lookups.json', json({
-            LANG_ALIAS: pairs(LANG_ALIAS, languages.normalizeLangId),
-            LANG_FENCE: pairs(LANG_FENCE, languages.mapLanguageId),
-            LANG_EXT: pairs(LANG_EXT, languages.extForLang),
+            LANG_ALIAS: pairs(LANGUAGE_TABLES.alias, id => languages.normalize(id)),
+            LANG_FENCE: pairs(LANGUAGE_TABLES.fence, id => languages.toFence(id)),
+            LANG_EXT: pairs(LANGUAGE_TABLES.extension, id => languages.extension(id)),
         }));
     });
 });

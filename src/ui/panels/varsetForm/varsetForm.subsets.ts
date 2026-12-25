@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
-import { escHtml } from '../../../utils/html.js';
-import { jsStr } from '../artifactPicker/webviewSnippets.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildReorderButtons, REORDER_CLIENT_JS } from '../shared/reorderControls.js';
+
+const html = new Html();
 
 // ponytail: engine `vars.subset.add` names the flat file's untitled block the same; pinned by varset-shape-engine.test.ts.
 export const DEFAULT_SUBSET_NAME = 'Default';
@@ -51,21 +52,21 @@ export function renderSubSetGroup(
     const named = heading !== '';
     const lone = total === 1;
     const descHidden = !named && lone ? ' hidden' : '';
-    const placeholder = escHtml(vscode.l10n.t('Sub-set name'));
+    const placeholder = html.escape(vscode.l10n.t('Sub-set name'));
     const inputHidden = named || lone ? ' hidden' : '';
     const title = named
-        ? `<h3 class="subset-heading">${escHtml(heading)}</h3>
-        <button class="subset-rename" title="${escHtml(RENAME_LABEL)}" aria-label="${escHtml(RENAME_LABEL)}"><span class="codicon codicon-edit" aria-hidden="true"></span></button>`
+        ? `<h3 class="subset-heading">${html.escape(heading)}</h3>
+        <button class="subset-rename" title="${html.escape(RENAME_LABEL)}" aria-label="${html.escape(RENAME_LABEL)}"><span class="codicon codicon-edit" aria-hidden="true"></span></button>`
         : '';
     return `
     <div class="subset-group">
       <div class="subset-header">
         ${title}
-        <input class="form-input subset-heading-input" data-role="heading" data-subset="${subSetIndex}" placeholder="${placeholder}" value="${escHtml(heading)}"${inputHidden}>
+        <input class="form-input subset-heading-input" data-role="heading" data-subset="${subSetIndex}" placeholder="${placeholder}" value="${html.escape(heading)}"${inputHidden}>
         ${buildReorderButtons('subset-group', subSetIndex, total)}
-        <button class="subset-delete" title="${escHtml(DELETE_LABEL)}" aria-label="${escHtml(DELETE_LABEL)}"><span class="codicon codicon-trash" aria-hidden="true"></span></button>
+        <button class="subset-delete" title="${html.escape(DELETE_LABEL)}" aria-label="${html.escape(DELETE_LABEL)}"><span class="codicon codicon-trash" aria-hidden="true"></span></button>
       </div>
-      <textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="${escHtml(DESC_PLACEHOLDER)}"${descHidden}>${escHtml(description)}</textarea>
+      <textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="${html.escape(DESC_PLACEHOLDER)}"${descHidden}>${html.escape(description)}</textarea>
       ${rowsHtml}
     </div>`;
 }
@@ -176,7 +177,7 @@ export const SUBSET_EDIT_CLIENT_JS = `${REORDER_CLIENT_JS}
         var h = g.querySelector('[data-role="heading"]');
         if (h && !g.querySelector('.subset-heading')) {
           h.hidden = false;
-          if (!h.value) { h.value = ${jsStr(DEFAULT_SUBSET_NAME)}; }
+          if (!h.value) { h.value = ${html.scriptString(DEFAULT_SUBSET_NAME)}; }
           var d = g.querySelector('[data-role="subset-desc"]');
           if (d) { d.hidden = false; }
         }
@@ -185,19 +186,19 @@ export const SUBSET_EDIT_CLIENT_JS = `${REORDER_CLIENT_JS}
       const header = el('div', 'subset-header');
       const heading = el('input', 'form-input subset-heading-input');
       heading.setAttribute('data-role', 'heading');
-      heading.setAttribute('placeholder', ${jsStr(vscode.l10n.t('Sub-set name'))});
+      heading.setAttribute('placeholder', ${html.scriptString(vscode.l10n.t('Sub-set name'))});
       const del = el('button', 'subset-delete');
-      del.setAttribute('title', ${jsStr(DELETE_LABEL)});
-      del.setAttribute('aria-label', ${jsStr(DELETE_LABEL)});
+      del.setAttribute('title', ${html.scriptString(DELETE_LABEL)});
+      del.setAttribute('aria-label', ${html.scriptString(DELETE_LABEL)});
       del.appendChild(el('span', 'codicon codicon-trash'));
       const desc = el('textarea', 'form-input form-textarea subset-desc');
       desc.setAttribute('data-role', 'subset-desc');
       desc.setAttribute('rows', '2');
-      desc.setAttribute('placeholder', ${jsStr(DESC_PLACEHOLDER)});
+      desc.setAttribute('placeholder', ${html.scriptString(DESC_PLACEHOLDER)});
       const table = el('table', 'vars-table');
       table.appendChild(document.createElement('tbody'));
       const add = el('button', 'add-var-row');
-      add.textContent = ${jsStr(vscode.l10n.t('Add variable'))};
+      add.textContent = ${html.scriptString(vscode.l10n.t('Add variable'))};
       // Same ↑/↓ markup as the server's (shared template); a span keeps it one node.
       const arrows = el('span', 'reorder-slot');
       arrows.innerHTML = reorderButtonsHtml('subset-group');

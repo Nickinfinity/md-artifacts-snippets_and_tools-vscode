@@ -1,5 +1,5 @@
 import type { BlockRef } from './preview.types.js';
-import { getEngine } from '../../../engine/engine.vscode.js';
+import { getEngine } from '../../../app/bridge.js';
 import { toParsedArtifactFile } from '../../../engine/adapt.js';
 import { getVaultPath } from '../../../services/config.service.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';

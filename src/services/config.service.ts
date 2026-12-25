@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { normalizeStepCount } from './pane-width.service.js';
 import { clampVarsHeightFraction } from './pane-layout.service.js';
-import { getSessionVault } from './vault-watch.service.js';
+import { getSessionVault } from '../app/bridge.js';
 
 /** Manifest default for `mainPane.previewWidthSteps` — mirrored in `package.json`. */
 const DEFAULT_PREVIEW_WIDTH_STEPS = 3;
