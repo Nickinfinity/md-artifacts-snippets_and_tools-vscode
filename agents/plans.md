@@ -23,6 +23,10 @@ Writing a plan and running one. Part of [`AGENTS.md`](../AGENTS.md) — read it 
 > pattern, its responsibility and what it reuses or replaces. KISS and `ponytail`
 > apply only inside a class's body.
 >
+> **A plan converts whole files:** no loose function, no unused export and no copy of
+> a shared package's code is left in a file it touches, type files and test helpers
+> included. A refactor first records screens **and** interactions, then changes neither.
+>
 > **A drafted plan is not a runnable plan** (`CREATING_A_PLAN.md` §5.3). Two
 > further Opus roles refine it, per wave, before anything is dispatched — the
 > **Loopholes and Details Fixer** (ambiguity, goal reachability, disjointness,

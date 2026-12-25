@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1781 passing at W8b)
+npm run test           # Compile + lint + run all tests (1782 passing at `9d5b78e`)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -155,14 +155,28 @@ Keep markup out of bundle strings. Detail: [`agents/i18n.md`](agents/i18n.md).
 
 ## Design rules — DRY, OOP, SOLID, design patterns
 
-**All new and refactored code follows these.** Code that does not yet is moved by a
-plan, not by a drive-by edit.
+**All code follows these: `src/` and the test helpers.** Code that does not yet is
+moved by a plan (now `docs/plans/engine-3-oop/`, local only), not by a drive-by edit.
+New code never adds a loose function, even next to old ones.
 
 - **DRY comes first.** One owner per behaviour. Search `src/` (and the shared
   packages) for an existing owner before adding a class; extend it if there is one.
 - **Behaviour lives in classes** behind small role interfaces, each playing a named
   design pattern. Every class and interface doc says `Pattern: <name> (<role>)`;
   plain data says `Value Object` or `DTO`.
+- **No loose function.** Every exported behaviour is a method; a private helper is a
+  private method. Exempt: `activate` / `deactivate`, constant tables, webview script
+  texts, `suite` / `test` blocks.
+- **Reuse through abstraction.** A second use extends, composes or parameterises the
+  existing class: Template Method for a shared frame, Strategy for a varying step,
+  Decorator for an addition. Never a copy.
+- **Decoupled from VS Code.** A feature class takes an interface for prompts, notices,
+  clipboard, terminals and commands; only its Adapter calls `vscode.window` and the like.
+- **No unused code.** Delete an export without a user, and whatever a shared package
+  (`md-artifacts-client-lib-ts`) already owns, in the same change.
+- **A refactor changes no pixel and no event**: HTML, ids, CSS, texts, webview messages,
+  commands, menus and keys stay as they are.
+- **A pattern has to be true.** A name that does not describe the class is a defect.
 - **Constructor injection from one Composition Root.** No Service Locator, no
   module-level mutable state.
 - **Constant tables stay constants** (`types/constants.ts`) and are passed in.
@@ -239,7 +253,8 @@ interpolated into webview HTML. **So is engine output** (see the engine-client r
 
 ### File organisation
 Vault domain logic is the **engine's**; `src/engine/` is the client (see above).
-UI-side logic in `services/`, shared pure helpers in `utils/`, constants in
+UI-side logic in classes in `services/`; no new function in `utils/`, a shared helper is a
+class that is injected. Constants in
 `types/constants.ts`, types in `types/` (**no `vscode` imports there** — adapt at
 the edges), webview HTML + message handling in `ui/panels/`. Commands and panels
 stay thin wiring.

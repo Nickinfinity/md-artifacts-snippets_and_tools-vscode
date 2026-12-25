@@ -53,6 +53,11 @@ file**: a server-side markup builder and one exported client-script **string**,
 interpolated once per bundle (the `WEBVIEW_ESC_LBL_JS` pattern). Never paste a
 copy into a second script; extend the shared file.
 
+New markup goes into a **view class** that gets its parts injected (`AGENTS.md`,
+Design rules), not into another `build…` function. The builders below are functions
+until the plan `engine-3-oop` converts them. The script texts stay strings: they run
+in the page. Their text, ids and message names do not change in a refactor.
+
 | Piece | Server half | Client half | Users today |
 |---|---|---|---|
 | Tags field | `buildTagsField(tags, labelClass)` | `TAGS_FIELD_CLIENT_JS` (expects `let tags` + `markDirty`) | artifact form, var-set form |

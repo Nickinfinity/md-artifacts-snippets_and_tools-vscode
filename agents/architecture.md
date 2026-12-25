@@ -1,5 +1,9 @@
 # Architecture
 
+> **This page describes the tree as it is.** Much of it still consists of functions. The plan
+> `engine-3-oop` turns all of it into classes and updates this page when they land. Write new
+> code by the Design rules of [`AGENTS.md`](../AGENTS.md), not by copying a function below.
+
 How the extension is put together: folders, activation, the picker, the main pane and its webview transport, the pane resize, and the edit/create form. Part of [`AGENTS.md`](../AGENTS.md) — read it first.
 
 ## Folder Structure

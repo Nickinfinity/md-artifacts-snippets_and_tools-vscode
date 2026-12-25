@@ -151,6 +151,16 @@ it passes review on types, and it fails at F5.
 >   with one implementation is correct when the map names it as a seam (port, strategy,
 >   proxy subject). Every class and interface doc says `Pattern: <name> (<role>)`;
 >   plain data says `Value Object` or `DTO`.
+> - **No loose function.** Every exported behaviour is a method of a class, a private helper
+>   is a private method, test helpers included. Exempt: `activate` / `deactivate`, constant
+>   tables, webview script texts, `suite` / `test` blocks.
+> - **Reuse through abstraction.** A second use extends, composes or parameterises the
+>   existing class (Template Method, Strategy, Decorator), never a copy. A feature class
+>   takes VS Code through an interface; it does not call `vscode.window` itself.
+> - **A refactor changes no pixel and no event.** HTML, ids, CSS, texts, webview messages,
+>   commands, menus and keys stay, unless the plan lists the change.
+> - **No unused code.** An export without a user, or a copy of what a shared package owns,
+>   is deleted in the same change.
 > - **KISS / ponytail — inside a class's body only.** The smallest correct body for the
 >   class the map names: no option nobody passes, no config for a constant, no
 >   hand-written stdlib. They never shrink, merge or skip a class. **This overrides the
@@ -346,7 +356,8 @@ shared files, caps) and — for a worker — its task block verbatim.
 >    it replaces is deleted in the same change. Reject a second owner of any behaviour
 >    (search the tree, not only the diff), a class the map does not list, a dependency
 >    built inside a class instead of injected, a Service Locator, module-level mutable
->    state. **Never ask to remove or inline a class the map names.**
+>    state, a loose exported function, an unused export, a direct `vscode.window` call
+>    where a port exists, or a changed screen or message that the plan does not list. **Never ask to remove or inline a class the map names.**
 > 5. **Over-engineering, inside bodies only** — an unused option, speculative code, a
 >    reinvented stdlib call, files over the size limits. Flag for deletion, not
 >    discussion.
@@ -467,6 +478,16 @@ then TDD, CUPID and DDD**.
   mutable state. Every plan carries a **class map** (§4.1), and that map is the design. An
   interface with one implementation is a named seam, not waste. Constant tables
   (`types/constants.ts`) stay constants and are passed into the classes that use them.
+- **All code, not only new code.** A plan that touches a file leaves it OOP: no loose exported
+  function, no unused export, no copy of what a shared package owns. Exempt: `activate` and
+  `deactivate`, constant tables, webview script texts, `suite` and `test` blocks. The plan names a
+  task for every file it converts, **type files and test helpers included**: a file without an owner
+  stays as it was.
+- **Abstraction serves reuse.** Where two classes repeat a frame, the map has one class for it
+  (Template Method, or a collaborator that both receive). Features reach VS Code through ports, so
+  a test passes an object and a second extension can reuse the class.
+- **What the user sees and does is frozen in a refactor.** The first wave records the HTML **and**
+  the interactions: messages of every page, commands, menus, `when` clauses, keys.
 - **KISS / YAGNI — inside a class's body only.** No config for a value that never changes, no
   option nobody passes, no hand-written stdlib. They are never a reason to merge, inline or drop
   a class of the map. YAGNI still limits **scope**: the map holds only the classes this plan's
@@ -912,6 +933,10 @@ Before any agent is dispatched, the plan must satisfy:
 - [ ] A guard test checks the `Pattern: <name> (<role>)` line of every class and interface, or
       the plan's first wave adds it.
 - [ ] Everything a class replaces is deleted by a named task, in the commit that lands the class.
+- [ ] Every source file and test helper in scope has a task that converts it; exemptions from OOP
+      are listed. Every name in a `Depends on` cell is a row of the map or a class of a package.
+- [ ] No unused export survives, and a guard proves it.
+- [ ] A refactor has goldens for its screens **and** its interactions before the first change.
 - [ ] Every task has all seven fields from §5.
 - [ ] Every wave's tasks own disjoint file sets — **test files and `package.json` included**.
 - [ ] No task depends on a task in its own wave.
