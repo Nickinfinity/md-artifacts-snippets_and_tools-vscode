@@ -6,7 +6,7 @@ import type { VarSetRef } from '../../../services/preview-target.service.js';
 import { getEntry } from '../../../services/artifact-type-config.service.js';
 import { getVaultRootUri } from '../../../services/config.service.js';
 import { sendWrite } from '../../../services/conflict.service.js';
-import type { ParsedArtifactFile, ParsedVar } from '../../../types/parsed-artifact.types.js';
+import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import type { ApplyResult, VarSetFormPayload } from '../../../types/varset.types.js';
 import { getVarSetScanner } from '../varsetPicker.panel.js';
 import { openVarSetFormPanel } from '../varsetForm/varsetForm.panel.js';
@@ -208,9 +208,9 @@ export async function writeVarSetFromForm(payload: VarSetFormPayload): Promise<b
 // ── Module helpers ────────────────────────────────────────────────────────────
 
 /**
- * Resolves the configured `<vault>/Variables` directory URI from VS Code settings.
+ * Resolves the configured `<vault>/Variables` directory URI from the session vault.
  *
- * @returns The directory URI, or `null` when `mdArtifacts.vaultPath` is unset.
+ * @returns The directory URI, or `null` when no vault is selected.
  *
  * @example
  * const dir = getVariablesDirUri();
@@ -220,6 +220,3 @@ export function getVariablesDirUri(): vscode.Uri | null {
     if (!vaultRoot) { return null; }
     return vscode.Uri.joinPath(vaultRoot, getEntry('Variables').dir);
 }
-
-// ── ParsedVar export — helps consumers avoid an extra import ─────────────────
-export type { ParsedVar };

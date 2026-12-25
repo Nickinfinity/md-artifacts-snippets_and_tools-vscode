@@ -56,10 +56,6 @@
         "title": "%cmd.insert.variables.title%"
       },
       {
-        "command": "md-artifacts.migrateFrontmatter",
-        "title": "%cmd.migrateFrontmatter.title%"
-      },
-      {
         "command": "md-artifacts.create.snippets",
         "title": "%cmd.create.snippets.title%"
       },
@@ -783,49 +779,6 @@
     "configuration": {
       "title": "%config.title%",
       "properties": {
-        "mdArtifacts.vaultPath": {
-          "type": "string",
-          "default": "",
-          "description": "%config.mdArtifacts.vaultPath.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%",
-          "scope": "machine-overridable"
-        },
-        "mdArtifacts.features.snippets": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.mdArtifacts.features.snippets.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%"
-        },
-        "mdArtifacts.features.aiagentsconf": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.mdArtifacts.features.aiagentsconf.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%"
-        },
-        "mdArtifacts.features.commands": {
-          "type": "boolean",
-          "default": false,
-          "description": "%config.mdArtifacts.features.commands.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%"
-        },
-        "mdArtifacts.features.templates": {
-          "type": "boolean",
-          "default": false,
-          "description": "%config.mdArtifacts.features.templates.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%"
-        },
-        "mdArtifacts.features.aiprompts": {
-          "type": "boolean",
-          "default": true,
-          "description": "%config.mdArtifacts.features.aiprompts.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%"
-        },
-        "mdArtifacts.features.variables": {
-          "type": "boolean",
-          "default": false,
-          "description": "%config.mdArtifacts.features.variables.description%",
-          "markdownDeprecationMessage": "%config.mdArtifacts.legacy.deprecated%"
-        },
         "mdArtifacts.mainPane.previewWidthSteps": {
           "type": "number",
           "default": 3,

@@ -2,7 +2,6 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-    buildCreateCommandIds,
     createCommandId,
     createTerminalCommandId,
     createIndexCommandId,
@@ -13,7 +12,7 @@ import type { ArtifactContext } from '../src/types/artifact.types.js';
 import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
 
 /**
- * T6 — `buildCreateCommandIds()` drift guard.
+ * T6 — create command id drift guard.
  *
  * Independently re-derives the §2 rule (createForm === true && isInContext)
  * over `ARTIFACTS`, via the same `artifact-type-config.service.ts` helpers
@@ -21,10 +20,10 @@ import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
  * this test and that one can never quietly agree on a shared wrong answer
  * without both reflecting a real change to `ARTIFACTS`.
  */
-suite('buildCreateCommandIds (T6)', () => {
+suite('create command ids (T6)', () => {
 
     test('includes the AI Prompt terminal-surface create id', () => {
-        assert.ok(buildCreateCommandIds().includes('md-artifacts.create.aiprompts.terminal'));
+        assert.ok(deriveCreateSurfaceEntries().map(e => e.commandId).includes('md-artifacts.create.aiprompts.terminal'));
     });
 
     test('the id trio derives from createCommandId, one word over insert.command.ts', () => {
@@ -34,8 +33,7 @@ suite('buildCreateCommandIds (T6)', () => {
     });
 
     // Reviewer finding: the derivation loop iterates (surface × type) and only
-    // `buildCreateCommandIds()` deduped its *output ids* through a `Set` — the
-    // entries themselves, which is what `registerCreateSurfaceCommands` actually
+    // the *output ids* were deduped through a `Set` — the entries themselves, which is what `registerCreateSurfaceCommands` actually
     // registers against `vscode.commands.registerCommand`, were never deduped.
     // A type declaring two non-both-context surfaces (no such type exists in
     // ARTIFACTS today, so this was latent, not live) resolves to the same
@@ -82,7 +80,7 @@ suite('buildCreateCommandIds (T6)', () => {
             expected.add(createIndexCommandId(getEntry(type).dir));
         }
 
-        assert.deepStrictEqual([...buildCreateCommandIds()].sort(), [...expected].sort());
+        assert.deepStrictEqual(deriveCreateSurfaceEntries().map(e => e.commandId).sort(), [...expected].sort());
     });
 
     test('every id exists in package.json contributes.commands', () => {
@@ -91,7 +89,7 @@ suite('buildCreateCommandIds (T6)', () => {
         ) as { contributes: { commands: { command: string }[] } };
         const declared = new Set(pkg.contributes.commands.map(c => c.command));
 
-        for (const id of buildCreateCommandIds()) {
+        for (const { commandId: id } of deriveCreateSurfaceEntries()) {
             assert.ok(declared.has(id), `${id} missing from package.json contributes.commands`);
         }
     });

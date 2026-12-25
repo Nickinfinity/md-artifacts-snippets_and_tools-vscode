@@ -256,20 +256,10 @@ export type StepResult =
     | { readonly status: 'skipped'; readonly relPath: string; readonly code: string; readonly params: Readonly<Record<string, string>> };
 
 /**
- * One file of a frontmatter migration apply.
- *
- * @example
- * const r: MigrateResult = { status: 'written', path: 'Snippets/a.md', hash: 'abc' };
- */
-export type MigrateResult =
-    | { readonly status: 'written'; readonly path: string; readonly hash: string }
-    | { readonly status: 'skipped'; readonly path: string; readonly code: string; readonly params: Readonly<Record<string, string>> };
-
-/**
  * A batch operation's per-item results plus totals.
  *
  * @example
- * const b: Batch<MigrateResult> = { results: [], written: 0, skipped: 0 };
+ * const b: Batch<StepResult> = { results: [], written: 0, skipped: 0 };
  */
 export interface Batch<R> { readonly results: readonly R[]; readonly written: number; readonly skipped: number }
 
@@ -307,7 +297,6 @@ export interface EngineOps {
     'artifact.prefill': { params: P<{ source: 'selection' | 'file' | 'terminal'; type: ArtifactType; text: string; languageId?: string; fileName?: string }>; result: EngineModel };
     'index.plan':      { params: P<{ path: string; mirrorFrom?: string }>; result: { steps: readonly { raw: string; relPath: string; relDir: string; candidates: readonly string[]; skip?: EngineErrorData }[]; rejected: readonly { raw: string; code: string }[] } };
     'index.run':       { params: P<{ path: string; workspaceRoot: string; steps: readonly { relPath: string; destDir: string; fileName?: string }[]; values?: Values }>; result: Batch<StepResult> };
-    'index.create':    { params: P<{ type: 'Template' | 'AIAgentsConfig'; dir: string; paths: readonly string[] }>; result: Batch<StepResult> };
     'render.text':     { params: P<{ text: string; values?: Values }>; result: Rendered };
     'vars.list':       { params: P<object>; result: { files: readonly VarsFile[] } };
     'vars.search':     { params: P<{ query: string }>; result: { files: readonly VarsFile[] } };
@@ -325,8 +314,6 @@ export interface EngineOps {
     /** `oldValue` / `newValue` are `""` when absent. */
     'varsets.apply':   { params: P<{ path: string; subset?: SubsetRef; values?: Values }>; result: { values: Values; changes: readonly { name: string; oldValue: VksValue; newValue: VksValue; action: 'filled' | 'overridden' | 'kept' }[] } };
     'varsets.save':    { params: P<{ title: string; description?: string; tags?: readonly string[]; values?: Values; dir?: string }>; result: WriteResult };
-    'migrate.frontmatter.plan':  { params: P<object>; result: { changes: readonly { path: string; hash: string; oldLine: string; newLine: string; artifactType: ArtifactType; normalises?: readonly ('bom' | 'encoding')[] }[]; skipped: readonly { path: string; code: string; params: Readonly<Record<string, string>> }[] } };
-    'migrate.frontmatter.apply': { params: P<{ files: readonly { path: string; hash: string }[] }>; result: Batch<MigrateResult> };
 }
 
 /**

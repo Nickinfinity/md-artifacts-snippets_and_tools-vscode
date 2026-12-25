@@ -15,10 +15,9 @@ src/
 │   ├── openSettings.command.ts       # Registers md-artifacts.settings
 │   ├── insert.command.ts             # One insert command per artifact (loop over ARTIFACTS)
 │   ├── create.command.ts             # Create-artifact flow + editor-selection capture
-│   ├── migrate.command.ts            # md-artifacts.migrateFrontmatter — dry-run, then apply
-│   ├── capture/                      # One CaptureFn per surface, vscode-free
+│   ├── capture/                      # One capture function per surface, vscode-free
 │   │   └── editor.capture.ts · terminal.capture.ts · explorer.capture.ts
-│   ├── create-prefill.helpers.ts     # THE prefill builders (pure)
+│   ├── create-prefill.helpers.ts     # artifactToFormModel (pure)
 │   ├── create-from-surface.command.ts   # Derived create-command registration (mirrors insert.command.ts)
 │   ├── variables.command.ts (+ .command.helpers · .confirm.helpers)  # Variables CRUD commands + confirmations
 │   ├── variables-add-blank.command.ts  # Blank set's "Add…" (Variable or Sub-set)
@@ -34,8 +33,7 @@ src/
 │   ├── errors.ts                     # THE code → vscode.l10n.t table (en + es)
 │   ├── request-error.ts              # the error a request rejects with
 │   ├── adapt.ts                      # THE engine → extension shape + path conversion (isPathWithin)
-│   ├── model.ts                      # THE extension ↔ engine write model (copies read layout / paths)
-│   └── legacy-import.ts              # one-time import of the deprecated vaultPath / features.* settings
+│   └── model.ts                      # THE extension ↔ engine write model (copies read layout / paths)
 ├── services/                         # UI-side logic only — every vault rule is the engine's
 │   ├── artifact-type-config.service.ts   # THE ARTIFACTS reader — getEntry, getAllTypes, getFormConfig…
 │   ├── config.service.ts                 # THE settings reader — CONFIG_SECTION, getVaultPath(RootUri)
@@ -49,7 +47,7 @@ src/
 │   ├── pane-width.service.ts         # THE pane-resize rule — closed-loop widen, equal-and-opposite restore (vscode-free)
 │   ├── pane-layout.service.ts        # THE variables-height bounds — clamp + varsHeightCss (vscode-free)
 │   ├── confirm.service.ts            # THE modal confirm — confirmModal (Cancel and Escape both = no)
-│   └── preview-mode.service.ts · temp-document.service.ts
+│   └── preview-mode.service.ts
 ├── ui/
 │   ├── views/                        # The activity-bar surfaces (WebviewView-based, not TreeDataProvider)
 │   │   ├── mainView.provider.ts      # THE main pane — WebviewViewProvider, idle ⇄ preview modes
@@ -80,7 +78,7 @@ src/
 │   ├── parsed-artifact.types.ts      # ArtifactType union, ParsedArtifactFile, ParsedBlock, ParsedVar
 │   ├── multi-index.types.ts          # IndexStep · IndexPlan · DestCandidate · CarryOver · BatchOutcome
 │   ├── info.types.ts                 # InfoModel — what a View Info popup shows (artifact-agnostic)
-│   └── artifact.types.ts · artifact-form.types.ts (CaptureResult · CaptureFn) · varset.types.ts · webview-messages.types.ts
+│   └── artifact.types.ts · artifact-form.types.ts (CaptureResult) · varset.types.ts
 ├── utils/
 │   ├── helpers.ts                    # getNonce() — CSPRNG-backed
 │   ├── html.ts                       # THE escHtml (& < > " ') + styleLinkTags
@@ -118,9 +116,7 @@ off only disables — the engine never deletes a directory (V-11). The panel's o
 `mdArtifacts.*` writes are the `mainPane.*` numbers (`isMainPaneKey`-gated);
 the other programmatic writer is `config.service.ts`'s
 `setVariablesHeightFraction`, beside its reader. Those two are the whole set;
-nothing else may call `update()` on the section. The legacy `vaultPath` /
-`features.*` settings are **deprecated**: read once by `engine/legacy-import.ts`
-on first start (O-4), never written.
+nothing else may call `update()` on the section.
 
 ### Artifact picker (`src/ui/panels/artifactPicker/`)
 

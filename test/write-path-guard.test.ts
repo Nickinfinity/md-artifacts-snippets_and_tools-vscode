@@ -10,7 +10,6 @@ const WRITE_PATH_FILES = [
     'commands/variables-meta.command.ts',
     'commands/open-vars-edit.helpers.ts',
     'commands/editArtifact.command.ts',
-    'commands/migrate.command.ts',
     'commands/capture/editor.capture.ts',
     'commands/capture/explorer.capture.ts',
     'commands/capture/terminal.capture.ts',
@@ -25,7 +24,6 @@ const WRITE_PATH_FILES = [
     'ui/panels/artifactPicker/preview.createFile.ts',
     'ui/panels/artifactPicker/multiIndex.ts',
     'ui/panels/artifactPicker/varSetController.ts',
-    'ui/views/createIndexRunner.ts',
 ] as const;
 
 /**

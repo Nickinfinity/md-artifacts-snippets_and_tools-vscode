@@ -7,10 +7,10 @@ import { ARTIFACTS } from '../src/types/constants.js';
  * Drift guard: no per-type branching on the create path (VSX-214).
  *
  * The create path — `create-from-surface.command.ts`, the three `capture/`
- * modules, the `mainView.*` renderers, the index runner and its plan service,
+ * modules, the `mainView.*` renderers,
  * and the create form's own HTML builder — is designed so that adding a new
  * `ARTIFACTS` entry needs no new branch here: every decision reads
- * `getEntry`/`getLanguageMode`/`getFilenameField`/`writesWholeFile` etc. from
+ * `getEntry`/`getLanguageMode`/`writesWholeFile` etc. from
  * `artifact-type-config.service.ts` instead of comparing `type` against a
  * literal. A `type === 'Snippet'` (or a `switch` case, or its Yoda-reversed
  * form) creeping back in is exactly the regression those services exist to
@@ -80,7 +80,7 @@ const srcRoot = path.resolve(__dirname, '..', '..', 'src');
 /**
  * Whether a `src`-relative (forward-slash) path belongs to the create path,
  * per the scope carved out for this guard: `create-*` commands, the capture
- * trio, the `mainView.*` renderers, the index runner, its plan service, and
+ * trio, the `mainView.*` renderers, and
  * the create form's HTML builder — deliberately narrower than `commands/**`
  * + `ui/views/**`, which would sweep in the Variables CRUD path
  * (`variables.command.ts`, `variablesView.provider.ts`) that legitimately
@@ -103,7 +103,6 @@ function isCreatePathFile(relPath: string): boolean {
         /^commands\/create-[^/]+\.ts$/.test(relPath) ||
         relPath.startsWith('commands/capture/') ||
         /^ui\/views\/mainView\.[^/]+\.ts$/.test(relPath) ||
-        relPath === 'ui/views/createIndexRunner.ts' ||
         relPath === 'ui/panels/artifactForm/form.html.ts'
     );
 }

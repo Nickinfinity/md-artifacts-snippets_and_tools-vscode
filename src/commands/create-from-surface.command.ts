@@ -80,8 +80,7 @@ interface CreateSurfaceEntry {
      * because index and single-file entries are **both** `surface: 'explorer'`
      * and differ only by id suffix — routing on `commandId.endsWith('.index')`
      * would put the stringly-typed branch this plan keeps banning back at the
-     * one place it matters. The runner is T12 (Wave 4); until it lands these
-     * ids are registered and inert, which is what Human gate 2 checks.
+     * one place it matters. These ids are registered and do nothing.
      */
     readonly isIndex: boolean;
 }
@@ -103,10 +102,9 @@ const SURFACES: readonly Exclude<ArtifactContext, 'all'>[] = ['editor', 'termina
  * `vscode.commands.registerCommand` twice with the same id, which throws and
  * fails `activate()` — a defect a `Set` applied only to the returned id list
  * would hide, since two identical entries collapse to one id either way. This
- * is the **single** deduped list both `buildCreateCommandIds` and
- * `registerCreateSurfaceCommands` read, so the id list and the actual VS Code
- * registration cannot disagree — there is only one derivation, not two that
- * happen to agree today.
+ * is the **single** deduped list `registerCreateSurfaceCommands` and the
+ * manifest drift tests read, so the tested ids and the actual VS Code
+ * registration cannot disagree.
  *
  * A both-context type (`AIPrompt` today) resolves to its `.terminal` id only
  * on the `'terminal'` surface; every other surface uses the base id, exactly
@@ -148,24 +146,6 @@ export function deriveCreateSurfaceEntries(
     return [...entries.values()];
 }
 
-/**
- * Returns the full set of create command IDs this extension registers, pure
- * and `vscode`-registration-free (though the module still imports `vscode`'s
- * types, same as `insert.command.ts`'s pure exports). Drives
- * `test/create-command-ids.test.ts`'s drift guard against `package.json`.
- *
- * The list is already unique — `deriveCreateSurfaceEntries` dedupes by
- * `commandId` — so this is a plain projection, not a second dedup pass.
- *
- * @returns Every derived create command ID.
- *
- * @example
- * buildCreateCommandIds().includes('md-artifacts.create.aiprompts.terminal') // → true
- */
-export function buildCreateCommandIds(): string[] {
-    return deriveCreateSurfaceEntries().map(e => e.commandId);
-}
-
 // ── Capture seam ─────────────────────────────────────────────────────────────
 
 // ── Command registration ─────────────────────────────────────────────────────
@@ -174,7 +154,7 @@ export function buildCreateCommandIds(): string[] {
  * Registers one create command per entry from `deriveCreateSurfaceEntries()`.
  * Each handler validates the vault, resolves its surface's capture, and opens
  * the create form for its type with the resulting prefill. The `.index`
- * entries are registered but inert until T12 (Wave 4) supplies their runner.
+ * entries are registered but do nothing.
  *
  * @param context - Extension context used to register disposable subscriptions.
  * @returns void
@@ -191,10 +171,8 @@ export function registerCreateSurfaceCommands(context: vscode.ExtensionContext):
                 // The session vault is engine-selected (Obsidian vaults only) — no `.obsidian` re-check here.
                 if (!getVaultPath()) { return; }
 
-                // The `.index` runner is T12 (Wave 4). Opening the plain form
-                // here would create an ordinary artifact rather than an index,
-                // so the id stays registered and inert until then — silence is
-                // the correct behaviour, not a stub.
+                // No index can be created from here. Opening the plain form would
+                // create an ordinary artifact instead, so the id does nothing.
                 if (isIndex) { return; }
 
                 void runCapture(context, type, surface, uri);

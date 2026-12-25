@@ -1,14 +1,9 @@
 import * as assert from 'node:assert';
-import * as vscode from 'vscode';
-import { getLegacyFeatureFlags, getVaultPath, CONFIG_SECTION } from '../src/services/config.service.js';
+import { getVaultPath } from '../src/services/config.service.js';
 import { getSessionVault, setSessionVault } from '../src/services/vault-watch.service.js';
 
 suite('config.service — session vault', () => {
-    teardown(async () => {
-        setSessionVault(undefined);
-        await vscode.workspace.getConfiguration(CONFIG_SECTION)
-            .update('features.snippets', undefined, vscode.ConfigurationTarget.Global);
-    });
+    teardown(() => setSessionVault(undefined));
 
     test('session vault round trip', () => {
         setSessionVault('/a');
@@ -22,11 +17,5 @@ suite('config.service — session vault', () => {
         assert.strictEqual(getVaultPath(), '/new');
         setSessionVault(undefined);
         assert.strictEqual(getVaultPath(), '');
-    });
-
-    test('getLegacyFeatureFlags returns explicit values only, keyed by ArtifactType', async () => {
-        await vscode.workspace.getConfiguration(CONFIG_SECTION)
-            .update('features.snippets', true, vscode.ConfigurationTarget.Global);
-        assert.deepStrictEqual(getLegacyFeatureFlags(), { Snippet: true });
     });
 });

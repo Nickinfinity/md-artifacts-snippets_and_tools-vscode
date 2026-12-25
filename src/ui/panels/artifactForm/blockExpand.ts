@@ -68,27 +68,6 @@ function blockNameParts(
 }
 
 /**
- * Builds the scratch file's display name (`<baseName>.<ext>`) for a form
- * block — the joined form of `blockNameParts`, used for logging and for
- * asserting the naming rule without touching `vscode`.
- *
- * @param block - The block's `heading` and `language` fields.
- * @param index - The block's position in `ArtifactFormModel.blocks`.
- * @returns The scratch file name.
- *
- * @example
- * scratchNameForBlock({ heading: '', language: 'typescript' }, 2); // → 'untitled-block-3.ts'
- * scratchNameForBlock({ heading: '../../etc/passwd', language: 'ts' }, 0); // → 'etc-passwd.ts'
- */
-export function scratchNameForBlock(
-    block: Pick<ArtifactFormBlock, 'heading' | 'language'>,
-    index: number,
-): string {
-    const { baseName, ext } = blockNameParts(block, index);
-    return `${baseName}.${ext}`;
-}
-
-/**
  * Callback bag `FormBlockExpandController` reports through — never a
  * reference to the form controller, the same composition rule the picker's
  * controllers follow (`PreviewPanelController` → `FullEditController`, etc.).

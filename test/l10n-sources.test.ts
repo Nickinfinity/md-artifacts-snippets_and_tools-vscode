@@ -102,7 +102,7 @@ function readStripped(file: string): string {
  * @returns The path relative to `src/`, forward-slash separated.
  *
  * @example
- * rel('/repo/src/commands/migrate.command.ts'); // → 'commands/migrate.command.ts'
+ * rel('/repo/src/commands/insert.command.ts'); // → 'commands/insert.command.ts'
  */
 function rel(file: string): string {
     return path.relative(srcRoot, file).split(path.sep).join('/');
@@ -222,7 +222,7 @@ suite('l10n sources — src/commands', () => {
 });
 
 /**
- * T5.2's eight owned services (W5 T5.7 deleted five of the original thirteen), listed **literally**.
+ * T5.2's seven owned services (W5 T5.7 deleted five of the original thirteen), listed **literally**.
  *
  * 🔴 Never `readdirSync(servicesDir)` here: a directory-globbed suite goes red on
  * a `vscode`-free file nobody owns and nobody may legally fix. The membership
@@ -233,7 +233,6 @@ const T52_OWNS: readonly string[] = [
     'confirm.service.ts',
     'config.service.ts',
     'context.service.ts',
-    'temp-document.service.ts',
     'scratch-file.service.ts',
     'varset.service.ts',
     'vault-watch.service.ts',
@@ -277,7 +276,7 @@ suite('l10n sources — src/services', () => {
             'a service entered or left the vscode-free set — localise at the caller, not here');
     });
 
-    test("T5.2's eight owned services are exactly the vscode-coupled ones", () => {
+    test("T5.2's seven owned services are exactly the vscode-coupled ones", () => {
         const coupled = fs.readdirSync(servicesDir)
             .filter(f => f.endsWith('.ts') && fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
             .sort();

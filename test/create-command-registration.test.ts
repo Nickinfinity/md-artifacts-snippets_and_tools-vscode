@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { startVarsEngine } from './vars-engine.js';
 import { setSessionVault } from '../src/services/vault-watch.service.js';
-import { buildCreateCommandIds, createCommandId } from '../src/commands/create-from-surface.command.js';
+import { createCommandId, deriveCreateSurfaceEntries } from '../src/commands/create-from-surface.command.js';
 
 /**
  * Extension-host counterpart to `package-create-menus.test.ts`.
@@ -37,7 +37,7 @@ suite('create surface registration — extension host', () => {
 
 	test('every derived create command id is actually registered', async () => {
 		const registered = await registeredCommands();
-		const derived = buildCreateCommandIds();
+		const derived = deriveCreateSurfaceEntries().map(e => e.commandId);
 
 		// Guard the guard: an empty derivation would make the loop below vacuous.
 		assert.ok(derived.length >= 5, `derivation collapsed to ${derived.length} ids`);

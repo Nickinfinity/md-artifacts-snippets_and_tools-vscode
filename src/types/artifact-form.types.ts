@@ -1,14 +1,6 @@
 import type { ArtifactType, ParsedVar } from './parsed-artifact.types.js';
 
 /**
- * Controls whether the artifact create/edit form is in create or edit mode.
- *
- * - `create` — new file; destination folder picker shown before save.
- * - `edit`   — existing file; destination is fixed to the source file's path.
- */
-export type ArtifactFormMode = 'create' | 'edit';
-
-/**
  * One content block within an artifact form. A single-block file has exactly
  * one entry; a multi-block file has two or more.
  *
@@ -96,11 +88,9 @@ export interface ArtifactFormModel {
  * What a surface capture produced, or `undefined` when there was nothing to
  * capture.
  *
- * §2.1 promises "one `CaptureFn` contract, three implementations". That is only
- * true if all three return the **same shape**, so it is declared once, here,
- * before any capture is written. A capture returning a bare
- * `Partial<ArtifactFormModel>`, or a bespoke `{ text, usedClipboard }` object,
- * is the defect this type exists to prevent.
+ * Every surface capture returns this **same shape**, so it is declared once,
+ * here. A capture returning a bare `Partial<ArtifactFormModel>`, or a bespoke
+ * `{ text, usedClipboard }` object, is the defect this type exists to prevent.
  *
  * @example
  * const r: CaptureResult = { prefill: { blocks: [block] }, source: 'selection' };
@@ -115,14 +105,3 @@ export interface CaptureResult {
      */
     readonly source: 'selection' | 'clipboard' | 'file';
 }
-
-/**
- * One surface's capture strategy. `undefined` is the single "nothing to
- * capture" signal for every surface — the caller shows a toast and opens no
- * form.
- *
- * @example
- * const captureEditor: CaptureFn<{ text: string; languageId: string }> =
- *     (input, type) => input.text ? { prefill: {}, source: 'selection' } : undefined;
- */
-export type CaptureFn<TInput> = (input: TInput, type: ArtifactType) => CaptureResult | undefined;

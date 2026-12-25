@@ -3,16 +3,16 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { scratchNameForBlock, FormBlockExpandController, handleClearBlock, handleExpandMessage } from '../src/ui/panels/artifactForm/blockExpand.js';
+import { FormBlockExpandController, handleClearBlock, handleExpandMessage } from '../src/ui/panels/artifactForm/blockExpand.js';
 import { setConfirmSink } from '../src/services/confirm.service.js';
 import type { ArtifactFormBlock } from '../src/types/artifact-form.types.js';
 
 /**
  * `blockExpand.ts` (T5, VSX-207) — form block expand → editor → back.
  *
- * `scratchNameForBlock` is the pure naming rule: it must slug a heading
- * before anything reaches `scratch-file.service`'s own containment checks,
- * so a hostile heading never arrives there unslugged (that service rejects
+ * The controller must slug a heading before anything reaches
+ * `scratch-file.service`'s own containment checks, so a hostile heading never
+ * arrives there unslugged (that service rejects
  * hostile input rather than sanitising it — this is the layer that keeps it
  * from ever seeing one).
  */
@@ -37,32 +37,7 @@ async function exists(uri: vscode.Uri): Promise<boolean> {
     }
 }
 
-// ── scratchNameForBlock ──────────────────────────────────────────────────────
-
 suite('form-block-expand', () => {
-
-    suite('scratchNameForBlock', () => {
-        test('empty heading falls back to untitled-block-<n+1>, keyed off index', () => {
-            assert.strictEqual(
-                scratchNameForBlock({ heading: '', language: 'typescript' }, 2),
-                'untitled-block-3.ts',
-            );
-        });
-
-        test('a hostile heading yields a slugged, separator-free name', () => {
-            const name = scratchNameForBlock({ heading: '../../etc/passwd', language: 'ts' }, 0);
-            assert.strictEqual(name, 'etc-passwd.ts');
-            assert.ok(!name.includes('/') && !name.includes('\\'), 'name must carry no path separator');
-            assert.ok(!name.includes('..'), 'name must carry no traversal segment');
-        });
-
-        test('a normal heading slugifies as the base name', () => {
-            assert.strictEqual(
-                scratchNameForBlock({ heading: 'Dev Setup', language: 'javascript' }, 5),
-                'dev-setup.js',
-            );
-        });
-    });
 
     // ── FormBlockExpandController ────────────────────────────────────────────
 
@@ -124,6 +99,27 @@ suite('form-block-expand', () => {
                 await editor.document.save();
 
                 assert.deepStrictEqual(saved, { index: 3, code: 'after' });
+            } finally {
+                await ctrl.teardown();
+            }
+        });
+
+        test('a hostile heading yields a slugged, separator-free name', async () => {
+            const storageUri = makeTmpDir();
+            const ctrl = new FormBlockExpandController({
+                storageUri,
+                onSaved: () => { /* not exercised here */ },
+                getViewColumn: () => undefined,
+            });
+
+            await ctrl.start(0, block({ heading: '../../etc/passwd', language: 'ts', code: 'x' }));
+            try {
+                const file = vscode.window.activeTextEditor!.document.uri.fsPath;
+                const name = path.basename(file);
+                // Exact path under storage: inside it, slugged, and nothing between the subdir and the name.
+                assert.strictEqual(path.relative(storageUri.fsPath, file), path.join('formBlockEdit', 'etc-passwd.ts'));
+                assert.ok(!name.includes('/') && !name.includes('\\'), 'name must carry no path separator');
+                assert.ok(!name.includes('..'), 'name must carry no traversal segment');
             } finally {
                 await ctrl.teardown();
             }

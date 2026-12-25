@@ -19,8 +19,8 @@ this section always described — only the host changed.
 `enableScripts: true`. Creating it once with `false` (e.g. after hovering a
 multi-block file) silently blocks every button handler with no error.
 
-**Webview ↔ extension message protocol** (`types/webview-messages.types.ts`'s
-shared vocabulary — the preview mode, the variable-set flow, and the create
+**Webview ↔ extension message protocol** (one
+shared vocabulary: the preview mode, the variable-set flow, and the create
 form's block-expand flow all speak it) **survives the relocation unchanged**,
 minus two rows that never existed in `src/` (`updateRows`, `switchMode` — a
 prior version of this doc invented them) and plus two that did exist but were

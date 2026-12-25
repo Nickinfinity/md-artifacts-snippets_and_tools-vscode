@@ -60,8 +60,9 @@ suite('package.nls.json localisation guard', () => {
 		// 87 → 93: W5 H5.1 — `defaultEnvironment` deleted (−1); `vaultPath` + six `features.*`
 		// gain a `markdownDeprecationMessage`, one shared key (+7).
 		// 93 → 95: VSX-269 — `submenu.editor.root` and `submenu.explorer.root` labels.
+		// 95 → 80: VSX-288 — the migration title (−1) and the seven old settings, two sites each (−14).
 		const sites = everyLocalisableManifestSites();
-		assert.strictEqual(sites.length, 95);
+		assert.strictEqual(sites.length, 80);
 
 		// UNFILTERED count: the `""` review sentinel is es-ONLY. The en bundle has
 		// exactly 54 keys and no sentinel. 51 → 52: `cmd.variables.openFile.title`.
@@ -72,7 +73,8 @@ suite('package.nls.json localisation guard', () => {
 		// 59 → 61: `config.mdArtifacts.engine.path.description`, `config.mdArtifacts.engine.debug.description`.
 		// W5 H5.1: −`config.mdArtifacts.defaultEnvironment.description`, +`config.mdArtifacts.legacy.deprecated` (net 0).
 		// 62 → 64: VSX-269 — `submenu.editor.root.label`, `submenu.explorer.root.label`.
-		assert.strictEqual(Object.keys(en).length, 64);
+		// 64 → 55: VSX-288 — the migration title, seven setting descriptions, the shared deprecation text.
+		assert.strictEqual(Object.keys(en).length, 55);
 
 		// A Map, not a Set of values: pins the key→value binding, not just the
 		// value set — red on a wrong value, a wrong key, and a mis-keyed pair.
@@ -101,9 +103,9 @@ suite('package.nls.json localisation guard', () => {
 		// The length pin is what stops it being vacuous over a subset: without
 		// it, a helper returning 5 of 70 sites passes here and in the Map guard.
 		// 84 → 86: `engine.path` and `engine.debug` settings (see the Map guard above).
-		// 87 → 93: W5 H5.1 (see the Map guard above). 93 → 95: VSX-269.
+		// 87 → 93: W5 H5.1 (see the Map guard above). 93 → 95: VSX-269. 95 → 80: VSX-288.
 		const sites = everyLocalisableManifestSites();
-		assert.strictEqual(sites.length, 95);
+		assert.strictEqual(sites.length, 80);
 
 		const bare = sites.filter(s => !/^%.+%$/.test(s.value));
 		assert.deepStrictEqual(bare, [],

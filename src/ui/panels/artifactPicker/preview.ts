@@ -19,7 +19,6 @@ import type { BatchOutcome } from '../../../types/multi-index.types.js';
 
 // Re-export the adapter so the navigator does not need to import preview.helpers directly.
 export { blockAsArtifact } from './preview.helpers.js';
-export type { PreviewCallbacks } from './preview.types.js';
 
 /**
  * Owns the preview session in the main pane: reveal/attach lifecycle, the

@@ -11,12 +11,6 @@ import { isPathWithin } from '../utils/path-containment.js';
  * temp-file behaviour and generalised to an arbitrary `subdir`, so future
  * scratch-file callers share one authority instead of a second copy of the
  * containment dance.
- *
- * **Not the same thing as `TempDocument`** (`temp-document.service.ts`), which
- * wraps an *untitled* `vscode.TextDocument` — no path, nothing on disk,
- * nothing to sweep. This service owns real files on disk, which is why it has
- * containment checks, slugging, and an orphan sweep, and `TempDocument` has
- * none of them. Neither absorbs the other.
  */
 
 /** Arguments for `openScratchFile`. */

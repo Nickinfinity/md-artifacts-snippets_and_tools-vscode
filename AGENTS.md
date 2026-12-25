@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1782 passing at `9d5b78e`)
+npm run test           # Compile + lint + run all tests (1798 passing after VSX-288)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -122,7 +122,7 @@ the regression this table exists to prevent.
 | Create-surface derivation | `artifact-type-config.service.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
 | Webview transport (queue-while-hidden, dispose ≠ cancel) | `artifactPicker/webviewHost.ts` — `WebviewHost` | `webview-host.test.ts` |
 | Temp edit files | `scratch-file.service.ts` — `openScratchFile` | via `blockEditor.ts` callers |
-| Capture shape | `types/artifact-form.types.ts` — `CaptureResult` / `CaptureFn<T>` | compiler |
+| Capture shape | `types/artifact-form.types.ts` — `CaptureResult` | compiler |
 | Pane width / Variables height | `pane-width.service.ts` · `pane-layout.service.ts` | `pane-width.service.test.ts` · `pane-layout.service.test.ts` |
 | Modal confirmation | `confirm.service.ts` — `confirmModal` | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
 | Block-code writes | `preview.helpers.ts` — `persistBlockCode` (→ `artifact.patch`) | `preview-buttons.test.ts` |
@@ -133,6 +133,7 @@ the regression this table exists to prevent.
 | Reorder control · tags field · View Info | `ui/panels/shared/reorderControls.ts` · `tagsField.ts` · `infoPanel/` | `reorder-controls.test.ts` · `variables-info.test.ts` |
 | `VK-` name prefix | form `renderVarNameCell` / client `vkName`; pane `withVkPrefix` (twins) | `varset-form-subset-controls.test.ts` · `variables-command.test.ts` |
 | i18n packaging · key naming | `.vscodeignore` + `"l10n": "./l10n"`; the English string **is** the key | `packaging-assets.test.ts` · `l10n-bundle.test.ts` |
+| No unused export · the removed migration and old settings stay gone | `test/unused-exports.ts` (its allowlist is in the test) | `unused-exports.test.ts` · `old-ways-guard.test.ts` |
 | Only ```` ```yaml VKs ```` anywhere in `src` / `test` | — (L-5) | `w5-cleanup-guard.test.ts` |
 
 **Context menus derive from `constants.ts`, always.** `package.json`'s

@@ -9,7 +9,7 @@ import { confirmModal } from './confirm.service.js';
 export type WriteMethod = 'artifact.create' | 'artifact.update' | 'artifact.patch' | 'artifact.delete'
     | 'vars.file.new' | 'vars.meta.tags' | 'vars.subset.add' | 'vars.subset.rename' | 'vars.subset.describe'
     | 'vars.subset.delete' | 'vars.var.add' | 'vars.var.rename' | 'vars.var.set' | 'vars.var.delete'
-    | 'varsets.save' | 'index.create' | 'migrate.frontmatter.apply';
+    | 'varsets.save';
 
 /** Callback bag shared by both entry points. */
 type Opts = { readonly onReload?: () => unknown };

@@ -66,8 +66,7 @@ export interface DisposableLike {
 
 /**
  * Shape of one extension→webview message. Every message posted across the
- * picker (`webview-messages.types.ts` plus the raw `{ command, ... }`
- * objects `varSetController.ts` / `preview.ts` post today) carries at least
+ * picker (raw `{ command, ... }` objects) carries at least
  * a `command` field — that's all the queue needs to key on.
  */
 export interface HostMessage {

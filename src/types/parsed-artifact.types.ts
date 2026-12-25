@@ -158,20 +158,3 @@ export interface ParsedArtifactFile {
      */
     blocks: ParsedBlock[];
 }
-
-/**
- * A single entry returned when listing a vault directory.
- * Used to populate the file-browser panel in the picker.
- *
- * @example
- * { name: 'Web',           path: '/vault/Snippets/Web', isDirectory: true  }
- * { name: 'express-route', path: '/vault/Snippets/express-route.md', isDirectory: false }
- */
-export interface VaultEntry {
-    /** Display name — file name without `.md`, or folder name as-is. */
-    name: string;
-    /** Absolute OS path used for navigation and file reads. */
-    path: string;
-    /** `true` for sub-directories, `false` for `.md` files. */
-    isDirectory: boolean;
-}

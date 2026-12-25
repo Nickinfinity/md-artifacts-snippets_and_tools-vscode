@@ -44,10 +44,6 @@
       "title": "Ver/editar variables"
     },
     {
-      "command": "md-artifacts.migrateFrontmatter",
-      "title": "MD Artifacts: Migrar frontmatter del vault"
-    },
-    {
       "command": "md-artifacts.create.snippets",
       "title": "MD Artifacts: Crear fragmento desde selección"
     },
@@ -771,49 +767,6 @@
   "configuration": {
     "title": "MD Artifacts: AI Snippets & Tools",
     "properties": {
-      "mdArtifacts.vaultPath": {
-        "type": "string",
-        "default": "needs native review",
-        "description": "Ruta absoluta a la raíz del vault de Obsidian. Debe contener una carpeta .obsidian.",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior.",
-        "scope": "machine-overridable"
-      },
-      "mdArtifacts.features.snippets": {
-        "type": "boolean",
-        "default": true,
-        "description": "Habilita el directorio Snippets. Se crea automáticamente al elegir el vault por primera vez.",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
-      },
-      "mdArtifacts.features.aiagentsconf": {
-        "type": "boolean",
-        "default": true,
-        "description": "Habilita el directorio AI Agents Config. Se crea automáticamente al elegir el vault por primera vez.",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
-      },
-      "mdArtifacts.features.commands": {
-        "type": "boolean",
-        "default": false,
-        "description": "Habilita el directorio Commands (menú contextual de la terminal).",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
-      },
-      "mdArtifacts.features.templates": {
-        "type": "boolean",
-        "default": false,
-        "description": "Habilita el directorio Templates (menú contextual del explorador — Insertar plantilla).",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
-      },
-      "mdArtifacts.features.aiprompts": {
-        "type": "boolean",
-        "default": true,
-        "description": "Habilita el directorio AI Prompts. Se crea automáticamente al elegir el vault por primera vez.",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
-      },
-      "mdArtifacts.features.variables": {
-        "type": "boolean",
-        "default": false,
-        "description": "Habilita el directorio Variables (aparece en todos los menús contextuales).",
-        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
-      },
       "mdArtifacts.mainPane.previewWidthSteps": {
         "type": "number",
         "default": 3,

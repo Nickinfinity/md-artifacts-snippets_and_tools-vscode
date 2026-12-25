@@ -30,3 +30,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
   editor, use a Snippet instead, or invoke the template from the Explorer.
 
 - Initial release
+
+### Removed
+
+- The command **Migrate Vault Frontmatter**, and the settings `mdArtifacts.vaultPath`
+  and `mdArtifacts.features.*`, which the engine took over. They are no longer
+  imported: if your vault was only set there, choose it once in
+  **MD Artifacts: Settings**, and switch your artifact types on or off there again.

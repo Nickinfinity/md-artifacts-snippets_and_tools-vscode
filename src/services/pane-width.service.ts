@@ -57,13 +57,6 @@ export type PaneMeasurer = () => Promise<PaneMetrics | undefined>;
 export const TARGET_WIDTH_FRACTION = 1 / 3;
 
 /**
- * Absolute ceiling in CSS px — on a wide monitor a third is more pane than
- * the preview needs. Declared in `types/constants.ts` and re-exported here so
- * the value has one home while callers of this service keep one import.
- */
-export { MAX_PANE_WIDTH_PX as MAX_TARGET_WIDTH_PX } from '../types/constants.js';
-
-/**
  * The width to widen towards: one third of the screen, capped.
  *
  * @param availWidth - `screen.availWidth` as reported by the webview.

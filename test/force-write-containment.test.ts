@@ -17,7 +17,7 @@ import * as path from 'node:path';
  * can actually fail.
  *
  * **Comments are stripped before matching**, and that is not a nicety. The
- * first version of this guard failed on `createIndexRunner.ts` — whose JSDoc
+ * first version of this guard failed on a file whose JSDoc
  * states that it *never* passes `force: true`. A grep that cannot tell code
  * from prose flags the file documenting the rule it enforces, which is the
  * same defect as the T0 placeholder gate (ledger #29): a check that fires on

@@ -44,10 +44,6 @@
       "title": "See/Edit Variables"
     },
     {
-      "command": "md-artifacts.migrateFrontmatter",
-      "title": "MD Artifacts: Migrate Vault Frontmatter"
-    },
-    {
       "command": "md-artifacts.create.snippets",
       "title": "MD Artifacts: Create Snippet from Selection"
     },
@@ -771,49 +767,6 @@
   "configuration": {
     "title": "MD Artifacts: AI Snippets & Tools",
     "properties": {
-      "mdArtifacts.vaultPath": {
-        "type": "string",
-        "default": "",
-        "description": "Absolute path to the Obsidian vault root directory. Must contain a .obsidian folder.",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release.",
-        "scope": "machine-overridable"
-      },
-      "mdArtifacts.features.snippets": {
-        "type": "boolean",
-        "default": true,
-        "description": "Enable the Snippets directory. Auto-created on first vault selection.",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release."
-      },
-      "mdArtifacts.features.aiagentsconf": {
-        "type": "boolean",
-        "default": true,
-        "description": "Enable the AI Agents Config directory. Auto-created on first vault selection.",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release."
-      },
-      "mdArtifacts.features.commands": {
-        "type": "boolean",
-        "default": false,
-        "description": "Enable the Commands directory (terminal context menu).",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release."
-      },
-      "mdArtifacts.features.templates": {
-        "type": "boolean",
-        "default": false,
-        "description": "Enable the Templates directory (Explorer context menu — Insert Template).",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release."
-      },
-      "mdArtifacts.features.aiprompts": {
-        "type": "boolean",
-        "default": true,
-        "description": "Enable the AI Prompts directory. Auto-created on first vault selection.",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release."
-      },
-      "mdArtifacts.features.variables": {
-        "type": "boolean",
-        "default": false,
-        "description": "Enable the Variables directory (appears in all context menus).",
-        "markdownDeprecationMessage": "Read once at first start and imported into the engine's configuration; the engine now owns the vault and the enabled types. Change them in **MD Artifacts: Settings**. Removed in a later release."
-      },
       "mdArtifacts.mainPane.previewWidthSteps": {
         "type": "number",
         "default": 3,

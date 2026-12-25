@@ -12,7 +12,7 @@ export type SectionDraft = string | Record<string, string>;
  * **Mode lifecycle:**
  * - `preview`   — read-only; initial state.
  * - `quickEdit` — lightweight inline edit; reachable from `preview` only.
- * - `fullEdit`  — two-panel TempDocument edit; reachable from `preview` only.
+ * - `fullEdit`  — edit in a second editor; reachable from `preview` only.
  * - Transitioning `quickEdit → fullEdit` is invalid and throws.
  *
  * **Section drafts** are independent of the code mode — any section (`title`,
@@ -126,7 +126,7 @@ export class PreviewModeController {
      * - In `preview` mode: always returns the original code passed to the constructor.
      * - In `quickEdit` mode: returns the edited code if one was set via `setEditedCode`,
      *   otherwise falls back to the original.
-     * - In `fullEdit` mode: returns the original (the caller reads TempDocument directly).
+     * - In `fullEdit` mode: returns the original (the caller reads the editor).
      *
      * @returns The code string ready for insertion.
      *

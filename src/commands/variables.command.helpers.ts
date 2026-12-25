@@ -387,19 +387,3 @@ export async function sendVarsEdit<M extends VarsEditMethod>(
     provider.refresh();
     return true;
 }
-
-/**
- * Extracts a display message from a caught value — every T14 mutator throws
- * a plain `Error`, but `catch` bindings are `unknown`.
- *
- * @param err - Caught value.
- * @returns `err.message` when `err` is an `Error`, the string itself when
- * `err` is already a string, else a generic fallback.
- *
- * @example
- * errMessage(new Error('boom')) // → 'boom'
- */
-export function errMessage(err: unknown): string {
-    if (err instanceof Error) { return err.message; }
-    return typeof err === 'string' ? err : 'Unknown error.';
-}

@@ -62,7 +62,7 @@ interface PackageManifest {
 		commands: { command: string; title: string; category?: string }[];
 		submenus: { id: string; label: string }[];
 		viewsWelcome: { view: string; contents: string }[];
-		configuration: { title: string; properties: Record<string, { description: string; markdownDeprecationMessage?: string }> };
+		configuration: { title: string; properties: Record<string, { description: string }> };
 		views: Record<string, { id: string; name: string }[]>;
 		viewsContainers: { activitybar: { title: string }[] };
 	};
@@ -73,8 +73,7 @@ interface PackageManifest {
  * would need to localise, deriving each site's nls key by the naming rule
  * this task fixes: `cmd.<id-tail>.title`, one shared `cmd.category`,
  * `submenu.<id-tail>.label`, `viewsWelcome.<viewId-tail>.contents`,
- * `config.<full property key>.description`, one shared `config.mdArtifacts.legacy.deprecated`
- * (every `markdownDeprecationMessage`), `config.title`,
+ * `config.<full property key>.description`, `config.title`,
  * `view.<viewId-tail>.name`, `container.title`.
  *
  * The **sole** derivation of "what in `package.json` is localisable" — H4.1
@@ -82,10 +81,10 @@ interface PackageManifest {
  * re-deriving the site list, so the two halves of the localisation work can
  * never enumerate a different set of strings.
  *
- * @returns One entry per site (68 at this tip — many sharing the one
+ * @returns One entry per site (80 at this tip — many sharing the one
  *   `cmd.category` key), `key` derived and `value` the current literal.
  * @example
- * everyLocalisableManifestSites().length; // → 68
+ * everyLocalisableManifestSites().length; // → 80
  */
 export function everyLocalisableManifestSites(): ManifestSite[] {
 	const pkg = JSON.parse(
@@ -108,9 +107,6 @@ export function everyLocalisableManifestSites(): ManifestSite[] {
 	}
 	for (const [propKey, prop] of Object.entries(pkg.contributes.configuration.properties)) {
 		sites.push({ key: `config.${propKey}.description`, value: prop.description });
-		if (prop.markdownDeprecationMessage !== undefined) {
-			sites.push({ key: 'config.mdArtifacts.legacy.deprecated', value: prop.markdownDeprecationMessage });
-		}
 	}
 	sites.push({ key: 'config.title', value: pkg.contributes.configuration.title });
 	for (const viewArr of Object.values(pkg.contributes.views)) {
