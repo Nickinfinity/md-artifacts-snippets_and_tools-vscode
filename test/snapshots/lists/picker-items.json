@@ -1,0 +1,148 @@
+{
+  "built": [
+    {
+      "label": "$(folder)  sub",
+      "uri": "/vault/Snippets/sub",
+      "isDirectory": true,
+      "relPath": "Snippets/sub"
+    },
+    {
+      "label": "$(file)  Full <b> \"title\"",
+      "description": "Parsed description",
+      "detail": "$(symbol-variable)  port=3000  |  host    $(tag)  #web #node",
+      "uri": "/vault/Snippets/full.md",
+      "isDirectory": false,
+      "relPath": "Snippets/full.md"
+    },
+    {
+      "label": "$(file)  vars",
+      "description": "sub/vars.md",
+      "detail": "$(symbol-variable)  port=3000  |  host",
+      "uri": "/vault/Snippets/sub/vars.md",
+      "isDirectory": false,
+      "relPath": "Snippets/sub/vars.md"
+    },
+    {
+      "label": "$(file)  tags",
+      "description": "sub/tags.md",
+      "detail": "$(tag)  #only",
+      "uri": "/vault/Snippets/sub/tags.md",
+      "isDirectory": false,
+      "relPath": "Snippets/sub/tags.md"
+    },
+    {
+      "label": "$(file)  plain",
+      "description": "plain.md",
+      "uri": "/vault/Snippets/plain.md",
+      "isDirectory": false,
+      "relPath": "Snippets/plain.md"
+    }
+  ],
+  "topLevel": [
+    {
+      "label": "$(folder)  sub",
+      "uri": "/vault/Snippets/sub",
+      "isDirectory": true,
+      "relPath": "Snippets/sub"
+    },
+    {
+      "label": "$(file)  Full <b> \"title\"",
+      "description": "Parsed description",
+      "detail": "$(symbol-variable)  port=3000  |  host    $(tag)  #web #node",
+      "uri": "/vault/Snippets/full.md",
+      "isDirectory": false,
+      "relPath": "Snippets/full.md"
+    },
+    {
+      "label": "$(file)  Listed title",
+      "description": "Listed description",
+      "detail": "$(symbol-variable)  port=3000  |  host",
+      "uri": "/vault/Snippets/sub/vars.md",
+      "isDirectory": false,
+      "relPath": "Snippets/sub/vars.md"
+    },
+    {
+      "label": "$(file)  tags",
+      "description": "sub/tags.md",
+      "detail": "$(tag)  #only",
+      "uri": "/vault/Snippets/sub/tags.md",
+      "isDirectory": false,
+      "relPath": "Snippets/sub/tags.md"
+    },
+    {
+      "label": "$(file)  plain",
+      "description": "plain.md",
+      "uri": "/vault/Snippets/plain.md",
+      "isDirectory": false,
+      "relPath": "Snippets/plain.md"
+    },
+    {
+      "label": "$(warning)  bad",
+      "description": "file.invalid",
+      "uri": "/vault/Snippets/bad.md",
+      "isDirectory": false,
+      "relPath": "Snippets/bad.md",
+      "broken": true
+    }
+  ],
+  "withBack": [
+    {
+      "label": "$(arrow-left)  ..",
+      "description": "Go back",
+      "isBack": true
+    },
+    {
+      "label": "$(folder)  sub",
+      "uri": "/vault/Snippets/sub",
+      "isDirectory": true,
+      "relPath": "Snippets/sub"
+    },
+    {
+      "label": "$(file)  Full <b> \"title\"",
+      "description": "Parsed description",
+      "detail": "$(symbol-variable)  port=3000  |  host    $(tag)  #web #node",
+      "uri": "/vault/Snippets/full.md",
+      "isDirectory": false,
+      "relPath": "Snippets/full.md"
+    },
+    {
+      "label": "$(file)  Listed title",
+      "description": "Listed description",
+      "detail": "$(symbol-variable)  port=3000  |  host",
+      "uri": "/vault/Snippets/sub/vars.md",
+      "isDirectory": false,
+      "relPath": "Snippets/sub/vars.md"
+    },
+    {
+      "label": "$(file)  tags",
+      "description": "sub/tags.md",
+      "detail": "$(tag)  #only",
+      "uri": "/vault/Snippets/sub/tags.md",
+      "isDirectory": false,
+      "relPath": "Snippets/sub/tags.md"
+    },
+    {
+      "label": "$(file)  plain",
+      "description": "plain.md",
+      "uri": "/vault/Snippets/plain.md",
+      "isDirectory": false,
+      "relPath": "Snippets/plain.md"
+    },
+    {
+      "label": "$(warning)  bad",
+      "description": "file.invalid",
+      "uri": "/vault/Snippets/bad.md",
+      "isDirectory": false,
+      "relPath": "Snippets/bad.md",
+      "broken": true
+    }
+  ],
+  "emptyDirRel": [
+    {
+      "label": "$(folder)  Snippets",
+      "uri": "/vault/Snippets",
+      "isDirectory": true,
+      "relPath": "Snippets"
+    }
+  ]
+}

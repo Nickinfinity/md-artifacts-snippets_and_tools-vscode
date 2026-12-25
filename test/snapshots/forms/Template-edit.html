@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src CSP-SOURCE;">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/form.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/code-block.css">
+</head>
+<body class="form-body">
+<div class="form-panel">
+<div class="form-section">
+  <label class="slabel" for="title">Title</label>
+  <input type="text" id="title" class="form-input" value="A &quot;title&quot; &amp; &lt;more&gt;" placeholder="Artifact title">
+</div>
+<div class="form-section">
+  <label class="slabel" for="description">Description</label>
+  <textarea id="description" class="form-input form-textarea" rows="2" placeholder="Optional description">First line
+&lt;/textarea&gt; &amp; second</textarea>
+</div>
+<div class="form-section">
+  <label class="slabel" for="extension">File extension <span class="muted">(optional)</span></label>
+  <input type="text" id="extension" class="form-input" value=".tsx" placeholder="e.g. .tsx — overrides the fence language">
+</div>
+<div class="form-section">
+  <div class="slabel">Tags</div>
+  <div class="tags-row" id="tags-row">
+    <span class="tag-chip">api<button class="tag-remove" data-tag="api" aria-label="Remove api">×</button></span>
+    <span class="tag-chip">&quot;quoted&quot; &amp; &lt;tag&gt;<button class="tag-remove" data-tag="&quot;quoted&quot; &amp; &lt;tag&gt;" aria-label="Remove &quot;quoted&quot; &amp; &lt;tag&gt;">×</button></span>
+    <input type="text" id="tag-input" class="tag-input" placeholder="Add tag…">
+  </div>
+</div>
+<div id="blocks-area" class="blocks-area" data-lang-mode="free" data-default-lang="" data-type="Template" data-singular="template">
+<div class="block" data-block-index="0">
+<div class="block-head-row">
+<div class="field-row lang-row">
+  <label class="slabel" for="block-0-lang">Language</label>
+  <select id="block-0-lang" class="lang-select" data-block="0">
+    <option value="" selected>Plain text</option>
+    <option value="bash">bash</option>
+    <option value="css">css</option>
+    <option value="dockerfile">dockerfile</option>
+    <option value="html">html</option>
+    <option value="javascript">javascript</option>
+    <option value="json">json</option>
+    <option value="jsx">jsx</option>
+    <option value="markdown">markdown</option>
+    <option value="python">python</option>
+    <option value="rust">rust</option>
+    <option value="shell">shell</option>
+    <option value="sql">sql</option>
+    <option value="tsx">tsx</option>
+    <option value="typescript">typescript</option>
+    <option value="yaml">yaml</option>
+  </select>
+</div>
+<button class="expand-editor-btn" data-block="0" title="Open this code in a full editor tab. Save there to bring your changes back to the form." aria-label="Expand block in editor">⤢</button>
+</div>
+<div class="block-code">
+
+  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
+       style="--mda-code-min-lines: 8" data-lang=""><div class="code-line-row"><span class="line-number" contenteditable="false">1</span><span class="code-content">echo &quot;<span class="vk-var">&lt;VK-host&gt;</span>&quot; &amp;&amp; echo &#39;a &amp; b&#39;</span></div><div class="code-line-row"><span class="line-number" contenteditable="false">2</span><span class="code-content">echo done</span></div></div>
+</div>
+<div class="block-code-tools">
+<button class="clear-block-btn" data-block="0" title="Clear all the code in this block. You are asked to confirm first." aria-label="Clear code in this block">✕</button>
+</div>
+<div class="vars-section">
+  <div class="slabel">Variables</div>
+  <table class="vars-table"><tbody>
+      <tr class="var-row" data-var="VK-host" data-block="0">
+        <td class="var-name">Host</td>
+        <td class="var-default">
+          <input type="text" class="var-input" data-var="VK-host" data-block="0" value="local &quot;host&quot; &lt;1&gt;" placeholder="Default value">
+        </td>
+      </tr>
+  </tbody></table>
+</div>
+</div>
+</div>
+
+<div class="form-footer">
+  <button id="save-btn" class="btn btn-primary">Save</button>
+  <button id="cancel-btn" class="btn">Cancel</button>
+  <button id="delete-btn" class="btn btn-danger">Delete Artifact</button>
+</div>
+</div>
+<script nonce="NONCE">(function(){const vscode=acquireVsCodeApi();CLIENT-SCRIPT})()</script>
+</body>
+</html>

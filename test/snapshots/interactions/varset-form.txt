@@ -1,0 +1,1972 @@
+## create
+on load:
+  silent
+  page unchanged
+### controls
+[input#vsfTitle.form-input] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[textarea#vsfDescription.form-input.form-textarea] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.tag-remove[data-tag=api] aria-label="Remove api" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "api"
+  - ······<button class="tag-remove" data-tag="api" aria-label="Remove api"> "×"
+[input#tag-input.tag-input type="text"] listens: keydown
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown ]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter composing:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown a:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=name][data-index=0] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=0]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=name][data-index=1] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=1]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button#vsfCancel "Cancel"] listens: click
+ click:
+  posts {"command":"cancel"}
+  page unchanged
+[button#vsfSave "Save"] listens: click
+ click:
+  posts {"command":"save","payload":{"title":"Env <a & b>","description":"","tags":["api"],"pairs":[["VK-host","a"],["VK-port","1"]]}}
+  page unchanged
+### messages
+{"command":"saveFailed","reason":"Name taken"} after 1 step(s):
+  posts {"command":"saveFailedAck"}
+  - ···<div id="vsfError" class="varset-form-error" hidden="">
+  + ···<div id="vsfError" class="varset-form-error"> "Name taken"
+### after a click or a message
+after button.tag-remove[data-tag=api] aria-label="Remove api" "×" click:
+[input#tag-input.tag-input type="text"] listens: keydown
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown ]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter composing:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown a:
+  silent
+  page unchanged
+after input#tag-input.tag-input type="text" keydown ,:
+[button.tag-remove[data-tag=api] aria-label="Remove api" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "api"
+  - ······<button class="tag-remove" data-tag="api" aria-label="Remove api"> "×"
+after input#tag-input.tag-input type="text" keydown ,:
+[button.tag-remove[data-tag=probe] aria-label="Remove probe" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "probe"
+  - ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+### by script text (harness cannot show it)
+
+## edit, one untitled sub-set
+on load:
+  silent
+  page unchanged
+### controls
+[input#vsfTitle.form-input] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[textarea#vsfDescription.form-input.form-textarea] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.tag-remove[data-tag=api] aria-label="Remove api" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "api"
+  - ······<button class="tag-remove" data-tag="api" aria-label="Remove api"> "×"
+[input#tag-input.tag-input type="text"] listens: keydown
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Escape:
+  silent
+  page unchanged
+ keydown Ctrl+Escape:
+  silent
+  page unchanged
+ keydown Meta+Escape:
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown ]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter composing:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown a:
+  silent
+  page unchanged
+[div#vsfSubSets] listens: click
+ click:
+  silent
+  page unchanged
+[input.form-input.subset-heading-input[data-role=heading][data-subset=0] hidden] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=subset-group][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.subset-delete aria-label="Delete sub-set" ""] listens: click
+ click:
+  silent
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="" hidden=""> value=""
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash" aria-hidden="true">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)" hidden=""> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ······<button class="add-var-row"> "Add variable"
+[textarea.form-input.form-textarea.subset-desc[data-role=subset-desc] hidden] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=name][data-index=0][data-subset=0] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=0][data-subset=0]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+[input.form-input.var-input[data-role=name][data-index=1][data-subset=0] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=1][data-subset=0]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.add-var-row "Add variable"] listens: click
+ click:
+  silent
+  focus input.form-input.var-input[data-role=name]
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ········<tr class="var-row">
+  + ·········<td class="var-name">
+  + ··········<div class="vk-name">
+  + ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  + ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  + ·········<td class="var-default">
+  + ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  + ·········<td class="var-actions">
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  + ···········<span class="codicon codicon-trash" aria-hidden="true">
+[button.add-subset "Add sub-set"] listens: click
+ click:
+  silent
+  focus input.form-input.subset-heading-input[data-role=heading]
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="" hidden=""> value=""
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value=""> value="Default"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)" hidden=""> value=""
+  + ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  + ·····<div class="subset-group">
+  + ······<div class="subset-header">
+  + ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  + ·······<span class="reorder-slot">
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  + ········<span class="codicon codicon-trash">
+  + ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  + ······<table class="vars-table">
+  + ·······<tbody>
+  + ······<button class="add-var-row"> "Add variable"
+[button#vsfCancel "Cancel"] listens: click
+ click:
+  posts {"command":"cancel"}
+  page unchanged
+[button#vsfSave "Save"] listens: click
+ click:
+  posts {"command":"save","payload":{"title":"Env <a & b>","description":"","tags":["api"],"pairs":[[["VK-host","a"],["VK-port","1"]]],"headings":[""],"descriptions":[""]}}
+  page unchanged
+### messages
+{"command":"saveFailed","reason":"Name taken"} after 1 step(s):
+  posts {"command":"saveFailedAck"}
+  - ···<div id="vsfError" class="varset-form-error" hidden="">
+  + ···<div id="vsfError" class="varset-form-error"> "Name taken"
+### after a click or a message
+after button.tag-remove[data-tag=api] aria-label="Remove api" "×" click:
+[input#tag-input.tag-input type="text"] listens: keydown
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Escape:
+  silent
+  page unchanged
+ keydown Ctrl+Escape:
+  silent
+  page unchanged
+ keydown Meta+Escape:
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown ]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter composing:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown a:
+  silent
+  page unchanged
+after input#tag-input.tag-input type="text" keydown Enter:
+[button.tag-remove[data-tag=api] aria-label="Remove api" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "api"
+  - ······<button class="tag-remove" data-tag="api" aria-label="Remove api"> "×"
+after input#tag-input.tag-input type="text" keydown Enter:
+[button.tag-remove[data-tag=probe] aria-label="Remove probe" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "probe"
+  - ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.add-var-row "Add variable" click:
+[input.form-input.var-input[data-role=name] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-var-row "Add variable" click:
+[input.form-input.var-input[data-role=value]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-var-row "Add variable" click:
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+after button.add-subset "Add sub-set" click:
+[input.form-input.subset-heading-input[data-role=heading][data-subset=0]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-subset "Add sub-set" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  + ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  + ·······<span class="reorder-slot">
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  + ········<span class="codicon codicon-trash">
+  + ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  + ······<table class="vars-table">
+  + ·······<tbody>
+  + ······<button class="add-var-row"> "Add variable"
+  + ·····<div class="subset-group">
+  + ······<div class="subset-header">
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  - ·······<span class="reorder-slot">
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ······<button class="add-var-row"> "Add variable"
+after button.add-subset "Add sub-set" click:
+[textarea.form-input.form-textarea.subset-desc[data-role=subset-desc]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-subset "Add sub-set" click:
+[input.form-input.subset-heading-input[data-role=heading]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-subset "Add sub-set" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  + ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  + ·······<span class="reorder-slot">
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  + ········<span class="codicon codicon-trash">
+  + ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  + ······<table class="vars-table">
+  + ·······<tbody>
+  + ······<button class="add-var-row"> "Add variable"
+  + ·····<div class="subset-group">
+  + ······<div class="subset-header">
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  - ·······<span class="reorder-slot">
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ······<button class="add-var-row"> "Add variable"
+after button.add-subset "Add sub-set" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.add-subset "Add sub-set" click:
+[button.subset-delete aria-label="Delete sub-set" ""] listens: click
+ click:
+  silent
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  - ·······<span class="reorder-slot">
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ······<button class="add-var-row"> "Add variable"
+after button.add-subset "Add sub-set" click:
+[button.add-var-row "Add variable"] listens: click
+ click:
+  silent
+  focus input.form-input.var-input[data-role=name]
+  + ········<tr class="var-row">
+  + ·········<td class="var-name">
+  + ··········<div class="vk-name">
+  + ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  + ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  + ·········<td class="var-default">
+  + ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  + ·········<td class="var-actions">
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  + ···········<span class="codicon codicon-trash" aria-hidden="true">
+### by script text (harness cannot show it)
+  if (input.select) { input.select(); }
+
+## edit, two sub-sets
+on load:
+  silent
+  page unchanged
+### controls
+[input#vsfTitle.form-input] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[textarea#vsfDescription.form-input.form-textarea] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.tag-remove[data-tag=api] aria-label="Remove api" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "api"
+  - ······<button class="tag-remove" data-tag="api" aria-label="Remove api"> "×"
+[input#tag-input.tag-input type="text"] listens: keydown
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Escape:
+  silent
+  page unchanged
+ keydown Ctrl+Escape:
+  silent
+  page unchanged
+ keydown Meta+Escape:
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown ]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter composing:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown a:
+  silent
+  page unchanged
+[div#vsfSubSets] listens: click
+ click:
+  silent
+  page unchanged
+[button.subset-rename aria-label="Rename sub-set" ""] listens: click
+ click:
+  silent
+  focus input.form-input.subset-heading-input[data-role=heading][data-subset=0]
+  select input.form-input.subset-heading-input[data-role=heading][data-subset=0]
+  - ·······<h3 class="subset-heading"> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  + ·······<h3 class="subset-heading" hidden=""> "Dev"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="Dev"
+[input.form-input.subset-heading-input[data-role=heading][data-subset=0] hidden] listens: keydown,blur
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter (default prevented):
+  silent
+  page unchanged
+ keydown Ctrl+Enter (default prevented):
+  silent
+  page unchanged
+ keydown Meta+Enter (default prevented):
+  silent
+  page unchanged
+ keydown Escape (default prevented):
+  silent
+  page unchanged
+ keydown Ctrl+Escape (default prevented):
+  silent
+  page unchanged
+ keydown Meta+Escape (default prevented):
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  page unchanged
+ keydown Ctrl+,:
+  silent
+  page unchanged
+ keydown Meta+,:
+  silent
+  page unchanged
+ keydown ]:
+  silent
+  page unchanged
+ keydown Ctrl+]:
+  silent
+  page unchanged
+ keydown Meta+]:
+  silent
+  page unchanged
+ keydown Enter composing (default prevented):
+  silent
+  page unchanged
+ keydown a:
+  silent
+  page unchanged
+ blur:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=subset-group][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ·······<h3 class="subset-heading"> "Dev"
+  + ·······<h3 class="subset-heading"> "Prod"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  - ·······<h3 class="subset-heading"> "Prod"
+  + ·······<h3 class="subset-heading"> "Dev"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+[button.subset-delete aria-label="Delete sub-set" ""] listens: click
+ click:
+  silent
+  - ·······<h3 class="subset-heading"> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ········<span class="codicon codicon-edit" aria-hidden="true">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash" aria-hidden="true">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ······<button class="add-var-row"> "Add variable"
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+[textarea.form-input.form-textarea.subset-desc[data-role=subset-desc]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=name][data-index=0][data-subset=0] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=0][data-subset=0]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+[input.form-input.var-input[data-role=name][data-index=1][data-subset=0] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=1][data-subset=0]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.add-var-row "Add variable"] listens: click
+ click:
+  silent
+  focus input.form-input.var-input[data-role=name]
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ········<tr class="var-row">
+  + ·········<td class="var-name">
+  + ··········<div class="vk-name">
+  + ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  + ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  + ·········<td class="var-default">
+  + ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  + ·········<td class="var-actions">
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  + ···········<span class="codicon codicon-trash" aria-hidden="true">
+[button.subset-rename aria-label="Rename sub-set" ""] listens: click
+ click:
+  silent
+  focus input.form-input.subset-heading-input[data-role=heading][data-subset=1]
+  select input.form-input.subset-heading-input[data-role=heading][data-subset=1]
+  - ·······<h3 class="subset-heading"> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  + ·······<h3 class="subset-heading" hidden=""> "Prod"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="Prod"
+[input.form-input.subset-heading-input[data-role=heading][data-subset=1] hidden] listens: keydown,blur
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter (default prevented):
+  silent
+  page unchanged
+ keydown Ctrl+Enter (default prevented):
+  silent
+  page unchanged
+ keydown Meta+Enter (default prevented):
+  silent
+  page unchanged
+ keydown Escape (default prevented):
+  silent
+  page unchanged
+ keydown Ctrl+Escape (default prevented):
+  silent
+  page unchanged
+ keydown Meta+Escape (default prevented):
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  page unchanged
+ keydown Ctrl+,:
+  silent
+  page unchanged
+ keydown Meta+,:
+  silent
+  page unchanged
+ keydown ]:
+  silent
+  page unchanged
+ keydown Ctrl+]:
+  silent
+  page unchanged
+ keydown Meta+]:
+  silent
+  page unchanged
+ keydown Enter composing (default prevented):
+  silent
+  page unchanged
+ keydown a:
+  silent
+  page unchanged
+ blur:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=subset-group][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ·······<h3 class="subset-heading"> "Dev"
+  + ·······<h3 class="subset-heading"> "Prod"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  - ·······<h3 class="subset-heading"> "Prod"
+  + ·······<h3 class="subset-heading"> "Dev"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.subset-delete aria-label="Delete sub-set" ""] listens: click
+ click:
+  silent
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<h3 class="subset-heading"> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ········<span class="codicon codicon-edit" aria-hidden="true">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash" aria-hidden="true">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ······<button class="add-var-row"> "Add variable"
+[textarea.form-input.form-textarea.subset-desc[data-role=subset-desc]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=name][data-index=0][data-subset=1] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=0][data-subset=1]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+[input.form-input.var-input[data-role=name][data-index=1][data-subset=1] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[input.form-input.var-input[data-role=value][data-index=1][data-subset=1]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" disabled="" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+[button.add-var-row "Add variable"] listens: click
+ click:
+  silent
+  focus input.form-input.var-input[data-role=name]
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ········<tr class="var-row">
+  + ·········<td class="var-name">
+  + ··········<div class="vk-name">
+  + ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  + ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  + ·········<td class="var-default">
+  + ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  + ·········<td class="var-actions">
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  + ···········<span class="codicon codicon-trash" aria-hidden="true">
+[button.add-subset "Add sub-set"] listens: click
+ click:
+  silent
+  focus input.form-input.subset-heading-input[data-role=heading]
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled="" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·····<div class="subset-group">
+  + ······<div class="subset-header">
+  + ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  + ·······<span class="reorder-slot">
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  + ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  + ········<span class="codicon codicon-trash">
+  + ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  + ······<table class="vars-table">
+  + ·······<tbody>
+  + ······<button class="add-var-row"> "Add variable"
+[button#vsfCancel "Cancel"] listens: click
+ click:
+  posts {"command":"cancel"}
+  page unchanged
+[button#vsfSave "Save"] listens: click
+ click:
+  posts {"command":"save","payload":{"title":"Env <a & b>","description":"","tags":["api"],"pairs":[[["VK-host","a"],["VK-port","1"]],[["VK-host","a"],["VK-port","1"]]],"headings":["Dev","Prod"],"descriptions":["",""]}}
+  page unchanged
+### messages
+{"command":"saveFailed","reason":"Name taken"} after 1 step(s):
+  posts {"command":"saveFailedAck"}
+  - ···<div id="vsfError" class="varset-form-error" hidden="">
+  + ···<div id="vsfError" class="varset-form-error"> "Name taken"
+### after a click or a message
+after button.tag-remove[data-tag=api] aria-label="Remove api" "×" click:
+[input#tag-input.tag-input type="text"] listens: keydown
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+Enter:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Escape:
+  silent
+  page unchanged
+ keydown Ctrl+Escape:
+  silent
+  page unchanged
+ keydown Meta+Escape:
+  silent
+  page unchanged
+ keydown ,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+,:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown ]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Ctrl+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Meta+]:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown Enter composing:
+  silent
+  - ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value="probe"
+  + ·····<span class="tag-chip"> "probe"
+  + ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+  + ·····<input type="text" id="tag-input" class="tag-input" placeholder="Add tag…"> value=""
+ keydown a:
+  silent
+  page unchanged
+after input#tag-input.tag-input type="text" keydown Enter:
+[button.tag-remove[data-tag=api] aria-label="Remove api" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "api"
+  - ······<button class="tag-remove" data-tag="api" aria-label="Remove api"> "×"
+after input#tag-input.tag-input type="text" keydown Enter:
+[button.tag-remove[data-tag=probe] aria-label="Remove probe" "×"] listens: click
+ click:
+  silent
+  - ·····<span class="tag-chip"> "probe"
+  - ······<button class="tag-remove" data-tag="probe" aria-label="Remove probe"> "×"
+after button.subset-rename aria-label="Rename sub-set" "" click:
+[button.subset-rename aria-label="Rename sub-set" hidden ""] listens: click
+ click:
+  silent
+  focus input.form-input.subset-heading-input[data-role=heading][data-subset=0]
+  select input.form-input.subset-heading-input[data-role=heading][data-subset=0]
+  page unchanged
+after button.subset-rename aria-label="Rename sub-set" "" click:
+[input.form-input.subset-heading-input[data-role=heading][data-subset=0]] listens: keydown,blur
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="probe"
+ keydown Ctrl+Enter (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="probe"
+ keydown Meta+Enter (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="probe"
+ keydown Escape (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "Dev"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+ keydown Ctrl+Escape (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "Dev"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+ keydown Meta+Escape (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "Dev"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+ keydown ,:
+  silent
+  page unchanged
+ keydown Ctrl+,:
+  silent
+  page unchanged
+ keydown Meta+,:
+  silent
+  page unchanged
+ keydown ]:
+  silent
+  page unchanged
+ keydown Ctrl+]:
+  silent
+  page unchanged
+ keydown Meta+]:
+  silent
+  page unchanged
+ keydown Enter composing (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="probe"
+ keydown a:
+  silent
+  page unchanged
+ blur:
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Dev"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="probe"
+after button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ·······<h3 class="subset-heading"> "Prod"
+  + ·······<h3 class="subset-heading"> "Dev"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ·······<h3 class="subset-heading"> "Dev"
+  + ·······<h3 class="subset-heading"> "Prod"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+after button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ·······<h3 class="subset-heading"> "Prod"
+  + ·······<h3 class="subset-heading"> "Dev"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  - ·······<h3 class="subset-heading"> "Dev"
+  + ·······<h3 class="subset-heading"> "Prod"
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev" hidden=""> value="Dev"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="1" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="1" value="1"> value="1"
+after button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=subset-group][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" disabled "↑"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=up] aria-label="Move up" "↑"] listens: nothing
+ click:
+  silent
+  - ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  + ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  - ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+  + ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  - ···········<input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"> value="host"
+  + ···········<input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="port"> value="port"
+  - ··········<input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="a"> value="a"
+  + ··········<input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="1"> value="1"
+after button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" "↓" click:
+[button.reorder-btn[data-reorder=var-row][data-action=down] aria-label="Move down" disabled "↓"] listens: nothing
+ click:
+  silent
+  page unchanged
+after button.add-var-row "Add variable" click:
+[input.form-input.var-input[data-role=name] aria-label="Variable name"] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-var-row "Add variable" click:
+[input.form-input.var-input[data-role=value]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-var-row "Add variable" click:
+[button.row-remove aria-label="Remove variable" ""] listens: click
+ click:
+  silent
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  - ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  - ···········<span class="codicon codicon-trash" aria-hidden="true">
+  - ········<tr class="var-row">
+  - ·········<td class="var-name">
+  - ··········<div class="vk-name">
+  - ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  - ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  - ·········<td class="var-default">
+  - ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  - ·········<td class="var-actions">
+  - ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up"> "↑"
+after button.subset-rename aria-label="Rename sub-set" "" click:
+[input.form-input.subset-heading-input[data-role=heading][data-subset=1]] listens: keydown,blur
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+ keydown Enter (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="probe"
+ keydown Ctrl+Enter (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="probe"
+ keydown Meta+Enter (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="probe"
+ keydown Escape (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "Prod"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+ keydown Ctrl+Escape (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "Prod"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+ keydown Meta+Escape (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "Prod"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="Prod"
+ keydown ,:
+  silent
+  page unchanged
+ keydown Ctrl+,:
+  silent
+  page unchanged
+ keydown Meta+,:
+  silent
+  page unchanged
+ keydown ]:
+  silent
+  page unchanged
+ keydown Ctrl+]:
+  silent
+  page unchanged
+ keydown Meta+]:
+  silent
+  page unchanged
+ keydown Enter composing (default prevented):
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="probe"
+ keydown a:
+  silent
+  page unchanged
+ blur:
+  silent
+  - ·······<h3 class="subset-heading" hidden=""> "Prod"
+  - ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set" hidden="">
+  + ·······<h3 class="subset-heading"> "probe"
+  + ·······<button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod"> value="probe"
+  + ·······<input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden=""> value="probe"
+after button.add-subset "Add sub-set" click:
+[input.form-input.subset-heading-input[data-role=heading]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-subset "Add sub-set" click:
+[button.subset-delete aria-label="Delete sub-set" ""] listens: click
+ click:
+  silent
+  - ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down"> "↓"
+  + ·······<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·····<div class="subset-group">
+  - ······<div class="subset-header">
+  - ·······<input class="form-input subset-heading-input" data-role="heading" placeholder="Sub-set name"> value=""
+  - ·······<span class="reorder-slot">
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up"> "↑"
+  - ········<button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  - ·······<button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set">
+  - ········<span class="codicon codicon-trash">
+  - ······<textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"> value=""
+  - ······<table class="vars-table">
+  - ·······<tbody>
+  - ······<button class="add-var-row"> "Add variable"
+after button.add-subset "Add sub-set" click:
+[textarea.form-input.form-textarea.subset-desc[data-role=subset-desc]] listens: nothing
+ input:
+  silent
+  page unchanged
+ change:
+  silent
+  page unchanged
+after button.add-subset "Add sub-set" click:
+[button.add-var-row "Add variable"] listens: click
+ click:
+  silent
+  focus input.form-input.var-input[data-role=name]
+  + ········<tr class="var-row">
+  + ·········<td class="var-name">
+  + ··········<div class="vk-name">
+  + ···········<span class="vk-prefix" aria-hidden="true"> "VK-"
+  + ···········<input class="form-input var-input" data-role="name" aria-label="Variable name" value=""> value=""
+  + ·········<td class="var-default">
+  + ··········<input class="form-input var-input" data-role="value" value=""> value=""
+  + ·········<td class="var-actions">
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up" disabled=""> "↑"
+  + ··········<button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down" disabled=""> "↓"
+  + ··········<button class="row-remove" title="Remove variable" aria-label="Remove variable">
+  + ···········<span class="codicon codicon-trash" aria-hidden="true">
+### by script text (harness cannot show it)
+  if (input.select) { input.select(); }

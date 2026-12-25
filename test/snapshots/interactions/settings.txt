@@ -1,0 +1,102 @@
+## settings
+on load:
+  silent
+  page unchanged
+### controls
+[button#selectFolderButton "Select Vault Folder"] listens: click
+ click:
+  posts {"command":"selectFolder"}
+  page unchanged
+[button#resetMainPane.link-btn "Reset"] listens: click
+ click:
+  posts {"command":"resetMainPane"}
+  page unchanged
+[input#varsFraction type="range"] listens: input,change
+ input:
+  silent
+  - ······<output id="varsFractionOut" for="varsFraction"> "—"
+  + ······<output id="varsFractionOut" for="varsFraction"> "25%"
+ change:
+  posts {"command":"setMainPane","key":"mainPane.variablesHeightFraction","value":0.25}
+  page unchanged
+[input#widthSteps type="range"] listens: input,change
+ input:
+  silent
+  - ······<output id="widthStepsOut" for="widthSteps"> "—"
+  + ······<output id="widthStepsOut" for="widthSteps"> "3"
+ change:
+  posts {"command":"setMainPane","key":"mainPane.previewWidthSteps","value":3}
+  page unchanged
+### messages
+{"command":"updateMainPane","widthSteps":0,"varsFraction":0.4}:
+  silent
+  - ······<input type="range" id="varsFraction" min="0.05" max="0.5" step="0.01"> value=""
+  - ······<output id="varsFractionOut" for="varsFraction"> "—"
+  + ······<input type="range" id="varsFraction" min="0.05" max="0.5" step="0.01"> value=0.4
+  + ······<output id="varsFractionOut" for="varsFraction"> "40%"
+  - ······<input type="range" id="widthSteps" min="0" max="20" step="1"> value=""
+  - ······<output id="widthStepsOut" for="widthSteps"> "—"
+  + ······<input type="range" id="widthSteps" min="0" max="20" step="1"> value=0
+  + ······<output id="widthStepsOut" for="widthSteps"> "Off"
+{"command":"updateMainPane","widthSteps":3,"varsFraction":0.25}:
+  silent
+  - ······<input type="range" id="varsFraction" min="0.05" max="0.5" step="0.01"> value=""
+  - ······<output id="varsFractionOut" for="varsFraction"> "—"
+  + ······<input type="range" id="varsFraction" min="0.05" max="0.5" step="0.01"> value=0.25
+  + ······<output id="varsFractionOut" for="varsFraction"> "25%"
+  - ······<input type="range" id="widthSteps" min="0" max="20" step="1"> value=""
+  - ······<output id="widthStepsOut" for="widthSteps"> "—"
+  + ······<input type="range" id="widthSteps" min="0" max="20" step="1"> value=3
+  + ······<output id="widthStepsOut" for="widthSteps"> "3"
+{"command":"updatePath","path":"/vault <a & b>","dirs":[{"dir":"Snippets","name":"Snippets","default":true,"exists":true},{"dir":"Templates","name":"Templates","default":false,"exists":false}]}:
+  silent
+  - ···<div id="directoriesSection" class="directories-section"> "<!-- Directory checkboxes will be rendered here by JavaScript -->"
+  + ···<div id="directoriesSection" class="directories-section active"> "<!-- Directory checkboxes will be rendered here by JavaScript -->"
+  + ·····<label class="directory-item">
+  + ······<input type="checkbox" data-dir-name="Snippets"> value="" checked
+  + ······<div class="directory-label">
+  + ·······<span class="directory-label-text"> "Snippets"
+  + ·······<span class="directory-hint"> "(automatically created)"
+  + ·····<label class="directory-item">
+  + ······<input type="checkbox" data-dir-name="Templates"> value=""
+  + ······<div class="directory-label">
+  + ·······<span class="directory-label-text"> "Templates"
+  + ·······<span class="directory-hint"> "(optional)"
+  - ·····<span id="folderPath"> "No vault selected"
+  + ·····<span id="folderPath" class="has-path"> "/vault <a & b>"
+{"command":"updatePath","path":"/vault"}:
+  silent
+  - ···<div id="directoriesSection" class="directories-section"> "<!-- Directory checkboxes will be rendered here by JavaScript -->"
+  + ···<div id="directoriesSection" class="directories-section active"> "<!-- Directory checkboxes will be rendered here by JavaScript -->"
+  - ·····<span id="folderPath"> "No vault selected"
+  + ·····<span id="folderPath" class="has-path"> "/vault"
+{"command":"updateDirs","dirs":[{"dir":"Snippets","name":"Snippets","default":true,"exists":true},{"dir":"Templates","name":"Templates","default":false,"exists":false}]}:
+  silent
+  + ·····<label class="directory-item">
+  + ······<input type="checkbox" data-dir-name="Snippets"> value="" checked
+  + ······<div class="directory-label">
+  + ·······<span class="directory-label-text"> "Snippets"
+  + ·······<span class="directory-hint"> "(automatically created)"
+  + ·····<label class="directory-item">
+  + ······<input type="checkbox" data-dir-name="Templates"> value=""
+  + ······<div class="directory-label">
+  + ·······<span class="directory-label-text"> "Templates"
+  + ·······<span class="directory-hint"> "(optional)"
+### after a click or a message
+after {"command":"updatePath","path":"/vault <a & b>","dirs":[{"dir":"Snippets","name":"Snippets","default":true,"exists":true},{"dir":"Templates","name":"Templates","default":false,"exists":false}]}:
+[input[data-dir-name=Snippets] type="checkbox"] listens: change
+ input:
+  silent
+  page unchanged
+ change:
+  posts {"command":"dirToggle","vaultPath":"/vault <a & b>","dirName":"Snippets","isChecked":false}
+  page unchanged
+after {"command":"updatePath","path":"/vault <a & b>","dirs":[{"dir":"Snippets","name":"Snippets","default":true,"exists":true},{"dir":"Templates","name":"Templates","default":false,"exists":false}]}:
+[input[data-dir-name=Templates] type="checkbox"] listens: change
+ input:
+  silent
+  page unchanged
+ change:
+  posts {"command":"dirToggle","vaultPath":"/vault <a & b>","dirName":"Templates","isChecked":true}
+  page unchanged
+### by script text (harness cannot show it)

@@ -278,7 +278,7 @@ export async function handleDirToggle(panel: SettingsPanelLike, message: Record<
  * - updatePath: when vault is selected (includes vault path and directory status)
  * - updateDirs: when directory status changes (refreshes checkbox states)
  */
-function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.Uri) {
+export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.Uri) {
 	// Generate a random nonce for Content Security Policy (prevents inline script injection attacks)
 	const nonce = getNonce();
 	// Load external CSS stylesheet from src/ui folder (loaded as URI for security)

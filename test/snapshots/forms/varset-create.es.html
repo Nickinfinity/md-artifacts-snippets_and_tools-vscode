@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src CSP-SOURCE 'nonce-NONCE';">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/form.css">
+<style nonce="NONCE">
+  .varset-form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .varset-form-error { color: var(--vscode-errorForeground, #f48771); font-size: 0.85rem; }
+</style>
+</head>
+<body class="form-body">
+  <div class="form-panel">
+    <div class="form-section">
+      <label for="vsfTitle">Nombre</label>
+      <input class="form-input" id="vsfTitle" value="">
+    </div>
+    <div class="form-section">
+      <label for="vsfDescription">Descripción</label>
+      <textarea class="form-input form-textarea" id="vsfDescription"></textarea>
+    </div>
+    <div class="form-section">
+  <div>Etiquetas</div>
+  <div class="tags-row" id="tags-row">
+    <span class="tag-chip">api<button class="tag-remove" data-tag="api" aria-label="Quitar api">×</button></span>
+    <span class="tag-chip">&quot;quoted&quot; &amp; &lt;tag&gt;<button class="tag-remove" data-tag="&quot;quoted&quot; &amp; &lt;tag&gt;" aria-label="Quitar &quot;quoted&quot; &amp; &lt;tag&gt;">×</button></span>
+    <input type="text" id="tag-input" class="tag-input" placeholder="Añadir etiqueta…">
+  </div>
+</div>
+    <div class="form-section">
+      <label>Variables</label>
+      <table class="vars-table"><tbody>
+      <tr class="var-row">
+        <td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">VK-</span><input class="form-input var-input" data-role="name" data-index="0" aria-label="Nombre de la variable" value="host"></div></td>
+        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="0" value="local &quot;host&quot; &lt;1&gt;"></td>
+      </tr>
+      <tr class="var-row">
+        <td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">VK-</span><input class="form-input var-input" data-role="name" data-index="1" aria-label="Nombre de la variable" value="port"></div></td>
+        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="1" value=""></td>
+      </tr></tbody></table>
+    </div>
+    <div id="vsfError" class="varset-form-error" hidden></div>
+    <div class="varset-form-actions">
+      <button id="vsfCancel">Cancelar</button>
+      <button id="vsfSave">Guardar</button>
+    </div>
+  </div>
+<script nonce="NONCE">
+(function () {
+  const vscode = acquireVsCodeApi();
+  CLIENT-SCRIPT
+})();
+</script>
+</body>
+</html>

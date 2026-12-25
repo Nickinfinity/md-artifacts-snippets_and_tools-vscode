@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src CSP-SOURCE;">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/form.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/code-block.css">
+</head>
+<body class="form-body">
+<div class="form-panel">
+<div class="form-section">
+  <label class="slabel" for="title">Title</label>
+  <input type="text" id="title" class="form-input" value="" placeholder="Artifact title">
+</div>
+<div class="form-section">
+  <label class="slabel" for="description">Description</label>
+  <textarea id="description" class="form-input form-textarea" rows="2" placeholder="Optional description"></textarea>
+</div>
+<div class="form-section">
+  <div class="slabel">Tags</div>
+  <div class="tags-row" id="tags-row">
+    <input type="text" id="tag-input" class="tag-input" placeholder="Add tag…">
+  </div>
+</div>
+<div id="blocks-area" class="blocks-area" data-lang-mode="hidden" data-default-lang="markdown" data-type="AIPrompt" data-singular="AI prompt">
+<div class="block" data-block-index="0">
+<div class="block-head-row">
+
+<button class="expand-editor-btn" data-block="0" title="Open this code in a full editor tab. Save there to bring your changes back to the form." aria-label="Expand block in editor">⤢</button>
+</div>
+<div class="block-code">
+
+  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
+       style="--mda-code-min-lines: 8" data-lang="markdown"></div>
+</div>
+<div class="block-code-tools">
+<button class="clear-block-btn" data-block="0" title="Clear all the code in this block. You are asked to confirm first." aria-label="Clear code in this block">✕</button>
+</div>
+
+</div>
+</div>
+<button id="add-block-btn" class="add-block-btn">+ Add additional AI prompt</button>
+<div class="form-footer">
+  <button id="save-btn" class="btn btn-primary">Save</button>
+  <button id="cancel-btn" class="btn">Cancel</button>
+  <button id="delete-btn" class="btn btn-danger">Delete Artifact</button>
+</div>
+</div>
+<script nonce="NONCE">(function(){const vscode=acquireVsCodeApi();CLIENT-SCRIPT})()</script>
+</body>
+</html>

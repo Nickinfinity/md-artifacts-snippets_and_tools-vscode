@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src CSP-SOURCE 'unsafe-inline'; script-src 'nonce-NONCE';">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="codicon.css">
+</head>
+<body class="popup-body">
+  <h1>Demo &lt;snippet&gt;</h1>
+  <div class="badges">
+    <span class="badge">Template</span>
+    <span class="badge lang">javascript</span>
+    <span class="pill">entorno: dev</span><span class="pill">destino: node</span>
+  </div>
+  <p class="desc">Logs a &quot;greeting&quot; &amp; more</p>
+  <div class="tags"><span class="tag">log</span><span class="tag">demo</span></div>
+  <div class="dirty-notice" id="dirtyNotice" hidden>
+    Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el <code>.md</code>.
+  </div>
+  
+  <div class="code-toolbar">
+    <button class="expand-editor-btn" id="expandCodeBtn" title="Abrir este bloque en el editor"
+            aria-label="Abrir este bloque en el editor">⤢</button>
+  </div>
+  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
+       style="--mda-code-min-lines: 8" data-lang="javascript"><div class="code-line-row"><span class="line-number" contenteditable="false">1</span><span class="code-content"><span class="hljs-keyword">const</span> msg = <span class="hljs-string">&#x27;<span class="vk-var">&lt;VK-msg&gt;</span>&#x27;</span>;</span></div><div class="code-line-row"><span class="line-number" contenteditable="false">2</span><span class="code-content"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(msg, <span class="hljs-string">&#x27;<span class="vk-var">&lt;VK-host&gt;</span>&#x27;</span>);</span></div></div>
+  <div class="slabel">Variables</div>
+  <div id="varsSection">
+    <div class="inputs" id="varInputs">
+             <div class="input-row">
+               <label for="v-VK-msg">Msg</label>
+               <input id="v-VK-msg" data-var="VK-msg" type="text"
+                      value="hi" placeholder="Msg">
+               
+             </div>
+             <div class="input-row">
+               <label for="v-VK-host">Host</label>
+               <input id="v-VK-host" data-var="VK-host" type="text"
+                      value="" placeholder="Host">
+               
+             </div></div>
+  </div>
+  <div class="vars-resize-handle" id="varsResizeHandle" role="separator" aria-orientation="horizontal"
+       aria-label="Redimensionar la sección de variables" tabindex="0"></div>
+  <div class="actions">
+    <button class="btn btn-insert"    id="insertBtn">Crear archivo</button>
+    <button class="btn btn-secondary" id="copyBtn">Copiar</button>
+    <button class="btn btn-secondary" id="overwriteBtn" hidden>Sobrescribir</button>
+    <button class="btn btn-secondary" id="editBtn">Editar</button>
+    <button class="btn btn-cancel"    id="cancelBtn">Cancelar</button>
+  </div>
+  <p class="path">Snippets/demo.md</p>
+<script nonce="NONCE">
+(function () {
+  const vscode = acquireVsCodeApi();
+  
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function lbl(name) {
+    const hint = name.indexOf('VK-') === 0 ? name.slice(3) : name;
+    const j    = hint.split('_').join(' ').toLowerCase();
+    return j.charAt(0).toUpperCase() + j.slice(1);
+  }
+
+  // ── Code-block client (Part 2) ──────────────────────────────────────────
+  const codeWrapper = document.getElementById('codeWrapper');
+
+  // Takes the wrapper so the form's per-block cards share it (one helper, one name).
+  function extractCodeFrom(wrapper) {
+    const rows = wrapper.querySelectorAll('.code-line-row');
+    if (rows.length === 0) { return wrapper.textContent || ''; }
+    const parts = [];
+    rows.forEach(r => {
+      const c = r.querySelector('.code-content');
+      parts.push(c ? c.textContent : '');
+    });
+    return parts.join('\n');
+  }
+  const extractCode = () => extractCodeFrom(codeWrapper);
+
+  // Opening and closing spellings both name one variable — the twin of
+  // VK_TOKEN_RE in render.service.ts, bound to it by vk-closing-tag.test.ts.
+  function vkWrap(html) {
+    return html.replace(/&lt;(\/?)VK-([A-Za-z]\w*)&gt;/g, '<span class="vk-var">&lt;$1VK-$2&gt;</span>');
+  }
+  // An empty line renders a br: an empty inline span cannot hold a caret in Chromium.
+  function renderRows(code) {
+    const lines = code.split('\n');
+    return lines.map(function (line, i) {
+      return '<div class="code-line-row"><span class="line-number" contenteditable="false">' +
+        (i + 1) + '</span><span class="code-content">' + (line ? vkWrap(esc(line)) : '<br>') + '</span></div>';
+    }).join('');
+  }
+
+  // ── Caret offset (counted across all .code-content text + joining \n) ──
+  // Offset of (node, off) within the wrapper's plain text; 0 when outside it.
+  function offsetAt(wrapper, node, off) {
+    if (!wrapper.contains(node)) { return 0; }
+    if (node === wrapper) { return off === 0 ? 0 : extractCodeFrom(wrapper).length; }
+    const rows = wrapper.querySelectorAll('.code-line-row');
+    let offset = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const c = rows[i].querySelector('.code-content');
+      if (!c) { continue; }
+      if (c.contains(node) || c === node) {
+        const pre = document.createRange();
+        pre.selectNodeContents(c);
+        pre.setEnd(node, off);
+        return offset + pre.toString().length;
+      }
+      offset += c.textContent.length + 1;
+    }
+    return offset;
+  }
+  function getCaretOffset() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) { return 0; }
+    const range = sel.getRangeAt(0);
+    return offsetAt(codeWrapper, range.endContainer, range.endOffset);
+  }
+  function setCaretOffset(wrapper, offset) {
+    const rows = wrapper.querySelectorAll('.code-line-row');
+    let remaining = offset;
+    for (let i = 0; i < rows.length; i++) {
+      const c = rows[i].querySelector('.code-content');
+      if (!c) { continue; }
+      const len = c.textContent.length;
+      if (remaining <= len) { placeCaret(c, remaining); return; }
+      remaining -= len + 1;
+    }
+    const last = rows[rows.length - 1] && rows[rows.length - 1].querySelector('.code-content');
+    if (last) { placeCaret(last, last.textContent.length); }
+  }
+  function placeCaret(el, off) {
+    let remaining = off, target = null, targetOffset = 0;
+    (function walk(node) {
+      if (target) { return; }
+      if (node.nodeType === 3 /* TEXT_NODE */) {
+        if (remaining <= node.length) { target = node; targetOffset = remaining; }
+        else { remaining -= node.length; }
+        return;
+      }
+      for (let i = 0; i < node.childNodes.length && !target; i++) { walk(node.childNodes[i]); }
+    })(el);
+    const range = document.createRange();
+    if (target) { range.setStart(target, targetOffset); range.collapse(true); }
+    // No text node: an empty line holds only a br — collapse before it, or Chromium moves the caret to a neighbour.
+    else        { range.setStart(el, 0); range.collapse(true); }
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  // ── Re-render on input (debounced) ────────────────────────────────────
+  let renderTimer;
+  function scheduleRender() {
+    if (renderTimer) { clearTimeout(renderTimer); }
+    renderTimer = setTimeout(function () {
+      renderTimer = undefined;
+      const code  = extractCode();
+      const caret = getCaretOffset();
+      codeWrapper.innerHTML = renderRows(code);
+      setCaretOffset(codeWrapper, caret);
+    }, 150);
+  }
+  codeWrapper.addEventListener('input', scheduleRender);
+  // One insert path for Enter and paste: execCommand('insertText') splits a paragraph in
+  // Chromium (a second .code-content per row, lost on re-render), so edit the text and re-render.
+  function insertAtCaret(wrapper, text) {
+    text = text.replace(/\r\n?/g, '\n');
+    const code = extractCodeFrom(wrapper);
+    const sel = window.getSelection();
+    let start = 0, end = 0;
+    if (sel && sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      start = offsetAt(wrapper, r.startContainer, r.startOffset);
+      end   = offsetAt(wrapper, r.endContainer, r.endOffset);
+    }
+    if (wrapper === codeWrapper && renderTimer) { clearTimeout(renderTimer); renderTimer = undefined; }
+    wrapper.innerHTML = renderRows(code.slice(0, start) + text + code.slice(end));
+    setCaretOffset(wrapper, start + text.length);
+    wrapper.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  codeWrapper.addEventListener('keydown', function (ev) {
+    // Ctrl/Cmd+Enter is the Insert shortcut; IME Enter commits a composition.
+    if (ev.key !== 'Enter' || ev.isComposing || ev.ctrlKey || ev.metaKey) { return; }
+    ev.preventDefault();
+    insertAtCaret(codeWrapper, '\n');
+  });
+  codeWrapper.addEventListener('paste', function (ev) {
+    ev.preventDefault();
+    insertAtCaret(codeWrapper, (ev.clipboardData || window.clipboardData).getData('text/plain'));
+  });
+
+  // Bridge: expose the hooks the outer script needs.
+  window.__codeBlock = {
+    extractCode: extractCode,
+    renderRows:  renderRows,
+    flushPendingRender: function () {
+      if (renderTimer) { clearTimeout(renderTimer); renderTimer = undefined; }
+    },
+    setCode: function (code) {
+      codeWrapper.innerHTML = renderRows(code || '');
+    },
+  };
+
+  // ── Buttons ──────────────────────────────────────────────────────────────
+  function collectVars() {
+    const out = {};
+    document.querySelectorAll('[data-var]').forEach(function (el) { out[el.dataset.var] = el.value; });
+    return out;
+  }
+  document.getElementById('insertBtn').addEventListener('click', function () {
+    window.__codeBlock.flushPendingRender();
+    vscode.postMessage({ command: 'insert', vars: collectVars(), code: window.__codeBlock.extractCode() });
+  });
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    window.__codeBlock.flushPendingRender();
+    vscode.postMessage({ command: 'copy', vars: collectVars(), code: window.__codeBlock.extractCode() });
+  });
+  document.getElementById('editBtn').addEventListener('click', function () {
+    vscode.postMessage({ command: 'fullEdit' });
+  });
+
+  // ── Staged-edit state ────────────────────────────────────────────────────
+  // Editing here changes only what gets inserted; the .md is untouched until
+  // Overwrite. Both editing surfaces (this code area and the expanded editor)
+  // funnel through markStaged so the notice cannot appear for one and not the
+  // other.
+  const dirtyNotice  = document.getElementById('dirtyNotice');
+  const overwriteBtn = document.getElementById('overwriteBtn');
+  const codeArea = document.getElementById('codeWrapper');
+
+  // Reads the code area the way __codeBlock does, but survives the bridge not
+  // being there yet: this runs at load, and a guarded read keeps the whole
+  // script from dying on a page that renders no code block.
+  function readCode() {
+    if (window.__codeBlock) { return window.__codeBlock.extractCode(); }
+    return codeArea ? (codeArea.textContent || '') : '';
+  }
+
+  // The baseline Overwrite is judged against. Reassigned - never compared
+  // against a stale value - whenever the .md itself changes underneath us.
+  var baselineCode = readCode();
+
+  // A COMPARISON, not a notification. Bound to `input`, this used to reveal
+  // Overwrite for any event the code area emitted, so a programmatic re-render,
+  // a focus, or an IME could stage a file nobody had edited - and nothing ever
+  // re-hid it, so typing a character and deleting it left Overwrite offering to
+  // rewrite the bytes already on disk.
+  function markStaged() {
+    var changed = readCode() !== baselineCode;
+    if (dirtyNotice)  { dirtyNotice.hidden  = !changed; }
+    if (overwriteBtn) { overwriteBtn.hidden = !changed; }
+  }
+  function clearStaged() {
+    baselineCode = readCode();
+    if (dirtyNotice)  { dirtyNotice.hidden  = true; }
+    if (overwriteBtn) { overwriteBtn.hidden = true; }
+  }
+
+  if (codeArea) { codeArea.addEventListener('input', markStaged); }
+
+  const expandBtn = document.getElementById('expandCodeBtn');
+  if (expandBtn) {
+    expandBtn.addEventListener('click', function () {
+      vscode.postMessage({ command: 'editBlock' });
+    });
+  }
+  if (overwriteBtn) {
+    overwriteBtn.addEventListener('click', function () {
+      window.__codeBlock.flushPendingRender();
+      vscode.postMessage({ command: 'overwrite', code: window.__codeBlock.extractCode() });
+    });
+  }
+  document.getElementById('cancelBtn').addEventListener('click', function () {
+    vscode.postMessage({ command: 'cancel' });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+      ev.preventDefault();
+      document.getElementById('insertBtn').click();
+    }
+  });
+
+  const varsSection = document.getElementById('varsSection');
+  // #varsSection's children are replaced wholesale on every diff-view swap
+  // (showDiffView / restoreVarsView), which mints a fresh #varInputs node —
+  // a const captured once at load would go stale after the first round-trip.
+  function varInputsEl() { return varsSection ? varsSection.querySelector('#varInputs') : null; }
+
+  // ── Variables-section resize ─────────────────────────────────────────────
+  // The extension cannot read this pane's size, so the drag is resolved here:
+  // pointer position becomes a fraction of the pane, applied locally for
+  // instant feedback and posted once on release. The extension clamps and
+  // persists it — this side never decides what is in range.
+  const varsResizeHandle = document.getElementById('varsResizeHandle');
+  if (varsResizeHandle && varsSection) {
+    let dragging = false;
+
+    function fractionFromPointer(clientY) {
+      const top = varsSection.getBoundingClientRect().top;
+      const paneHeight = window.innerHeight || 1;
+      return (clientY - top) / paneHeight;
+    }
+
+    function applyLocal(fraction) {
+      // Local feedback only; the authoritative bounds live in the extension.
+      document.documentElement.style.setProperty('--mda-vars-height', (fraction * 100) + 'vh');
+    }
+
+    varsResizeHandle.addEventListener('pointerdown', function (ev) {
+      dragging = true;
+      varsResizeHandle.setPointerCapture(ev.pointerId);
+      ev.preventDefault();
+    });
+    varsResizeHandle.addEventListener('pointermove', function (ev) {
+      if (!dragging) { return; }
+      applyLocal(fractionFromPointer(ev.clientY));
+    });
+    varsResizeHandle.addEventListener('pointerup', function (ev) {
+      if (!dragging) { return; }
+      dragging = false;
+      varsResizeHandle.releasePointerCapture(ev.pointerId);
+      vscode.postMessage({ command: 'varsHeightChanged', fraction: fractionFromPointer(ev.clientY) });
+    });
+  }
+
+  // ── Variables values channel ─────────────────────────────────────────────
+  // The host has no other way to learn what the user typed: values live only
+  // in this DOM. Debounced on the same window as the code area's own
+  // re-render so PreviewModeController.currentValues() stays cheap to read.
+  let snapshotTimer;
+  function scheduleSnapshot() {
+    if (snapshotTimer) { clearTimeout(snapshotTimer); }
+    snapshotTimer = setTimeout(function () {
+      snapshotTimer = undefined;
+      vscode.postMessage({ command: 'varsSnapshot', values: collectVars() });
+    }, 150);
+  }
+
+  let savedVarsHtml = null;  // snapshot of inputs HTML used to restore on cancelApply
+
+  // Delegated from #varsSection, which is never itself replaced by a diff-view
+  // swap — only its children are. A direct bind on #varInputs's inputs dies
+  // the moment showDiffView/restoreVarsView mints new nodes for that id;
+  // delegation survives because the listener lives on the one element that
+  // never gets swapped. The diff view's own #varSetApplyBtn/#varSetCancelBtn
+  // are bound fresh in showDiffView below, each time it mints them.
+  if (varsSection) {
+    varsSection.addEventListener('input', function (ev) {
+      const t = ev.target;
+      if (t && t.dataset && t.dataset.var) {
+        // Manual edit removes the source badge for this var.
+        const box = varInputsEl();
+        const badge = box ? box.querySelector('[data-var-source="' + t.dataset.var + '"]') : null;
+        if (badge) {
+          badge.remove();
+          vscode.postMessage({ command: 'clearVarSource', name: t.dataset.var });
+        }
+      }
+      scheduleSnapshot();
+    });
+  }
+
+  // ── updateVars / fileUpdated incoming messages ──────────────────────────
+  function rebuildVarInputs(vars) {
+    const box = varInputsEl();
+    if (!box) { return; }
+    const existing = collectVars();
+    if (!vars || vars.length === 0) {
+      box.innerHTML = '<p class="muted">' + "No hay variables definidas." + '</p>';
+      return;
+    }
+    box.innerHTML = vars.map(function (v) {
+      const value = existing[v.name] !== undefined ? existing[v.name] : (v.defaultValue || '');
+      return '<div class="input-row">' +
+        '<label for="v-' + esc(v.name) + '">' + esc(lbl(v.name)) + '</label>' +
+        '<input id="v-' + esc(v.name) + '" data-var="' + esc(v.name) + '" type="text" value="' + esc(value) + '" placeholder="' + esc(lbl(v.name)) + '">' +
+      '</div>';
+    }).join('');
+  }
+  // ── Var-set diff / applied / cancelled handlers ─────────────────────────
+  function showDiffView(html) {
+    if (!varsSection) { return; }
+    if (savedVarsHtml === null) { savedVarsHtml = varsSection.innerHTML; }
+    varsSection.innerHTML = html;
+    const applyBtn  = document.getElementById('varSetApplyBtn');
+    const cancelBtn = document.getElementById('varSetCancelBtn');
+    if (applyBtn)  { applyBtn.addEventListener('click',  function () { vscode.postMessage({ command: 'confirmApply' }); }); }
+    if (cancelBtn) { cancelBtn.addEventListener('click', function () { vscode.postMessage({ command: 'cancelApply'  }); }); }
+  }
+  function restoreVarsView() {
+    if (!varsSection || savedVarsHtml === null) { return; }
+    varsSection.innerHTML = savedVarsHtml;
+    savedVarsHtml = null;
+  }
+  function applyValuesAndBadges(values, subSetName, varNames) {
+    restoreVarsView();
+    const inputs = document.querySelectorAll('[data-var]');
+    inputs.forEach(function (el) {
+      const name = el.dataset.var;
+      if (Object.prototype.hasOwnProperty.call(values, name)) { el.value = values[name]; }
+    });
+    const box = varInputsEl();
+    const flagged = new Set(varNames || []);
+    flagged.forEach(function (name) {
+      if (!box) { return; }
+      const input = box.querySelector('[data-var="' + name + '"]');
+      if (!input) { return; }
+      const row = input.closest('.input-row');
+      if (!row) { return; }
+      const existing = row.querySelector('[data-var-source]');
+      if (existing) { existing.remove(); }
+      const badge = document.createElement('span');
+      badge.className = 'var-source';
+      badge.dataset.varSource = name;
+      badge.textContent = "de: " + subSetName;
+      row.appendChild(badge);
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    const msg = event.data || {};
+    if (msg.command === 'updateVars')  { rebuildVarInputs(msg.vars); }
+    if (msg.command === 'fileUpdated' && msg.artifact) {
+      window.__codeBlock.setCode(msg.artifact.code || '');
+      // The .md changed on disk, so this is a new baseline, not an edit of the
+      // old one - without this, a file-driven update leaves Overwrite offering
+      // to write back exactly what was just read out of the file.
+      baselineCode = readCode();
+      markStaged();
+      rebuildVarInputs(msg.artifact.vars);
+    }
+    if (msg.command === 'showVarSetDiff') { showDiffView(msg.html); }
+    if (msg.command === 'varSetApplied')  { applyValuesAndBadges(msg.values || {}, msg.subSetName || '', msg.varNames || []); }
+    if (msg.command === 'varSetCancelled'){ restoreVarsView(); }
+    // Saved in the expanded editor: same staged state as typing here.
+    if (msg.command === 'codeStaged') {
+      window.__codeBlock.setCode(msg.code || '');
+      markStaged();
+    }
+    if (msg.command === 'overwriteDone') { clearStaged(); }
+    // An editor tab opened or closed while this preview was up. The extension
+    // only sends this for types that actually need an editor - a whole-file or
+    // terminal-bound type never gets one - so the webview just reflects it.
+    if (msg.command === 'setInsertAvailable') {
+      var insertBtn = document.getElementById('insertBtn');
+      if (insertBtn) { insertBtn.hidden = !msg.value; }
+    }
+    // Authoritative height from the extension (config, already clamped).
+    if (msg.command === 'setVarsHeight' && msg.value) {
+      document.documentElement.style.setProperty('--mda-vars-height', msg.value);
+    }
+    // The extension host cannot read this pane's width — no such member exists
+    // on WebviewView. The webview can: it is a real DOM. Reported back so the
+    // widen loop can stop at a target instead of stepping blind.
+    if (msg.command === 'measurePane') {
+      vscode.postMessage({
+        command: 'paneMetrics',
+        paneWidth: window.innerWidth,
+        availWidth: window.screen ? window.screen.availWidth : 0,
+      });
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

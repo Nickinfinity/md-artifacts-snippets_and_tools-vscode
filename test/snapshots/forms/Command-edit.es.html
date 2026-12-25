@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src CSP-SOURCE;">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/form.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/code-block.css">
+</head>
+<body class="form-body">
+<div class="form-panel">
+<div class="form-section">
+  <label class="slabel" for="title">Título</label>
+  <input type="text" id="title" class="form-input" value="A &quot;title&quot; &amp; &lt;more&gt;" placeholder="Título del artefacto">
+</div>
+<div class="form-section">
+  <label class="slabel" for="description">Descripción</label>
+  <textarea id="description" class="form-input form-textarea" rows="2" placeholder="Descripción opcional">First line
+&lt;/textarea&gt; &amp; second</textarea>
+</div>
+<div class="form-section">
+  <div class="slabel">Etiquetas</div>
+  <div class="tags-row" id="tags-row">
+    <span class="tag-chip">api<button class="tag-remove" data-tag="api" aria-label="Quitar api">×</button></span>
+    <span class="tag-chip">&quot;quoted&quot; &amp; &lt;tag&gt;<button class="tag-remove" data-tag="&quot;quoted&quot; &amp; &lt;tag&gt;" aria-label="Quitar &quot;quoted&quot; &amp; &lt;tag&gt;">×</button></span>
+    <input type="text" id="tag-input" class="tag-input" placeholder="Añadir etiqueta…">
+  </div>
+</div>
+<div id="blocks-area" class="blocks-area multi-block" data-lang-mode="locked" data-default-lang="bash" data-type="Command" data-singular="command">
+<div class="block-card" data-block-index="0">
+  <div class="card-header">
+    <input type="text" id="block-0-heading" class="block-heading-input" value="Development &quot;one&quot;" data-block="0" placeholder="Encabezado del bloque">
+    <div class="field-row lang-row">
+  <label class="slabel" for="block-0-lang">Lenguaje</label>
+  <select id="block-0-lang" class="lang-select" data-block="0" disabled>
+    <option value="bash" selected>bash</option>
+  </select>
+</div>
+    <button class="reorder-btn" data-reorder="block-card" data-action="up" data-block="0" disabled title="Subir" aria-label="Subir">↑</button><button class="reorder-btn" data-reorder="block-card" data-action="down" data-block="0" title="Bajar" aria-label="Bajar">↓</button>
+    <button class="remove-block-btn" data-block="0">×</button>
+    <button class="expand-editor-btn" data-block="0" title="Abre este código en una pestaña completa del editor. Guarda allí para traer tus cambios al formulario." aria-label="Expandir bloque en el editor">⤢</button>
+    <button class="expand-btn" data-block="0" aria-label="Alternar bloque">⌄</button>
+  </div>
+  <div class="card-body expanded" data-block="0">
+    <div class="field-row">
+      <label class="slabel" for="block-0-desc">Descripción</label>
+      <textarea id="block-0-desc" class="form-input form-textarea" data-block="0" rows="2" placeholder="Descripción opcional del bloque">Local &lt;server&gt;.</textarea>
+    </div>
+    <div class="block-code">
+
+  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
+       style="--mda-code-min-lines: 8" data-lang="bash"><div class="code-line-row"><span class="line-number" contenteditable="false">1</span><span class="code-content"><span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="vk-var">&lt;VK-host&gt;</span>&quot;</span> &amp;&amp; <span class="hljs-built_in">echo</span> <span class="hljs-string">&#x27;a &amp; b&#x27;</span></span></div><div class="code-line-row"><span class="line-number" contenteditable="false">2</span><span class="code-content"><span class="hljs-built_in">echo</span> <span class="hljs-keyword">done</span></span></div></div>
+    </div>
+    <div class="block-code-tools">
+    <button class="clear-block-btn" data-block="0" title="Borra todo el código de este bloque. Antes te pide confirmación." aria-label="Borrar el código de este bloque">✕</button>
+    </div>
+<div class="vars-section">
+  <div class="slabel">Variables</div>
+  <table class="vars-table"><tbody>
+      <tr class="var-row" data-var="VK-host" data-block="0">
+        <td class="var-name">Host</td>
+        <td class="var-default">
+          <input type="text" class="var-input" data-var="VK-host" data-block="0" value="local &quot;host&quot; &lt;1&gt;" placeholder="Valor predeterminado">
+        </td>
+      </tr>
+  </tbody></table>
+</div>
+  </div>
+</div>
+<div class="block-card" data-block-index="1">
+  <div class="card-header">
+    <input type="text" id="block-1-heading" class="block-heading-input" value="Production" data-block="1" placeholder="Encabezado del bloque">
+    <div class="field-row lang-row">
+  <label class="slabel" for="block-1-lang">Lenguaje</label>
+  <select id="block-1-lang" class="lang-select" data-block="1" disabled>
+    <option value="bash" selected>bash</option>
+  </select>
+</div>
+    <button class="reorder-btn" data-reorder="block-card" data-action="up" data-block="1" title="Subir" aria-label="Subir">↑</button><button class="reorder-btn" data-reorder="block-card" data-action="down" data-block="1" disabled title="Bajar" aria-label="Bajar">↓</button>
+    <button class="remove-block-btn" data-block="1">×</button>
+    <button class="expand-editor-btn" data-block="1" title="Abre este código en una pestaña completa del editor. Guarda allí para traer tus cambios al formulario." aria-label="Expandir bloque en el editor">⤢</button>
+    <button class="expand-btn" data-block="1" aria-label="Alternar bloque">⌄</button>
+  </div>
+  <div class="card-body" data-block="1">
+    <div class="field-row">
+      <label class="slabel" for="block-1-desc">Descripción</label>
+      <textarea id="block-1-desc" class="form-input form-textarea" data-block="1" rows="2" placeholder="Descripción opcional del bloque"></textarea>
+    </div>
+    <div class="block-code">
+
+  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
+       style="--mda-code-min-lines: 8" data-lang="bash"><div class="code-line-row"><span class="line-number" contenteditable="false">1</span><span class="code-content"><span class="hljs-built_in">echo</span> two</span></div></div>
+    </div>
+    <div class="block-code-tools">
+    <button class="clear-block-btn" data-block="1" title="Borra todo el código de este bloque. Antes te pide confirmación." aria-label="Borrar el código de este bloque">✕</button>
+    </div>
+
+  </div>
+</div>
+</div>
+<button id="add-block-btn" class="add-block-btn">+ Añadir command adicional</button>
+<div class="form-footer">
+  <button id="save-btn" class="btn btn-primary">Guardar</button>
+  <button id="cancel-btn" class="btn">Cancelar</button>
+  <button id="delete-btn" class="btn btn-danger">Eliminar artefacto</button>
+</div>
+</div>
+<script nonce="NONCE">(function(){const vscode=acquireVsCodeApi();CLIENT-SCRIPT})()</script>
+</body>
+</html>

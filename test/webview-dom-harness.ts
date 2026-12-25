@@ -14,11 +14,12 @@ import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clien
  * is imported, never collected as a suite), and `lint: "eslint src"` skips
  * `test/` entirely.
  *
- * Deliberately small: only the selectors and DOM operations the preview and
- * idle-pane client scripts actually use are supported — `#id`, `.class`,
- * `[attr]`, `[attr="value"]`, and the one compound form `.class[attr]...`
- * (a class plus one or more bracket clauses, e.g. `.create-row[data-type]`).
- * It is not a browser.
+ * Deliberately small: only the selectors and DOM operations the client scripts
+ * actually use are supported — see {@link parseSelector}. Any other selector
+ * throws, so a control cannot look silent by mistake. It is not a browser.
+ *
+ * **Limit:** there are no text nodes. An element's own text comes before its children, so
+ * mixed content changes order: do not assert posted code from a highlighted block.
  */
 
 // ── Internal element model ──────────────────────────────────────────────────
@@ -47,12 +48,11 @@ function kebabCase(prop: string): string {
 export class ElementStub {
     children: ElementStub[] = [];
     parentElement: ElementStub | null = null;
-    value: string;
+    private ownValue: string | undefined;
     /** This element's own direct text runs (not descendants') — set at parse time by
      * `appendText`. `textContent` (below) is the real-DOM-matching recursive getter. */
     ownText = '';
-    private _hidden = false;
-    checked = false;
+    checked: boolean;
     /**
      * Minimal Node surface so `CODE_BLOCK_CLIENT_JS`'s caret restore can walk this
      * tree without throwing. `placeCaret` recurses `node.childNodes` looking for a
@@ -68,8 +68,10 @@ export class ElementStub {
     readonly nodeType = 1;
     readonly length = 0;
     get childNodes(): ElementStub[] { return this.children; }
+    /** What `style.setProperty` was given, by property name. */
+    readonly styleProps: Record<string, string> = {};
     style: { setProperty: (name: string, val: string) => void; display: string } = {
-        setProperty: () => { /* not asserted */ },
+        setProperty: (name, val) => { this.styleProps[name] = val; },
         display: '',
     };
     dataset: Record<string, string>;
@@ -78,14 +80,9 @@ export class ElementStub {
     constructor(
         public readonly tagName: string,
         public readonly attrs: Record<string, string>,
-        private readonly registry: Map<string, ElementStub>,
     ) {
-        this.value = attrs.value ?? '';
-        // `hidden` ships as a bare boolean attribute (`hidden` present/absent) —
-        // reflect it into the property immediately, same reasoning as `style.display`
-        // below: a script that reads `.hidden` before ever writing it must see the
-        // server-rendered state, not a stub default.
-        this._hidden = 'hidden' in attrs;
+        this.ownValue = attrs.value;
+        this.checked = 'checked' in attrs;
         // A real DOM reflects a seeded `style="display:none;"` attribute into
         // `.style.display` immediately — this stub didn't (Finding #25), so a
         // restore round-trip reported a hidden button as visible.
@@ -108,9 +105,47 @@ export class ElementStub {
         return this.ownText + this.children.map((c) => c.textContent).join('');
     }
     set textContent(v: string) {
-        unregisterSubtree(this.children, this.registry);
-        this.children = [];
+        this.detachChildren();
         this.ownText = v;
+    }
+
+    /** A `<select>` without a value of its own has that of its selected option, or of the first. */
+    get value(): string {
+        if (this.ownValue !== undefined || this.tagName !== 'select') { return this.ownValue ?? ''; }
+        const option = this.options.find((o) => o.selected) ?? this.options[0];
+        return option?.attrs.value ?? option?.textContent ?? '';
+    }
+    set value(v: string) { this.ownValue = v; }
+
+    get disabled(): boolean { return 'disabled' in this.attrs; }
+    set disabled(v: boolean) { this.reflect('disabled', v); }
+
+    get selected(): boolean { return 'selected' in this.attrs; }
+    /** Selecting an option takes the selection from its siblings and from a value set by hand. */
+    set selected(v: boolean) {
+        if (v && this.parentElement) {
+            this.parentElement.options.forEach((o) => { delete o.attrs.selected; });
+            this.parentElement.ownValue = undefined;
+        }
+        this.reflect('selected', v);
+    }
+
+    get type(): string { return this.attrs.type ?? ''; }
+    set type(v: string) { this.attrs.type = v; }
+
+    get firstChild(): ElementStub | null { return this.firstElementChild; }
+    get parentNode(): ElementStub | null { return this.parentElement; }
+    get nextSibling(): ElementStub | null {
+        const siblings = this.parentElement?.children ?? [];
+        return siblings[siblings.indexOf(this) + 1] ?? null;
+    }
+
+    /** A click by script; like a real one it does nothing on a disabled control. */
+    click(): void { if (!this.disabled) { bubble(this, { type: 'click', target: this }); } }
+
+    /** Keeps a boolean attribute in step with its property. */
+    private reflect(name: string, on: boolean): void {
+        if (on) { this.attrs[name] = ''; } else { delete this.attrs[name]; }
     }
 
     get id(): string { return this.attrs.id ?? ''; }
@@ -120,10 +155,11 @@ export class ElementStub {
     get options(): ElementStub[] { return this.children.filter((c) => c.tagName === 'option'); }
     get outerHTML(): string { return serialize([this]); }
 
-    /** Deep clone (attrs, text, value, children); listeners and registry ids are not carried over. */
+    /** Deep clone (attrs, text, value, children); listeners are not carried over. */
     cloneNode(_deep?: boolean): ElementStub {
-        const copy = new ElementStub(this.tagName, { ...this.attrs }, this.registry);
-        copy.value = this.value;
+        const copy = new ElementStub(this.tagName, { ...this.attrs });
+        copy.ownValue = this.ownValue;
+        copy.checked = this.checked;
         copy.ownText = this.ownText;
         copy.children = this.children.map((c) => { const k = c.cloneNode(true); k.parentElement = copy; return k; });
         return copy;
@@ -135,11 +171,8 @@ export class ElementStub {
     /** Attribute↔property pair: the markup ships `hidden` as a bare attribute,
      * `IDLE_CLIENT_JS` writes `.hidden` — both directions must agree, or a test
      * reading the attribute after a script write sees stale markup. */
-    get hidden(): boolean { return this._hidden; }
-    set hidden(v: boolean) {
-        this._hidden = v;
-        if (v) { this.attrs.hidden = ''; } else { delete this.attrs.hidden; }
-    }
+    get hidden(): boolean { return 'hidden' in this.attrs; }
+    set hidden(v: boolean) { this.reflect('hidden', v); }
 
     getAttribute(name: string): string | null { return name in this.attrs ? this.attrs[name] : null; }
     setAttribute(name: string, value: string): void { this.attrs[name] = value; }
@@ -147,17 +180,15 @@ export class ElementStub {
     hasAttribute(name: string): boolean { return name in this.attrs; }
     /** Real-DOM-matching: moves `node` (detaching it first) to just before `ref`, or to the end. */
     insertBefore(node: ElementStub, ref: ElementStub | null): ElementStub {
-        if (node.parentElement) {
-            const from = node.parentElement.children;
-            from.splice(from.indexOf(node), 1);
-        }
+        if (node === ref) { return node; }
+        node.remove();
         const at = ref ? this.children.indexOf(ref) : -1;
         if (at === -1) { this.children.push(node); } else { this.children.splice(at, 0, node); }
         node.parentElement = this;
         return node;
     }
 
-    get classList(): { contains(c: string): boolean; add(c: string): void; remove(c: string): void } {
+    get classList(): { contains(c: string): boolean; add(c: string): void; remove(c: string): void; toggle(c: string, force?: boolean): boolean } {
         const self = this;
         return {
             contains: (c) => (self.attrs.class ?? '').split(/\s+/).includes(c),
@@ -169,16 +200,22 @@ export class ElementStub {
             remove: (c) => {
                 self.attrs.class = (self.attrs.class ?? '').split(/\s+/).filter((x) => x !== c).join(' ');
             },
+            toggle(c, force) {
+                const on = force ?? !this.contains(c);
+                if (on) { this.add(c); } else { this.remove(c); }
+                return on;
+            },
         };
     }
 
     /** Serializes the live child tree back to markup — the snapshot `showDiffView` takes. */
-    get innerHTML(): string { return serialize(this.children); }
+    get innerHTML(): string { return encode(this.ownText) + serialize(this.children); }
 
-    /** Drops the current subtree (unregistering its ids) and parses fresh, identity-new children. */
+    /** Drops the current subtree and parses fresh, identity-new children. */
     set innerHTML(html: string) {
-        unregisterSubtree(this.children, this.registry);
-        this.children = parseFragment(html, this, this.registry);
+        this.detachChildren();
+        this.ownText = '';
+        parseInto(this, html);
     }
 
     addEventListener(type: string, fn: (ev: SyntheticEvent) => void): void {
@@ -195,24 +232,26 @@ export class ElementStub {
     listenersFor(type: string): Array<(ev: SyntheticEvent) => void> {
         return this.eventListeners.get(type) ?? [];
     }
+    /** The event types something listens to on this very element. */
+    listenedTypes(): string[] {
+        return [...this.eventListeners].filter(([, list]) => list.length > 0).map(([type]) => type);
+    }
     /** Real-DOM-matching enough: builds its OWN event (never assigns `ev.target` — Node's
      * global `Event.target` is a read-only getter) and bubbles it like `fire`. */
     dispatchEvent(ev: { type: string }): boolean {
         bubble(this, { type: ev.type, target: this });
         return true;
     }
-    appendChild(child: ElementStub): ElementStub {
-        this.children.push(child);
-        child.parentElement = this;
-        if (child.id) { this.registry.set(child.id, child); }
-        return child;
-    }
+    appendChild(child: ElementStub): ElementStub { return this.insertBefore(child, null); }
     remove(): void {
-        if (this.parentElement) {
-            const idx = this.parentElement.children.indexOf(this);
-            if (idx >= 0) { this.parentElement.children.splice(idx, 1); }
-        }
-        if (this.id && this.registry.get(this.id) === this) { this.registry.delete(this.id); }
+        const siblings = this.parentElement?.children;
+        siblings?.splice(siblings.indexOf(this), 1);
+        this.parentElement = null;
+    }
+    /** Cuts the children off: what a script still holds of them no longer reaches this tree. */
+    private detachChildren(): void {
+        this.children.forEach((c) => { c.parentElement = null; });
+        this.children = [];
     }
     closest(sel: string): ElementStub | null {
         let node: ElementStub | null = this;
@@ -249,18 +288,30 @@ function bubble(target: ElementStub, event: SyntheticEvent): void {
     }
 }
 
-/** Parses the double-quoted-attribute HTML subset the client scripts emit. */
+const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'" };
+
+/** Markup → text. An entity the views do not write stays as it is. */
+function decode(markup: string): string {
+    return markup.replace(/&(#?\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole);
+}
+
+/** Text → markup, for {@link serialize}. */
+function encode(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Parses double-quoted attributes and attributes without a value (`hidden`, `disabled`). */
 function parseAttrs(raw: string): Record<string, string> {
     const attrs: Record<string, string> = {};
-    const re = /([a-zA-Z_:][-\w:.]*)\s*=\s*"([^"]*)"/g;
+    const re = /([a-zA-Z_:][-\w:.]*)(?:\s*=\s*"([^"]*)")?/g;
     let m: RegExpExecArray | null;
-    while ((m = re.exec(raw)) !== null) { attrs[m[1]] = m[2]; }
+    while ((m = re.exec(raw)) !== null) { attrs[m[1]] = decode(m[2] ?? ''); }
     return attrs;
 }
 
-/** Appends a text run to the currently-open element's own text, if any is open. */
-function appendText(stack: ElementStub[], text: string): void {
-    if (!text || stack.length === 0) { return; }
+/** Appends a text run to the currently-open element's own text. */
+function appendText(stack: ElementStub[], markup: string): void {
+    const text = decode(markup);
     const el = stack.at(-1)!;
     el.ownText += text;
     // Real DOM: a <textarea>'s initial value is its text content.
@@ -269,18 +320,17 @@ function appendText(stack: ElementStub[], text: string): void {
 
 /** Pops `stack` when a closing tag matches the currently-open element. */
 function closeTag(stack: ElementStub[], tag: string): void {
-    if (stack.length > 0 && stack.at(-1)!.tagName === tag) { stack.pop(); }
+    if (stack.length > 1 && stack.at(-1)!.tagName === tag) { stack.pop(); }
 }
 
-/** Parses an HTML fragment into a fresh (identity-new) element tree, registering ids.
- * Plain text between tags becomes the currently-open element's `ownText` (`:53`) — this
- * element's own direct text runs only, not a recursive join. `textContent` (`:92-94`)
+/** Parses an HTML fragment into fresh (identity-new) children of `parent`.
+ * Plain text between tags becomes the currently-open element's `ownText` — this
+ * element's own direct text runs only, not a recursive join. `textContent`
  * is the separate, real-DOM-matching getter that joins `ownText` plus every descendant's
  * `textContent` recursively — so a row whose label lives in a child `span` still reads
  * back correctly through `.textContent` even though `ownText` itself stays leaf-local. */
-function parseFragment(html: string, parent: ElementStub, registry: Map<string, ElementStub>): ElementStub[] {
-    const result: ElementStub[] = [];
-    const stack: ElementStub[] = [];
+function parseInto(parent: ElementStub, html: string): void {
+    const stack: ElementStub[] = [parent];
     const tagRe = /<(\/)?([a-zA-Z][\w-]*)([^<>]*)>/g;
     let m: RegExpExecArray | null;
     let lastIndex = 0;
@@ -293,77 +343,109 @@ function parseFragment(html: string, parent: ElementStub, registry: Map<string, 
             closeTag(stack, tag);
             continue;
         }
-        const el = new ElementStub(tag, parseAttrs(rest), registry);
-        el.parentElement = stack.length ? stack.at(-1)! : parent;
-        const container = stack.length ? stack.at(-1)!.children : result;
-        container.push(el);
-        if (el.id) { registry.set(el.id, el); }
+        const el = stack.at(-1)!.appendChild(new ElementStub(tag, parseAttrs(rest)));
         const selfClosing = rest.trimEnd().endsWith('/') || VOID_TAGS.has(tag);
         if (!selfClosing) { stack.push(el); }
     }
-    return result;
+    appendText(stack, html.slice(lastIndex));
 }
 
-/** Serializes an element tree back to markup (the mirror of `parseFragment`). */
+/** Serializes an element tree back to markup (the mirror of {@link parseInto}). An element's
+ * text comes before its children, wherever it stood: this model keeps no text nodes. */
 function serialize(nodes: ElementStub[]): string {
     return nodes.map((n) => {
-        const attrStr = Object.entries(n.attrs).map(([k, v]) => `${k}="${v}"`).join(' ');
+        const attrStr = Object.entries(n.attrs).map(([k, v]) => `${k}="${encode(v)}"`).join(' ');
         const open = attrStr ? `<${n.tagName} ${attrStr}>` : `<${n.tagName}>`;
         if (VOID_TAGS.has(n.tagName)) { return open; }
-        return `${open}${serialize(n.children)}</${n.tagName}>`;
+        return `${open}${encode(n.ownText)}${serialize(n.children)}</${n.tagName}>`;
     }).join('');
 }
 
-/** Deep-unregisters every id in a detached subtree and severs parent links. */
-function unregisterSubtree(nodes: ElementStub[], registry: Map<string, ElementStub>): void {
-    for (const n of nodes) {
-        if (n.id && registry.get(n.id) === n) { registry.delete(n.id); }
-        unregisterSubtree(n.children, registry);
-        n.parentElement = null;
-    }
-}
-
-/** Tests one bracket clause (`[attr]` or `[attr="value"]`) against an element. */
-function matchesAttrClause(el: ElementStub, clause: string): boolean {
-    const m = /^\[([-\w:.]+)(?:="([^"]*)")?]$/.exec(clause);
-    if (!m) { return false; }
-    const [, name, value] = m;
-    if (!(name in el.attrs)) { return false; }
-    return value === undefined ? true : el.attrs[name] === value;
+/** One compound selector: what a single element must have. */
+interface Compound {
+    readonly tag?: string;
+    readonly ids: readonly string[];
+    readonly classes: readonly string[];
+    readonly attrs: ReadonlyArray<readonly [name: string, value: string | undefined]>;
 }
 
 /**
- * The selector forms the client scripts use: `#id`, `.class`, `[attr]`, `[attr="value"]`,
- * plus the one compound form `IDLE_CLIENT_JS` needs — a class followed by one or more
- * bracket clauses (`.create-row[data-type]`). A class-only or bracket-only selector still
- * takes the single-form branch unchanged, so every existing caller (W1's `#varInputs`,
- * `[data-var="VK-host"]`, `#varSetApplyBtn`) matches exactly as before.
+ * Reads the selector forms the client scripts use: a tag, `#id`, `.class`, `[attr]` and
+ * `[attr="value"]`, joined to a compound (`.create-row[data-type]`), as descendants (`.a .b`)
+ * and as a list (`.a, .b`). Anything else throws: a selector that quietly matched nothing
+ * would make a wired control look silent.
+ *
+ * @param selector - The selector as the script spells it.
+ * @returns For each entry of the list its compounds, outermost first.
+ *
+ * @example
+ * parseSelector('.a .b[x], p').length; // → 2
+ */
+function parseSelector(selector: string): Compound[][] {
+    const partRe = /(\s*,\s*|\s+)|([a-zA-Z][\w-]*)|#([-\w]+)|\.([-\w]+)|\[([-\w:.]+)(?:="([^"]*)")?]/y;
+    const fail = (): never => { throw new Error(`The DOM harness does not support the selector ${JSON.stringify(selector)}`); };
+    type Open = { tag?: string; ids: string[]; classes: string[]; attrs: Array<readonly [string, string | undefined]> };
+    const list: Open[][] = [[]];
+    let open: Open | undefined;
+    const text = selector.trim();
+    while (partRe.lastIndex < text.length) {
+        const m = partRe.exec(text) ?? fail();
+        const [, gap, tag, id, cls, attr, value] = m;
+        if (gap !== undefined) {
+            if (!open) { fail(); }
+            open = undefined;
+            if (gap.includes(',')) { list.push([]); }
+            continue;
+        }
+        if (tag !== undefined && open) { fail(); }
+        if (!open) { open = { ids: [], classes: [], attrs: [] }; list.at(-1)!.push(open); }
+        if (tag !== undefined) { open.tag = tag.toLowerCase(); }
+        if (id !== undefined) { open.ids.push(id); }
+        if (cls !== undefined) { open.classes.push(cls); }
+        if (attr !== undefined) { open.attrs.push([attr, value]); }
+    }
+    return open ? list : fail();
+}
+
+/** Tests one element against one compound, without looking at its ancestors. */
+function matchesCompound(el: ElementStub, c: Compound): boolean {
+    return (c.tag === undefined || c.tag === el.tagName)
+        && c.ids.every((id) => el.id === id)
+        && c.classes.every((name) => el.classList.contains(name))
+        && c.attrs.every(([name, value]) => name in el.attrs && (value === undefined || el.attrs[name] === value));
+}
+
+/**
+ * Tests an element against a selector (see {@link parseSelector}).
  *
  * @example
  * matches(row, '.create-row[data-type]')  // → true only with BOTH the class and the attr
  */
 function matches(el: ElementStub, selector: string): boolean {
-    if (selector.startsWith('#')) { return el.id === selector.slice(1); }
-    if (!selector.startsWith('.')) { return matchesAttrClause(el, selector); }
-    const bracketStart = selector.indexOf('[');
-    if (bracketStart === -1) { return el.classList.contains(selector.slice(1)); }
-    const className = selector.slice(1, bracketStart);
-    const clauseRe = /\[[^[\]]*]/g;
-    const clauses: string[] = [];
-    let cm: RegExpExecArray | null;
-    while ((cm = clauseRe.exec(selector)) !== null) { clauses.push(cm[0]); }
-    return el.classList.contains(className) && clauses.every((c) => matchesAttrClause(el, c));
+    return parseSelector(selector).some((compounds) => {
+        const outer = [...compounds];
+        if (!matchesCompound(el, outer.pop()!)) { return false; }
+        for (let node = el.parentElement; node && outer.length > 0; node = node.parentElement) {
+            if (matchesCompound(node, outer.at(-1)!)) { outer.pop(); }
+        }
+        return outer.length === 0;
+    });
 }
 
-function findFirst(node: ElementStub, sel: string): ElementStub | null {
+/** The first element under `node`, in document order, that passes the test. */
+function findBy(node: ElementStub, test: (el: ElementStub) => boolean): ElementStub | null {
     for (const c of node.children) {
-        if (matches(c, sel)) { return c; }
-        const found = findFirst(c, sel);
+        const found = test(c) ? c : findBy(c, test);
         if (found) { return found; }
     }
     return null;
 }
+function findFirst(node: ElementStub, sel: string): ElementStub | null {
+    parseSelector(sel);  // throws on an unsupported selector even where there is nothing to match
+    return findBy(node, (el) => matches(el, sel));
+}
 function findAll(node: ElementStub, sel: string, out: ElementStub[] = []): ElementStub[] {
+    parseSelector(sel);
     for (const c of node.children) {
         if (matches(c, sel)) { out.push(c); }
         findAll(c, sel, out);
@@ -387,7 +469,8 @@ function permissiveStub(): Record<string, unknown> {
         querySelectorAll: () => [],
         closest: () => null,
         focus: () => { /* not asserted */ },
-        classList: { contains: () => false, add: () => { /* not asserted */ }, remove: () => { /* not asserted */ } },
+        click: () => { /* not asserted */ },
+        classList: { contains: () => false, add: () => { /* not asserted */ }, remove: () => { /* not asserted */ }, toggle: () => false },
         dataset: {},
         style: { setProperty: () => { /* not asserted */ }, display: '' },
         innerHTML: '',
@@ -410,14 +493,35 @@ export interface WebviewDom {
      * across all matches rather than only the first (`el` picks first-in-document-order,
      * which cannot prove a negative when several elements share a selector). */
     all(selector: string): ElementStub[];
-    /** Dispatches a DOM event at `target`, bubbling through `parentElement` — supports delegated listeners. */
+    /** Acts as the user would: dispatches a DOM event at `target`, bubbling through `parentElement`.
+     * Nothing happens on a disabled control; a missing target throws. */
     fire(target: unknown, type: string, init?: Record<string, unknown>): void;
     /** Delivers a `window.addEventListener('message', ...)` event, as the extension host would post one. */
     dispatch(message: Record<string, unknown>): void;
+    /** Target for `fire` that reaches only what listens on `document`. */
+    readonly document: ElementStub;
+    /** The page's `<html>`: read `styleProps` for what a script set on it. */
+    readonly documentElement: ElementStub;
     /** Every `vscode.postMessage(...)` call the script made, in order. */
     posted: Array<Record<string, unknown>>;
     /** Every `vscode.setState(...)` call the script made, in order — proves persistence happened without needing a real dispose/reload round-trip. */
     stateWrites: unknown[];
+}
+
+/** How a page is run. */
+export interface WebviewDomOptions {
+    /** Initial markup; every id the script dereferences unguarded at load must be present. */
+    readonly seedHtml: string;
+    /** Client-JS bundle, e.g. `PREVIEW_CLIENT_JS`. */
+    readonly script: string;
+    /** What `vscode.getState()` returns. */
+    readonly state?: { mode?: unknown; query?: unknown };
+    /** What a paste finds on the clipboard. */
+    readonly clipboardText?: string;
+    /** `getElementById` of a missing id gives `null`, as a browser does, not a permissive stub. */
+    readonly strictIds?: boolean;
+    /** Replaces the real timers, so that a debounced post needs no waiting. */
+    readonly timers?: { setTimeout(fn: () => void, ms?: number): unknown; clearTimeout(id: unknown): void };
 }
 
 /**
@@ -436,19 +540,19 @@ export interface WebviewDom {
  * const dom = makeWebviewDom({ seedHtml: '<button id="x"></button>', script: '...' });
  * dom.fire(dom.el('#x'), 'click');
  */
-export function makeWebviewDom(opts: { seedHtml: string; script: string; state?: { mode?: unknown; query?: unknown }; clipboardText?: string }): WebviewDom {
-    const registry = new Map<string, ElementStub>();
-    const root = new ElementStub('root', {}, registry);
-    root.children = parseFragment(opts.seedHtml, root, registry);
+export function makeWebviewDom(opts: WebviewDomOptions): WebviewDom {
+    const root = new ElementStub('root', {});
+    parseInto(root, opts.seedHtml);
+    const documentElement = new ElementStub('html', {});
 
     const posted: Array<Record<string, unknown>> = [];
     const winListeners = new Map<string, Array<(ev: { data: unknown }) => void>>();
 
     const doc = {
-        getElementById: (id: string): unknown => registry.get(id) ?? permissiveStub(),
-        querySelector: (sel: string): ElementStub | null => (sel.startsWith('#') ? registry.get(sel.slice(1)) ?? null : findFirst(root, sel)),
+        getElementById: (id: string): unknown => findBy(root, (el) => el.id === id) ?? (opts.strictIds ? null : permissiveStub()),
+        querySelector: (sel: string): ElementStub | null => findFirst(root, sel),
         querySelectorAll: (sel: string): ElementStub[] => findAll(root, sel),
-        createElement: (tag: string): ElementStub => new ElementStub(tag, {}, registry),
+        createElement: (tag: string): ElementStub => new ElementStub(tag, {}),
         createRange: () => ({
             setStart: () => { /* stub */ },
             setEnd: () => { /* stub */ },
@@ -457,13 +561,16 @@ export function makeWebviewDom(opts: { seedHtml: string; script: string; state?:
             toString: () => '',
         }),
         execCommand: () => true,
-        addEventListener: () => { /* stub */ },
+        // `root` tops every parent chain, so what bubbles up arrives here.
+        addEventListener: (type: string, listener: (ev: SyntheticEvent) => void): void => { root.addEventListener(type, listener); },
         body: permissiveStub(),
-        documentElement: permissiveStub(),
+        documentElement,
     };
 
     const win = {
         addEventListener: (type: string, fn: (ev: { data: unknown }) => void): void => {
+            // `dispatch` delivers only `message`: anything else would be wired and look silent.
+            if (type !== 'message') { throw new Error(`The DOM harness cannot fire a window "${type}" event`); }
             const arr = winListeners.get(type) ?? [];
             arr.push(fn);
             winListeners.set(type, arr);
@@ -497,13 +604,16 @@ export function makeWebviewDom(opts: { seedHtml: string; script: string; state?:
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     const fn = new Function('vscode', 'document', 'window', 'setTimeout', 'clearTimeout', opts.script);
     // Real timers — a debounced post (W1's T1.2) never fires against a no-op stub.
-    fn(vscode, doc, win, setTimeout, clearTimeout);
+    fn(vscode, doc, win, opts.timers?.setTimeout ?? setTimeout, opts.timers?.clearTimeout ?? clearTimeout);
 
     return {
-        el: (selector: string): ElementStub | null => (selector.startsWith('#') ? registry.get(selector.slice(1)) ?? null : findFirst(root, selector)),
+        el: (selector: string): ElementStub | null => findFirst(root, selector),
         all: (selector: string): ElementStub[] => findAll(root, selector),
         fire: (target: unknown, type: string, init?: Record<string, unknown>): void => {
-            if (!target) { return; }
+            if (!target) { throw new Error(`fire(${type}): no element; does the selector match?`); }
+            for (let el: ElementStub | null = target as ElementStub; el; el = el.parentElement) {
+                if (el.disabled) { return; }  // a user cannot act on it, nor on what is inside it
+            }
             const event: SyntheticEvent = { ...init, type, target: target as ElementStub, defaultPrevented: false };
             event.preventDefault = (): void => { event.defaultPrevented = true; };
             bubble(target as ElementStub, event);
@@ -511,9 +621,30 @@ export function makeWebviewDom(opts: { seedHtml: string; script: string; state?:
         dispatch: (message: Record<string, unknown>): void => {
             for (const listener of winListeners.get('message') ?? []) { listener({ data: message }); }
         },
+        document: root,
+        documentElement,
         posted,
         stateWrites,
     };
+}
+
+/**
+ * Runs a whole page as the webview would: its `<body>` as markup, its `<script>` blocks as
+ * the script. A page declares `const vscode = acquireVsCodeApi()`, so the script gets that
+ * function and runs inside a block of its own.
+ *
+ * @param html - The page a view returns.
+ * @param opts - Everything of {@link makeWebviewDom} but markup and script.
+ * @returns The handle for the running page.
+ *
+ * @example
+ * const dom = makePageDom(renderVarSetFormHtml(payload, [], 'csp', 'n', 'edit'));
+ * dom.fire(dom.el('#vsfSave'), 'click');
+ */
+export function makePageDom(html: string, opts: Omit<WebviewDomOptions, 'seedHtml' | 'script'> = {}): WebviewDom {
+    const scripts = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g), m => `{${m[1]}\n}`);
+    const seedHtml = html.slice(Math.max(html.indexOf('<body'), 0)).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+    return makeWebviewDom({ ...opts, seedHtml, script: `const acquireVsCodeApi = () => vscode;\n${scripts.join('\n')}` });
 }
 
 /** Seed markup mirroring `preview.render.ts`'s `#varsSection` block plus every id

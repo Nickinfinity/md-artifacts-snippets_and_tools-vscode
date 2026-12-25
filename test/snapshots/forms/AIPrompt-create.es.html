@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src CSP-SOURCE;">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/form.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/code-block.css">
+</head>
+<body class="form-body">
+<div class="form-panel">
+<div class="form-section">
+  <label class="slabel" for="title">Título</label>
+  <input type="text" id="title" class="form-input" value="" placeholder="Título del artefacto">
+</div>
+<div class="form-section">
+  <label class="slabel" for="description">Descripción</label>
+  <textarea id="description" class="form-input form-textarea" rows="2" placeholder="Descripción opcional"></textarea>
+</div>
+<div class="form-section">
+  <div class="slabel">Etiquetas</div>
+  <div class="tags-row" id="tags-row">
+    <input type="text" id="tag-input" class="tag-input" placeholder="Añadir etiqueta…">
+  </div>
+</div>
+<div id="blocks-area" class="blocks-area" data-lang-mode="hidden" data-default-lang="markdown" data-type="AIPrompt" data-singular="AI prompt">
+<div class="block" data-block-index="0">
+<div class="block-head-row">
+
+<button class="expand-editor-btn" data-block="0" title="Abre este código en una pestaña completa del editor. Guarda allí para traer tus cambios al formulario." aria-label="Expandir bloque en el editor">⤢</button>
+</div>
+<div class="block-code">
+
+  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
+       style="--mda-code-min-lines: 8" data-lang="markdown"></div>
+</div>
+<div class="block-code-tools">
+<button class="clear-block-btn" data-block="0" title="Borra todo el código de este bloque. Antes te pide confirmación." aria-label="Borrar el código de este bloque">✕</button>
+</div>
+
+</div>
+</div>
+<button id="add-block-btn" class="add-block-btn">+ Añadir AI prompt adicional</button>
+<div class="form-footer">
+  <button id="save-btn" class="btn btn-primary">Guardar</button>
+  <button id="cancel-btn" class="btn">Cancelar</button>
+  <button id="delete-btn" class="btn btn-danger">Eliminar artefacto</button>
+</div>
+</div>
+<script nonce="NONCE">(function(){const vscode=acquireVsCodeApi();CLIENT-SCRIPT})()</script>
+</body>
+</html>

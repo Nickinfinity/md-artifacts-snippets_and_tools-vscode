@@ -1,0 +1,209 @@
+{
+  "nodes": [
+    {
+      "id": "/vault/Snippets/sets.md",
+      "parentId": null,
+      "kind": "file",
+      "label": "Sets file",
+      "shape": "sets",
+      "detail": "#dev #api",
+      "tooltip": "All sets\n#dev #api",
+      "searchText": "sets file all sets #dev #api"
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:0",
+      "parentId": "/vault/Snippets/sets.md",
+      "kind": "subset",
+      "label": "Local",
+      "detail": "A description that is longer than the fo…",
+      "tooltip": "A description that is longer than the forty character limit",
+      "searchText": "local a description that is longer than the forty character limit"
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:0::var:0",
+      "parentId": "/vault/Snippets/sets.md::subset:0",
+      "kind": "var",
+      "label": "VK-port = 3000",
+      "searchText": "vk-port 3000"
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:0::var:1",
+      "parentId": "/vault/Snippets/sets.md::subset:0",
+      "kind": "var",
+      "label": "host = ",
+      "searchText": "host "
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:1",
+      "parentId": "/vault/Snippets/sets.md",
+      "kind": "subset",
+      "label": "Empty",
+      "searchText": "empty "
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:2",
+      "parentId": "/vault/Snippets/sets.md",
+      "kind": "subset",
+      "label": "",
+      "searchText": " "
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:2::var:0",
+      "parentId": "/vault/Snippets/sets.md::subset:2",
+      "kind": "var",
+      "label": "VK-long = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+      "searchText": "vk-long xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "/vault/Snippets/sets.md::subset:2::var:1",
+      "parentId": "/vault/Snippets/sets.md::subset:2",
+      "kind": "var",
+      "label": "VK-tab = a b",
+      "searchText": "vk-tab a b"
+    },
+    {
+      "id": "/vault/Snippets/flat.md",
+      "parentId": null,
+      "kind": "file",
+      "label": "flat",
+      "shape": "flat",
+      "searchText": "flat  "
+    },
+    {
+      "id": "/vault/Snippets/flat.md::subset:0::var:0",
+      "parentId": "/vault/Snippets/flat.md",
+      "kind": "var",
+      "label": "VK-port = 3000",
+      "searchText": "vk-port 3000"
+    },
+    {
+      "id": "/vault/Snippets/flat.md::subset:0::var:1",
+      "parentId": "/vault/Snippets/flat.md",
+      "kind": "var",
+      "label": "host = ",
+      "searchText": "host "
+    },
+    {
+      "id": "/vault/Snippets/blank.md",
+      "parentId": null,
+      "kind": "file",
+      "label": "blank",
+      "shape": "blank",
+      "searchText": "blank  "
+    }
+  ],
+  "treeItems": [
+    {
+      "collapsibleState": 1,
+      "label": "Sets file",
+      "description": "#dev #api",
+      "tooltip": "All sets\n#dev #api",
+      "id": "/vault/Snippets/sets.md",
+      "contextValue": "fileSets",
+      "iconPath": {
+        "id": "file"
+      }
+    },
+    {
+      "collapsibleState": 1,
+      "label": "Local",
+      "description": "A description that is longer than the fo…",
+      "tooltip": "A description that is longer than the forty character limit",
+      "id": "/vault/Snippets/sets.md::subset:0",
+      "contextValue": "subset",
+      "iconPath": {
+        "id": "symbol-namespace"
+      }
+    },
+    {
+      "collapsibleState": 0,
+      "label": "VK-port = 3000",
+      "id": "/vault/Snippets/sets.md::subset:0::var:0",
+      "contextValue": "var",
+      "iconPath": {
+        "id": "symbol-variable"
+      }
+    },
+    {
+      "collapsibleState": 0,
+      "label": "host = ",
+      "id": "/vault/Snippets/sets.md::subset:0::var:1",
+      "contextValue": "var",
+      "iconPath": {
+        "id": "symbol-variable"
+      }
+    },
+    {
+      "collapsibleState": 1,
+      "label": "Empty",
+      "id": "/vault/Snippets/sets.md::subset:1",
+      "contextValue": "subset",
+      "iconPath": {
+        "id": "symbol-namespace"
+      }
+    },
+    {
+      "collapsibleState": 1,
+      "label": "(sin nombre)",
+      "id": "/vault/Snippets/sets.md::subset:2",
+      "contextValue": "subset",
+      "iconPath": {
+        "id": "symbol-namespace"
+      }
+    },
+    {
+      "collapsibleState": 0,
+      "label": "VK-long = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+      "id": "/vault/Snippets/sets.md::subset:2::var:0",
+      "contextValue": "var",
+      "iconPath": {
+        "id": "symbol-variable"
+      }
+    },
+    {
+      "collapsibleState": 0,
+      "label": "VK-tab = a b",
+      "id": "/vault/Snippets/sets.md::subset:2::var:1",
+      "contextValue": "var",
+      "iconPath": {
+        "id": "symbol-variable"
+      }
+    },
+    {
+      "collapsibleState": 1,
+      "label": "flat",
+      "id": "/vault/Snippets/flat.md",
+      "contextValue": "fileFlat",
+      "iconPath": {
+        "id": "file"
+      }
+    },
+    {
+      "collapsibleState": 0,
+      "label": "VK-port = 3000",
+      "id": "/vault/Snippets/flat.md::subset:0::var:0",
+      "contextValue": "var",
+      "iconPath": {
+        "id": "symbol-variable"
+      }
+    },
+    {
+      "collapsibleState": 0,
+      "label": "host = ",
+      "id": "/vault/Snippets/flat.md::subset:0::var:1",
+      "contextValue": "var",
+      "iconPath": {
+        "id": "symbol-variable"
+      }
+    },
+    {
+      "collapsibleState": 1,
+      "label": "blank",
+      "id": "/vault/Snippets/blank.md",
+      "contextValue": "fileBlank",
+      "iconPath": {
+        "id": "file"
+      }
+    }
+  ]
+}

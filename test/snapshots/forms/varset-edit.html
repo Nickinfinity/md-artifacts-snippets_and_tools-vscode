@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src CSP-SOURCE 'nonce-NONCE'; font-src CSP-SOURCE;">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/codicon.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/form.css">
+<style nonce="NONCE">
+  .varset-form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .varset-form-error { color: var(--vscode-errorForeground, #f48771); font-size: 0.85rem; }
+</style>
+</head>
+<body class="form-body">
+  <div class="form-panel">
+    <div class="form-section">
+      <label for="vsfTitle">Name</label>
+      <input class="form-input" id="vsfTitle" value="A &quot;title&quot; &amp; &lt;more&gt;">
+    </div>
+    <div class="form-section">
+      <label for="vsfDescription">Description</label>
+      <textarea class="form-input form-textarea" id="vsfDescription">&lt;/textarea&gt; &amp; more</textarea>
+    </div>
+    <div class="form-section">
+  <div>Tags</div>
+  <div class="tags-row" id="tags-row">
+    <span class="tag-chip">api<button class="tag-remove" data-tag="api" aria-label="Remove api">×</button></span>
+    <span class="tag-chip">&quot;quoted&quot; &amp; &lt;tag&gt;<button class="tag-remove" data-tag="&quot;quoted&quot; &amp; &lt;tag&gt;" aria-label="Remove &quot;quoted&quot; &amp; &lt;tag&gt;">×</button></span>
+    <input type="text" id="tag-input" class="tag-input" placeholder="Add tag…">
+  </div>
+</div>
+    <div class="form-section">
+      <label>Variables</label>
+      <div id="vsfSubSets">
+    <div class="subset-group">
+      <div class="subset-header">
+        <h3 class="subset-heading">Dev &quot;one&quot;</h3>
+        <button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set"><span class="codicon codicon-edit" aria-hidden="true"></span></button>
+        <input class="form-input subset-heading-input" data-role="heading" data-subset="0" placeholder="Sub-set name" value="Dev &quot;one&quot;" hidden>
+        <button class="reorder-btn" data-reorder="subset-group" data-action="up" disabled title="Move up" aria-label="Move up">↑</button><button class="reorder-btn" data-reorder="subset-group" data-action="down" title="Move down" aria-label="Move down">↓</button>
+        <button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set"><span class="codicon codicon-trash" aria-hidden="true"></span></button>
+      </div>
+      <textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)">Local &lt;server&gt;.</textarea>
+      <table class="vars-table"><tbody>
+      <tr class="var-row">
+        <td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">VK-</span><input class="form-input var-input" data-role="name" data-index="0" data-subset="0" aria-label="Variable name" value="host"></div></td>
+        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="0" data-subset="0" value="localhost"></td>
+        <td class="var-actions"><button class="reorder-btn" data-reorder="var-row" data-action="up" disabled title="Move up" aria-label="Move up">↑</button><button class="reorder-btn" data-reorder="var-row" data-action="down" title="Move down" aria-label="Move down">↓</button><button class="row-remove" title="Remove variable" aria-label="Remove variable"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>
+      </tr>
+      <tr class="var-row">
+        <td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">VK-</span><input class="form-input var-input" data-role="name" data-index="1" data-subset="0" aria-label="Variable name" value="legacy"></div></td>
+        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="1" data-subset="0" value="&amp;"></td>
+        <td class="var-actions"><button class="reorder-btn" data-reorder="var-row" data-action="up" title="Move up" aria-label="Move up">↑</button><button class="reorder-btn" data-reorder="var-row" data-action="down" disabled title="Move down" aria-label="Move down">↓</button><button class="row-remove" title="Remove variable" aria-label="Remove variable"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>
+      </tr></tbody></table><button class="add-var-row">Add variable</button>
+    </div>
+    <div class="subset-group">
+      <div class="subset-header">
+        <h3 class="subset-heading">Prod</h3>
+        <button class="subset-rename" title="Rename sub-set" aria-label="Rename sub-set"><span class="codicon codicon-edit" aria-hidden="true"></span></button>
+        <input class="form-input subset-heading-input" data-role="heading" data-subset="1" placeholder="Sub-set name" value="Prod" hidden>
+        <button class="reorder-btn" data-reorder="subset-group" data-action="up" title="Move up" aria-label="Move up">↑</button><button class="reorder-btn" data-reorder="subset-group" data-action="down" disabled title="Move down" aria-label="Move down">↓</button>
+        <button class="subset-delete" title="Delete sub-set" aria-label="Delete sub-set"><span class="codicon codicon-trash" aria-hidden="true"></span></button>
+      </div>
+      <textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="Description (optional)"></textarea>
+      <table class="vars-table"><tbody>
+      <tr class="var-row">
+        <td class="var-name"><div class="vk-name"><span class="vk-prefix" aria-hidden="true">VK-</span><input class="form-input var-input" data-role="name" data-index="0" data-subset="1" aria-label="Variable name" value="host"></div></td>
+        <td class="var-default"><input class="form-input var-input" data-role="value" data-index="0" data-subset="1" value="prod.example"></td>
+        <td class="var-actions"><button class="reorder-btn" data-reorder="var-row" data-action="up" disabled title="Move up" aria-label="Move up">↑</button><button class="reorder-btn" data-reorder="var-row" data-action="down" disabled title="Move down" aria-label="Move down">↓</button><button class="row-remove" title="Remove variable" aria-label="Remove variable"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>
+      </tr></tbody></table><button class="add-var-row">Add variable</button>
+    </div></div>
+      <button class="add-subset">Add sub-set</button>
+    </div>
+    <div id="vsfError" class="varset-form-error" hidden></div>
+    <div class="varset-form-actions">
+      <button id="vsfCancel">Cancel</button>
+      <button id="vsfSave">Save</button>
+    </div>
+  </div>
+<script nonce="NONCE">
+(function () {
+  const vscode = acquireVsCodeApi();
+  CLIENT-SCRIPT
+})();
+</script>
+</body>
+</html>

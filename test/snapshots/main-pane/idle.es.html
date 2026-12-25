@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src CSP-SOURCE 'nonce-NONCE'; script-src 'nonce-NONCE'; font-src CSP-SOURCE;">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="codicon.css">
+<style nonce="NONCE">
+  .create-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 4px;
+    text-align: left;
+  }
+  .create-row-label { flex: 1; }
+  /* Pins Settings to the bottom without a fixed height: the body is the flex
+     column and the spacer takes whatever is left over. */
+  body.popup-body { display: flex; flex-direction: column; min-height: 100vh; }
+  .pane-spacer { flex: 1 1 auto; }
+  .pane-section-label {
+    margin: 14px 0 6px;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--vscode-descriptionForeground);
+  }
+  .pane-footer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--vscode-widget-border, transparent);
+  }
+</style>
+</head>
+<body class="popup-body">
+  <div class="idle-filter-wrap">
+    <input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…">
+    <button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro" hidden>
+      <span class="codicon codicon-close" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div class="idle-toggle" role="group">
+    <button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true">Nuevo</button>
+    <button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false">Abrir</button>
+  </div>
+  <div class="create-list">
+      <button class="create-row" data-type="Snippet" data-action="createType">
+        <span class="codicon codicon-add" aria-hidden="true"></span>
+        <span class="create-row-label">Snippets</span>
+      </button>
+      <button class="create-row" data-type="AIAgentsConfig" data-action="createType">
+        <span class="codicon codicon-add" aria-hidden="true"></span>
+        <span class="create-row-label">AI Agents Config</span>
+      </button>
+      <button class="create-row" data-type="Command" data-action="createType">
+        <span class="codicon codicon-add" aria-hidden="true"></span>
+        <span class="create-row-label">Commands</span>
+      </button>
+      <button class="create-row" data-type="Template" data-action="createType">
+        <span class="codicon codicon-add" aria-hidden="true"></span>
+        <span class="create-row-label">Templates</span>
+      </button>
+      <button class="create-row" data-type="AIPrompt" data-action="createType">
+        <span class="codicon codicon-add" aria-hidden="true"></span>
+        <span class="create-row-label">AI Prompts</span>
+      </button>
+      <button class="create-row" data-type="Snippet" data-action="browseType" hidden>
+        <span class="codicon codicon-search" aria-hidden="true"></span>
+        <span class="create-row-label">Snippets</span>
+      </button>
+      <button class="create-row" data-type="AIAgentsConfig" data-action="browseType" hidden>
+        <span class="codicon codicon-search" aria-hidden="true"></span>
+        <span class="create-row-label">AI Agents Config</span>
+      </button>
+      <button class="create-row" data-type="Command" data-action="browseType" hidden>
+        <span class="codicon codicon-search" aria-hidden="true"></span>
+        <span class="create-row-label">Commands</span>
+      </button>
+      <button class="create-row" data-type="Template" data-action="browseType" hidden>
+        <span class="codicon codicon-search" aria-hidden="true"></span>
+        <span class="create-row-label">Templates</span>
+      </button>
+      <button class="create-row" data-type="AIPrompt" data-action="browseType" hidden>
+        <span class="codicon codicon-search" aria-hidden="true"></span>
+        <span class="create-row-label">AI Prompts</span>
+      </button></div>
+  <div class="pane-spacer"></div>
+  <div class="pane-footer">
+    <button class="create-row" id="paneSettingsBtn">
+      <span class="codicon codicon-gear" aria-hidden="true"></span>
+      <span class="create-row-label">Configuración</span>
+    </button>
+  </div>
+<script nonce="NONCE">
+(function () {
+  const vscode = acquireVsCodeApi();
+  
+  var toggleBtns = document.querySelectorAll('.idle-toggle-btn');
+  var filterInput = document.getElementById('idleFilter');
+  var clearBtn = document.getElementById('idleFilterClear');
+  var mode = 'new';
+
+  function applyFilter() {
+    var query = (filterInput.value || '').toLowerCase();
+    var wantAction = mode === 'open' ? 'browseType' : 'createType';
+    document.querySelectorAll('.create-row[data-type]').forEach(function (row) {
+      var label = (row.textContent || '').toLowerCase();
+      row.hidden = !(row.dataset.action === wantAction && label.indexOf(query) !== -1);
+    });
+    // The clear affordance only exists while there is something to clear, so an
+    // empty filter shows no dead button. Driven from applyFilter rather than the
+    // input listener alone so every path that changes the query - typing, the
+    // toggle, and the getState() restore - agrees about the button's visibility.
+    if (clearBtn) { clearBtn.hidden = filterInput.value === ''; }
+  }
+
+  function setMode(next) {
+    mode = next === 'open' ? 'open' : 'new';
+    toggleBtns.forEach(function (btn) {
+      var active = btn.dataset.mode === mode;
+      if (active) { btn.classList.add('is-active'); } else { btn.classList.remove('is-active'); }
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    applyFilter();
+    vscode.setState({ mode: mode, query: filterInput.value });
+  }
+
+  toggleBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMode(btn.dataset.mode);
+    });
+  });
+
+  filterInput.addEventListener('input', function () {
+    applyFilter();
+    vscode.setState({ mode: mode, query: filterInput.value });
+  });
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      filterInput.value = '';
+      applyFilter();
+      // Persist the emptied query, or a pane hide/reveal restores the filter the
+      // user just cleared - a WebviewView hide disposes the view, so getState()
+      // is the only thing that survives it.
+      vscode.setState({ mode: mode, query: '' });
+      filterInput.focus();
+    });
+  }
+
+  document.querySelectorAll('.create-row[data-type]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      vscode.postMessage({ command: el.dataset.action, type: el.dataset.type });
+    });
+  });
+  var settingsBtn = document.getElementById('paneSettingsBtn');
+  if (settingsBtn) {
+    settingsBtn.addEventListener('click', function () {
+      vscode.postMessage({ command: 'openSettings' });
+    });
+  }
+
+  var restored = vscode.getState();
+  if (restored) {
+    filterInput.value = typeof restored.query === 'string' ? restored.query : '';
+    setMode(restored.mode);
+  }
+
+})();
+</script>
+</body>
+</html>

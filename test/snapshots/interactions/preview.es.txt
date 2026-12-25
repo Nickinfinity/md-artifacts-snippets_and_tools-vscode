@@ -1,0 +1,365 @@
+## single block
+on load:
+  silent
+  page unchanged
+### controls
+[document] listens: keydown
+ keydown Enter:
+  silent
+  page unchanged
+ keydown Ctrl+Enter (default prevented):
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+ keydown Meta+Enter (default prevented):
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+ keydown Enter composing:
+  silent
+  page unchanged
+ keydown a:
+  silent
+  page unchanged
+[button#expandCodeBtn.expand-editor-btn aria-label="Abrir este bloque en el editor" "⤢"] listens: click
+ click:
+  posts {"command":"editBlock"}
+  page unchanged
+[div#codeWrapper.code-block-wrapper.editable[data-lang=bash]] listens: input,keydown,paste
+ input:
+  silent
+  - ··<div class="dirty-notice" id="dirtyNotice" hidden=""> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ··<div class="dirty-notice" id="dirtyNotice"> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  - ···<button class="btn btn-secondary" id="overwriteBtn" hidden=""> "Sobrescribir"
+  + ···<button class="btn btn-secondary" id="overwriteBtn"> "Sobrescribir"
+ keydown Enter (default prevented):
+  silent
+  - ··<div class="dirty-notice" id="dirtyNotice" hidden=""> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ··<div class="dirty-notice" id="dirtyNotice"> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ····<span class="code-content">
+  + ·····<br>
+  + ···<div class="code-line-row">
+  + ····<span class="line-number" contenteditable="false"> "2"
+  - ···<button class="btn btn-secondary" id="overwriteBtn" hidden=""> "Sobrescribir"
+  + ···<button class="btn btn-secondary" id="overwriteBtn"> "Sobrescribir"
+ keydown Ctrl+Enter (default prevented):
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+ keydown Meta+Enter (default prevented):
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+ keydown Enter composing:
+  silent
+  page unchanged
+ keydown a:
+  silent
+  page unchanged
+ paste (default prevented):
+  silent
+  - ··<div class="dirty-notice" id="dirtyNotice" hidden=""> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ··<div class="dirty-notice" id="dirtyNotice"> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  - ····<span class="code-content"> "ssh VK-user at VK-host && run <ok>"
+  + ····<span class="code-content"> "pastedssh VK-user at VK-host && run <ok>"
+  - ···<button class="btn btn-secondary" id="overwriteBtn" hidden=""> "Sobrescribir"
+  + ···<button class="btn btn-secondary" id="overwriteBtn"> "Sobrescribir"
+[div#varsSection] listens: input
+ input:
+  posts {"command":"varsSnapshot","values":{"VK-host":"localhost","VK-user":""}}
+  page unchanged
+[input#v-VK-host[data-var=VK-host] type="text"] listens: nothing
+ input:
+  posts {"command":"clearVarSource","name":"VK-host"}
+  posts {"command":"varsSnapshot","values":{"VK-host":"probe","VK-user":""}}
+  - ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+ change:
+  silent
+  page unchanged
+[input#v-VK-user[data-var=VK-user] type="text"] listens: nothing
+ input:
+  posts {"command":"varsSnapshot","values":{"VK-host":"localhost","VK-user":"probe"}}
+  page unchanged
+ change:
+  silent
+  page unchanged
+[div#varsResizeHandle.vars-resize-handle aria-label="Redimensionar la sección de variables"] listens: pointerdown,pointermove,pointerup
+ pointerdown (default prevented):
+  silent
+  page unchanged
+ pointermove:
+  silent
+  page unchanged
+ pointerup:
+  silent
+  page unchanged
+ drag (default prevented):
+  posts {"command":"varsHeightChanged","fraction":0.5}
+  + <html> --mda-vars-height: 50vh;
+[button#insertBtn.btn.btn-insert "Insertar"] listens: click
+ click:
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+[button#copyBtn.btn.btn-secondary "Copiar"] listens: click
+ click:
+  posts {"command":"copy","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+[button#overwriteBtn.btn.btn-secondary hidden "Sobrescribir"] listens: click
+ click:
+  posts {"command":"overwrite","code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+[button#editBtn.btn.btn-secondary "Editar"] listens: click
+ click:
+  posts {"command":"fullEdit"}
+  page unchanged
+[button#cancelBtn.btn.btn-cancel "Cancelar"] listens: click
+ click:
+  posts {"command":"cancel"}
+  page unchanged
+### messages
+{"command":"updateVars","vars":[{"name":"VK-host","defaultValue":"z"},{"name":"VK-new","defaultValue":"n"}]}:
+  silent
+  - ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+  - ·····<label for="v-VK-user"> "User"
+  - ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+  + ·····<label for="v-VK-new"> "New"
+  + ·····<input id="v-VK-new" data-var="VK-new" type="text" value="n" placeholder="New"> value="n"
+{"command":"updateVars","vars":[]}:
+  silent
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-host"> "Host"
+  - ·····<input id="v-VK-host" data-var="VK-host" type="text" value="localhost" placeholder="Host"> value="localhost"
+  - ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-user"> "User"
+  - ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+  + ····<p class="muted"> "No hay variables definidas."
+{"command":"fileUpdated","artifact":{"code":"new VK-port","vars":[{"name":"VK-port","defaultValue":"22"}]}}:
+  silent
+  - ····<span class="code-content"> "ssh VK-user at VK-host && run <ok>"
+  + ····<span class="code-content"> "new VK-port"
+  - ·····<label for="v-VK-host"> "Host"
+  - ·····<input id="v-VK-host" data-var="VK-host" type="text" value="localhost" placeholder="Host"> value="localhost"
+  - ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-user"> "User"
+  - ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+  + ·····<label for="v-VK-port"> "Port"
+  + ·····<input id="v-VK-port" data-var="VK-port" type="text" value="22" placeholder="Port"> value="22"
+{"command":"fileUpdated","artifact":{"code":"new","vars":[]}} after 1 step(s):
+  silent
+  - ··<div class="dirty-notice" id="dirtyNotice"> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ··<div class="dirty-notice" id="dirtyNotice" hidden=""> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  - ····<span class="code-content"> "edited"
+  + ····<span class="code-content"> "new"
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-host"> "Host"
+  - ·····<input id="v-VK-host" data-var="VK-host" type="text" value="localhost" placeholder="Host"> value="localhost"
+  - ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-user"> "User"
+  - ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+  + ····<p class="muted"> "No hay variables definidas."
+  - ···<button class="btn btn-secondary" id="overwriteBtn"> "Sobrescribir"
+  + ···<button class="btn btn-secondary" id="overwriteBtn" hidden=""> "Sobrescribir"
+{"command":"showVarSetDiff","html":"\n    <div class=\"varset-diff\" data-varset-diff>\n      <p class=\"varset-diff-title\">¿Aplicar «Dev»?</p>\n      <table class=\"varset-diff-table\">\n        <thead>\n          <tr>\n            <th>Variable</th>\n            <th>Actual</th>\n            <th>Nuevo</th>\n            <th>Estado</th>\n          </tr>\n        </thead>\n        <tbody>\n        <tr class=\"diff-overridden\">\n          <td><code>VK-host</code></td>\n          <td><code>localhost</code></td>\n          <td><code>b</code></td>\n          <td>sobrescrito</td>\n        </tr></tbody>\n      </table>\n      <div class=\"actions\">\n        <button class=\"btn btn-insert\"    id=\"varSetApplyBtn\">Aplicar</button>\n        <button class=\"btn btn-cancel\"    id=\"varSetCancelBtn\">Cancelar</button>\n      </div>\n    </div>"}:
+  silent
+  - ···<div class="inputs" id="varInputs">
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-host"> "Host"
+  - ·····<input id="v-VK-host" data-var="VK-host" type="text" value="localhost" placeholder="Host"> value="localhost"
+  - ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+  - ····<div class="input-row">
+  - ·····<label for="v-VK-user"> "User"
+  - ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+  + ···<div class="varset-diff" data-varset-diff="">
+  + ····<p class="varset-diff-title"> "¿Aplicar «Dev»?"
+  + ····<table class="varset-diff-table">
+  + ·····<thead>
+  + ······<tr>
+  + ·······<th> "Variable"
+  + ·······<th> "Actual"
+  + ·······<th> "Nuevo"
+  + ·······<th> "Estado"
+  + ·····<tbody>
+  + ······<tr class="diff-overridden">
+  + ·······<td>
+  + ········<code> "VK-host"
+  + ·······<td>
+  + ········<code> "localhost"
+  + ·······<td>
+  + ········<code> "b"
+  + ·······<td> "sobrescrito"
+  + ····<div class="actions">
+  + ·····<button class="btn btn-insert" id="varSetApplyBtn"> "Aplicar"
+  + ·····<button class="btn btn-cancel" id="varSetCancelBtn"> "Cancelar"
+{"command":"varSetApplied","values":{"VK-host":"b"},"subSetName":"Prod","varNames":["VK-host"]} after 1 step(s):
+  silent
+  - ···<div class="varset-diff" data-varset-diff="">
+  - ····<p class="varset-diff-title"> "¿Aplicar «Dev»?"
+  - ····<table class="varset-diff-table">
+  - ·····<thead>
+  - ······<tr>
+  - ·······<th> "Variable"
+  - ·······<th> "Actual"
+  - ·······<th> "Nuevo"
+  - ·······<th> "Estado"
+  - ·····<tbody>
+  - ······<tr class="diff-overridden">
+  - ·······<td>
+  - ········<code> "VK-host"
+  - ·······<td>
+  - ········<code> "localhost"
+  - ·······<td>
+  - ········<code> "b"
+  - ·······<td> "sobrescrito"
+  - ····<div class="actions">
+  - ·····<button class="btn btn-insert" id="varSetApplyBtn"> "Aplicar"
+  - ·····<button class="btn btn-cancel" id="varSetCancelBtn"> "Cancelar"
+  + ···<div class="inputs" id="varInputs">
+  + ····<div class="input-row">
+  + ·····<label for="v-VK-host"> "Host"
+  + ·····<input id="v-VK-host" data-var="VK-host" type="text" value="localhost" placeholder="Host"> value="b"
+  + ·····<span class="var-source" data-var-source="VK-host"> "de: Prod"
+  + ····<div class="input-row">
+  + ·····<label for="v-VK-user"> "User"
+  + ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+{"command":"varSetCancelled"} after 1 step(s):
+  silent
+  - ···<div class="varset-diff" data-varset-diff="">
+  - ····<p class="varset-diff-title"> "¿Aplicar «Dev»?"
+  - ····<table class="varset-diff-table">
+  - ·····<thead>
+  - ······<tr>
+  - ·······<th> "Variable"
+  - ·······<th> "Actual"
+  - ·······<th> "Nuevo"
+  - ·······<th> "Estado"
+  - ·····<tbody>
+  - ······<tr class="diff-overridden">
+  - ·······<td>
+  - ········<code> "VK-host"
+  - ·······<td>
+  - ········<code> "localhost"
+  - ·······<td>
+  - ········<code> "b"
+  - ·······<td> "sobrescrito"
+  - ····<div class="actions">
+  - ·····<button class="btn btn-insert" id="varSetApplyBtn"> "Aplicar"
+  - ·····<button class="btn btn-cancel" id="varSetCancelBtn"> "Cancelar"
+  + ···<div class="inputs" id="varInputs">
+  + ····<div class="input-row">
+  + ·····<label for="v-VK-host"> "Host"
+  + ·····<input id="v-VK-host" data-var="VK-host" type="text" value="localhost" placeholder="Host"> value="localhost"
+  + ·····<span class="var-source" data-var-source="VK-host"> "de: Dev"
+  + ····<div class="input-row">
+  + ·····<label for="v-VK-user"> "User"
+  + ·····<input id="v-VK-user" data-var="VK-user" type="text" value="" placeholder="User"> value=""
+{"command":"codeStaged","code":"from the editor"}:
+  silent
+  - ··<div class="dirty-notice" id="dirtyNotice" hidden=""> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ··<div class="dirty-notice" id="dirtyNotice"> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  - ····<span class="code-content"> "ssh VK-user at VK-host && run <ok>"
+  + ····<span class="code-content"> "from the editor"
+  - ···<button class="btn btn-secondary" id="overwriteBtn" hidden=""> "Sobrescribir"
+  + ···<button class="btn btn-secondary" id="overwriteBtn"> "Sobrescribir"
+{"command":"overwriteDone"} after 1 step(s):
+  silent
+  - ··<div class="dirty-notice" id="dirtyNotice"> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  + ··<div class="dirty-notice" id="dirtyNotice" hidden=""> "Cambios temporales: solo afectan a esta inserción. Haz clic en Sobrescribir para guardarlos en el ."
+  - ···<button class="btn btn-secondary" id="overwriteBtn"> "Sobrescribir"
+  + ···<button class="btn btn-secondary" id="overwriteBtn" hidden=""> "Sobrescribir"
+{"command":"setInsertAvailable","value":false}:
+  silent
+  - ···<button class="btn btn-insert" id="insertBtn"> "Insertar"
+  + ···<button class="btn btn-insert" id="insertBtn" hidden=""> "Insertar"
+{"command":"setInsertAvailable","value":true} after 1 step(s):
+  silent
+  - ···<button class="btn btn-insert" id="insertBtn" hidden=""> "Insertar"
+  + ···<button class="btn btn-insert" id="insertBtn"> "Insertar"
+{"command":"setVarsHeight","value":"40vh"}:
+  silent
+  + <html> --mda-vars-height: 40vh;
+{"command":"measurePane"}:
+  posts {"command":"paneMetrics","paneWidth":300,"availWidth":1920}
+  page unchanged
+### after a click or a message
+after div#codeWrapper.code-block-wrapper.editable[data-lang=bash] input:
+[button#overwriteBtn.btn.btn-secondary "Sobrescribir"] listens: click
+ click:
+  posts {"command":"overwrite","code":"probe VK-new"}
+  page unchanged
+after {"command":"updateVars","vars":[{"name":"VK-host","defaultValue":"z"},{"name":"VK-new","defaultValue":"n"}]}:
+[input#v-VK-host[data-var=VK-host] type="text"] listens: nothing
+ input:
+  posts {"command":"varsSnapshot","values":{"VK-host":"probe","VK-new":"n"}}
+  page unchanged
+ change:
+  silent
+  page unchanged
+after {"command":"updateVars","vars":[{"name":"VK-host","defaultValue":"z"},{"name":"VK-new","defaultValue":"n"}]}:
+[input#v-VK-new[data-var=VK-new] type="text"] listens: nothing
+ input:
+  posts {"command":"varsSnapshot","values":{"VK-host":"localhost","VK-new":"probe"}}
+  page unchanged
+ change:
+  silent
+  page unchanged
+after {"command":"fileUpdated","artifact":{"code":"new VK-port","vars":[{"name":"VK-port","defaultValue":"22"}]}}:
+[input#v-VK-port[data-var=VK-port] type="text"] listens: nothing
+ input:
+  posts {"command":"varsSnapshot","values":{"VK-port":"probe"}}
+  page unchanged
+ change:
+  silent
+  page unchanged
+after {"command":"fileUpdated","artifact":{"code":"new","vars":[]}}:
+[button#overwriteBtn.btn.btn-secondary hidden "Sobrescribir"] listens: click
+ click:
+  posts {"command":"overwrite","code":"new"}
+  page unchanged
+after {"command":"showVarSetDiff","html":"\n    <div class=\"varset-diff\" data-varset-diff>\n      <p class=\"varset-diff-title\">¿Aplicar «Dev»?</p>\n      <table class=\"varset-diff-table\">\n        <thead>\n          <tr>\n            <th>Variable</th>\n            <th>Actual</th>\n            <th>Nuevo</th>\n            <th>Estado</th>\n          </tr>\n        </thead>\n        <tbody>\n        <tr class=\"diff-overridden\">\n          <td><code>VK-host</code></td>\n          <td><code>localhost</code></td>\n          <td><code>b</code></td>\n          <td>sobrescrito</td>\n        </tr></tbody>\n      </table>\n      <div class=\"actions\">\n        <button class=\"btn btn-insert\"    id=\"varSetApplyBtn\">Aplicar</button>\n        <button class=\"btn btn-cancel\"    id=\"varSetCancelBtn\">Cancelar</button>\n      </div>\n    </div>"}:
+[button#varSetApplyBtn.btn.btn-insert "Aplicar"] listens: click
+ click:
+  posts {"command":"confirmApply"}
+  page unchanged
+after {"command":"showVarSetDiff","html":"\n    <div class=\"varset-diff\" data-varset-diff>\n      <p class=\"varset-diff-title\">¿Aplicar «Dev»?</p>\n      <table class=\"varset-diff-table\">\n        <thead>\n          <tr>\n            <th>Variable</th>\n            <th>Actual</th>\n            <th>Nuevo</th>\n            <th>Estado</th>\n          </tr>\n        </thead>\n        <tbody>\n        <tr class=\"diff-overridden\">\n          <td><code>VK-host</code></td>\n          <td><code>localhost</code></td>\n          <td><code>b</code></td>\n          <td>sobrescrito</td>\n        </tr></tbody>\n      </table>\n      <div class=\"actions\">\n        <button class=\"btn btn-insert\"    id=\"varSetApplyBtn\">Aplicar</button>\n        <button class=\"btn btn-cancel\"    id=\"varSetCancelBtn\">Cancelar</button>\n      </div>\n    </div>"}:
+[button#varSetCancelBtn.btn.btn-cancel "Cancelar"] listens: click
+ click:
+  posts {"command":"cancelApply"}
+  page unchanged
+after {"command":"varSetApplied","values":{"VK-host":"b"},"subSetName":"Prod","varNames":["VK-host"]}:
+[input#v-VK-user[data-var=VK-user] type="text"] listens: nothing
+ input:
+  posts {"command":"varsSnapshot","values":{"VK-host":"b","VK-user":"probe"}}
+  page unchanged
+ change:
+  silent
+  page unchanged
+after {"command":"setInsertAvailable","value":false}:
+[button#insertBtn.btn.btn-insert hidden "Insertar"] listens: click
+ click:
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+after {"command":"setInsertAvailable","value":true}:
+[button#insertBtn.btn.btn-insert "Insertar"] listens: click
+ click:
+  posts {"command":"insert","vars":{"VK-host":"localhost","VK-user":""},"code":"ssh VK-user at VK-host && run <ok>"}
+  page unchanged
+### by script text (harness cannot show it)
+  varsResizeHandle.setPointerCapture(ev.pointerId);
+  varsResizeHandle.releasePointerCapture(ev.pointerId);
+
+## multi block
+on load:
+  silent
+  page unchanged
+### controls
+### messages
+### after a click or a message
+### by script text (harness cannot show it)
+
+## empty
+on load:
+  silent
+  page unchanged
+### controls
+### messages
+### after a click or a message
+### by script text (harness cannot show it)

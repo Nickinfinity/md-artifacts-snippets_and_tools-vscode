@@ -1,0 +1,849 @@
+{
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "keybindings": [],
+  "commands": [
+    {
+      "command": "md-artifacts.settings",
+      "title": "MD Artifacts: Configuración"
+    },
+    {
+      "command": "md-artifacts.insert.snippets",
+      "category": "MD Artifacts",
+      "title": "Insertar fragmentos"
+    },
+    {
+      "command": "md-artifacts.insert.aiagentsconf",
+      "category": "MD Artifacts",
+      "title": "Insertar configuración de agente IA"
+    },
+    {
+      "command": "md-artifacts.insert.commands",
+      "category": "MD Artifacts",
+      "title": "Insertar comando"
+    },
+    {
+      "command": "md-artifacts.insert.templates",
+      "category": "MD Artifacts",
+      "title": "Insertar plantilla"
+    },
+    {
+      "command": "md-artifacts.insert.aiprompts",
+      "category": "MD Artifacts",
+      "title": "Insertar prompt de IA"
+    },
+    {
+      "command": "md-artifacts.insert.aiprompts.terminal",
+      "category": "MD Artifacts",
+      "title": "Insertar prompt de IA"
+    },
+    {
+      "command": "md-artifacts.insert.variables",
+      "category": "MD Artifacts",
+      "title": "Ver/editar variables"
+    },
+    {
+      "command": "md-artifacts.migrateFrontmatter",
+      "title": "MD Artifacts: Migrar frontmatter del vault"
+    },
+    {
+      "command": "md-artifacts.create.snippets",
+      "title": "MD Artifacts: Crear fragmento desde selección"
+    },
+    {
+      "command": "md-artifacts.create.aiagentsconf",
+      "title": "MD Artifacts: Crear configuración de agente IA desde archivo"
+    },
+    {
+      "command": "md-artifacts.create.commands",
+      "title": "MD Artifacts: Crear comando desde terminal"
+    },
+    {
+      "command": "md-artifacts.create.templates",
+      "title": "MD Artifacts: Crear plantilla desde archivo"
+    },
+    {
+      "command": "md-artifacts.create.aiprompts",
+      "title": "MD Artifacts: Crear prompt de IA desde selección"
+    },
+    {
+      "command": "md-artifacts.create.aiprompts.terminal",
+      "title": "MD Artifacts: Crear prompt de IA desde terminal"
+    },
+    {
+      "command": "md-artifacts.create.aiagentsconf.index",
+      "title": "MD Artifacts: Crear índice de configuraciones de agente IA desde selección"
+    },
+    {
+      "command": "md-artifacts.create.templates.index",
+      "title": "MD Artifacts: Crear índice de plantillas desde selección"
+    },
+    {
+      "command": "md-artifacts.variables.openFile",
+      "title": "Editar conjunto de variables",
+      "category": "MD Artifacts",
+      "icon": "$(edit)"
+    },
+    {
+      "command": "md-artifacts.variables.newFile",
+      "title": "Nuevo archivo de variables",
+      "category": "MD Artifacts",
+      "icon": "$(new-file)"
+    },
+    {
+      "command": "md-artifacts.variables.newSubSet",
+      "title": "Nuevo subconjunto",
+      "category": "MD Artifacts",
+      "icon": "$(add)"
+    },
+    {
+      "command": "md-artifacts.variables.addVar",
+      "title": "Añadir variable",
+      "category": "MD Artifacts",
+      "icon": "$(add)"
+    },
+    {
+      "command": "md-artifacts.variables.addToBlank",
+      "title": "Añadir…",
+      "category": "MD Artifacts",
+      "icon": "$(add)"
+    },
+    {
+      "command": "md-artifacts.variables.editDescription",
+      "title": "Editar descripción…",
+      "category": "MD Artifacts"
+    },
+    {
+      "command": "md-artifacts.variables.editTags",
+      "title": "Editar etiquetas…",
+      "category": "MD Artifacts"
+    },
+    {
+      "command": "md-artifacts.variables.viewInfo",
+      "title": "Ver información",
+      "category": "MD Artifacts"
+    },
+    {
+      "command": "md-artifacts.variables.editValue",
+      "title": "Editar valor",
+      "category": "MD Artifacts",
+      "icon": "$(edit)"
+    },
+    {
+      "command": "md-artifacts.variables.renameVar",
+      "title": "Renombrar variable",
+      "category": "MD Artifacts",
+      "icon": "$(edit)"
+    },
+    {
+      "command": "md-artifacts.variables.deleteVar",
+      "title": "Eliminar variable",
+      "category": "MD Artifacts",
+      "icon": "$(trash)"
+    },
+    {
+      "command": "md-artifacts.variables.deleteSubSet",
+      "title": "Eliminar subconjunto",
+      "category": "MD Artifacts",
+      "icon": "$(trash)"
+    },
+    {
+      "command": "md-artifacts.variables.deleteFile",
+      "title": "Eliminar archivo de variables",
+      "category": "MD Artifacts",
+      "icon": "$(trash)"
+    },
+    {
+      "command": "md-artifacts.variables.renameSubSet",
+      "title": "Renombrar subconjunto",
+      "category": "MD Artifacts",
+      "icon": "$(edit)"
+    },
+    {
+      "command": "md-artifacts.variables.applyToPreview",
+      "title": "Aplicar a la vista previa",
+      "category": "MD Artifacts",
+      "icon": "$(play)"
+    },
+    {
+      "command": "md-artifacts.variables.applyToEditor",
+      "title": "Rellenar variables en el editor",
+      "category": "MD Artifacts",
+      "icon": "$(replace-all)"
+    },
+    {
+      "command": "md-artifacts.variables.saveCurrentValues",
+      "title": "Guardar valores actuales como conjunto",
+      "category": "MD Artifacts",
+      "icon": "$(save)"
+    },
+    {
+      "command": "md-artifacts.variables.search",
+      "title": "Buscar conjuntos de variables",
+      "category": "MD Artifacts",
+      "icon": "$(search)"
+    },
+    {
+      "command": "md-artifacts.variables.clearSearch",
+      "title": "Borrar búsqueda",
+      "category": "MD Artifacts",
+      "icon": "$(clear-all)"
+    }
+  ],
+  "submenus": [
+    {
+      "id": "md-artifacts.submenu.editor.root",
+      "label": "MD Artifacts"
+    },
+    {
+      "id": "md-artifacts.submenu.editor",
+      "label": "Insertar"
+    },
+    {
+      "id": "md-artifacts.submenu.terminal.root",
+      "label": "MD Artifacts"
+    },
+    {
+      "id": "md-artifacts.submenu.terminal",
+      "label": "Insertar"
+    },
+    {
+      "id": "md-artifacts.submenu.explorer.root",
+      "label": "MD Artifacts"
+    },
+    {
+      "id": "md-artifacts.submenu.explorer",
+      "label": "Insertar"
+    },
+    {
+      "id": "md-artifacts.submenu.create.editor",
+      "label": "Crear"
+    },
+    {
+      "id": "md-artifacts.submenu.create.terminal",
+      "label": "Crear"
+    },
+    {
+      "id": "md-artifacts.submenu.create.explorer",
+      "label": "Crear"
+    }
+  ],
+  "menus": {
+    "commandPalette": [
+      {
+        "command": "md-artifacts.insert.aiprompts.terminal",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.create.aiprompts.terminal",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.create.aiagentsconf.index",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.create.templates.index",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.newFile",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.newSubSet",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.addVar",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.addToBlank",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.editDescription",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.editTags",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.viewInfo",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.editValue",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.renameVar",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.deleteVar",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.deleteSubSet",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.renameSubSet",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.applyToPreview",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.search",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.clearSearch",
+        "when": "false"
+      },
+      {
+        "command": "md-artifacts.variables.applyToEditor",
+        "when": "false"
+      }
+    ],
+    "editor/context": [
+      {
+        "submenu": "md-artifacts.submenu.editor.root",
+        "when": "md-artifacts.vaultConfigured",
+        "group": "mda@1"
+      }
+    ],
+    "terminal/context": [
+      {
+        "submenu": "md-artifacts.submenu.terminal.root",
+        "when": "md-artifacts.vaultConfigured",
+        "group": "mda@1"
+      }
+    ],
+    "md-artifacts.submenu.terminal.root": [
+      {
+        "submenu": "md-artifacts.submenu.terminal",
+        "group": "1_insert@1"
+      },
+      {
+        "submenu": "md-artifacts.submenu.create.terminal",
+        "group": "3_create@1"
+      }
+    ],
+    "md-artifacts.submenu.editor.root": [
+      {
+        "submenu": "md-artifacts.submenu.editor",
+        "group": "1_insert@1"
+      },
+      {
+        "submenu": "md-artifacts.submenu.create.editor",
+        "when": "editorHasSelection",
+        "group": "3_create@1"
+      }
+    ],
+    "md-artifacts.submenu.explorer.root": [
+      {
+        "submenu": "md-artifacts.submenu.explorer",
+        "group": "1_insert@1"
+      },
+      {
+        "submenu": "md-artifacts.submenu.create.explorer",
+        "group": "3_create@1"
+      }
+    ],
+    "explorer/context": [
+      {
+        "submenu": "md-artifacts.submenu.explorer.root",
+        "when": "md-artifacts.vaultConfigured",
+        "group": "mda@1"
+      }
+    ],
+    "md-artifacts.submenu.editor": [
+      {
+        "command": "md-artifacts.insert.snippets",
+        "when": "md-artifacts.snippetsActive",
+        "group": "1_insert@1"
+      },
+      {
+        "command": "md-artifacts.insert.aiprompts",
+        "when": "md-artifacts.aipromptsActive",
+        "group": "1_insert@2"
+      },
+      {
+        "command": "md-artifacts.insert.variables",
+        "when": "md-artifacts.variablesActive",
+        "group": "2_variables@1"
+      }
+    ],
+    "md-artifacts.submenu.terminal": [
+      {
+        "command": "md-artifacts.insert.commands",
+        "when": "md-artifacts.commandsActive",
+        "group": "1_insert@1"
+      },
+      {
+        "command": "md-artifacts.insert.aiprompts.terminal",
+        "when": "md-artifacts.aipromptsActive",
+        "group": "1_insert@2"
+      },
+      {
+        "command": "md-artifacts.insert.variables",
+        "when": "md-artifacts.variablesActive",
+        "group": "2_variables@1"
+      }
+    ],
+    "md-artifacts.submenu.explorer": [
+      {
+        "command": "md-artifacts.insert.templates",
+        "when": "md-artifacts.templatesActive",
+        "group": "1_insert@1"
+      },
+      {
+        "command": "md-artifacts.insert.aiagentsconf",
+        "when": "md-artifacts.aiagentsconfActive",
+        "group": "1_insert@2"
+      },
+      {
+        "command": "md-artifacts.insert.variables",
+        "when": "md-artifacts.variablesActive",
+        "group": "2_variables@1"
+      }
+    ],
+    "md-artifacts.submenu.create.editor": [
+      {
+        "command": "md-artifacts.create.snippets",
+        "when": "md-artifacts.snippetsActive",
+        "group": "3_create@1"
+      },
+      {
+        "command": "md-artifacts.create.aiprompts",
+        "when": "md-artifacts.aipromptsActive",
+        "group": "3_create@2"
+      }
+    ],
+    "md-artifacts.submenu.create.terminal": [
+      {
+        "command": "md-artifacts.create.commands",
+        "when": "md-artifacts.commandsActive",
+        "group": "3_create@1"
+      },
+      {
+        "command": "md-artifacts.create.aiprompts.terminal",
+        "when": "md-artifacts.aipromptsActive",
+        "group": "3_create@2"
+      }
+    ],
+    "md-artifacts.submenu.create.explorer": [
+      {
+        "command": "md-artifacts.create.aiagentsconf",
+        "when": "!listMultiSelection && md-artifacts.aiagentsconfActive",
+        "group": "3_create@1"
+      },
+      {
+        "command": "md-artifacts.create.templates",
+        "when": "!listMultiSelection && md-artifacts.templatesActive",
+        "group": "3_create@2"
+      },
+      {
+        "command": "md-artifacts.create.aiagentsconf.index",
+        "when": "listMultiSelection && md-artifacts.aiagentsconfActive",
+        "group": "3_create@1"
+      },
+      {
+        "command": "md-artifacts.create.templates.index",
+        "when": "listMultiSelection && md-artifacts.templatesActive",
+        "group": "3_create@2"
+      }
+    ],
+    "view/title": [
+      {
+        "command": "md-artifacts.variables.search",
+        "when": "view == md-artifacts.variablesView",
+        "group": "navigation@0"
+      },
+      {
+        "command": "md-artifacts.variables.clearSearch",
+        "when": "view == md-artifacts.variablesView && md-artifacts.variablesFiltered",
+        "group": "navigation@0"
+      },
+      {
+        "command": "md-artifacts.variables.newFile",
+        "when": "view == md-artifacts.variablesView",
+        "group": "navigation@1"
+      },
+      {
+        "command": "md-artifacts.variables.saveCurrentValues",
+        "when": "view == md-artifacts.variablesView",
+        "group": "navigation@2"
+      }
+    ],
+    "view/item/context": [
+      {
+        "command": "md-artifacts.variables.addToBlank",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "inline@0"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "inline@1"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "inline@2"
+      },
+      {
+        "command": "md-artifacts.variables.viewInfo",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "1_view@0"
+      },
+      {
+        "command": "md-artifacts.variables.addVar",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "2_create@0"
+      },
+      {
+        "command": "md-artifacts.variables.newSubSet",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "2_create@1"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "3_edit@0"
+      },
+      {
+        "command": "md-artifacts.variables.editDescription",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "3_edit@1"
+      },
+      {
+        "command": "md-artifacts.variables.editTags",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "3_edit@2"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileBlank",
+        "group": "5_delete@0"
+      },
+      {
+        "command": "md-artifacts.variables.addVar",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "inline@0"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "inline@1"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "inline@2"
+      },
+      {
+        "command": "md-artifacts.variables.applyToPreview",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat && md-artifacts.previewActive",
+        "group": "inline@3"
+      },
+      {
+        "command": "md-artifacts.variables.applyToEditor",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat && editorIsOpen",
+        "group": "inline@4"
+      },
+      {
+        "command": "md-artifacts.variables.viewInfo",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "1_view@0"
+      },
+      {
+        "command": "md-artifacts.variables.addVar",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "2_create@0"
+      },
+      {
+        "command": "md-artifacts.variables.newSubSet",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "2_create@1"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "3_edit@0"
+      },
+      {
+        "command": "md-artifacts.variables.editDescription",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "3_edit@1"
+      },
+      {
+        "command": "md-artifacts.variables.editTags",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "3_edit@2"
+      },
+      {
+        "command": "md-artifacts.variables.applyToPreview",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "4_apply@0"
+      },
+      {
+        "command": "md-artifacts.variables.applyToEditor",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "4_apply@1"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileFlat",
+        "group": "5_delete@0"
+      },
+      {
+        "command": "md-artifacts.variables.newSubSet",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "inline@0"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "inline@1"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "inline@2"
+      },
+      {
+        "command": "md-artifacts.variables.viewInfo",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "1_view@0"
+      },
+      {
+        "command": "md-artifacts.variables.newSubSet",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "2_create@0"
+      },
+      {
+        "command": "md-artifacts.variables.openFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "3_edit@0"
+      },
+      {
+        "command": "md-artifacts.variables.editDescription",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "3_edit@1"
+      },
+      {
+        "command": "md-artifacts.variables.editTags",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "3_edit@2"
+      },
+      {
+        "command": "md-artifacts.variables.deleteFile",
+        "when": "view == md-artifacts.variablesView && viewItem == fileSets",
+        "group": "5_delete@0"
+      },
+      {
+        "command": "md-artifacts.variables.addVar",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "inline@0"
+      },
+      {
+        "command": "md-artifacts.variables.applyToPreview",
+        "when": "view == md-artifacts.variablesView && viewItem == subset && md-artifacts.previewActive",
+        "group": "inline@1"
+      },
+      {
+        "command": "md-artifacts.variables.applyToEditor",
+        "when": "view == md-artifacts.variablesView && viewItem == subset && editorIsOpen",
+        "group": "inline@2"
+      },
+      {
+        "command": "md-artifacts.variables.viewInfo",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "1_view@0"
+      },
+      {
+        "command": "md-artifacts.variables.addVar",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "2_create@0"
+      },
+      {
+        "command": "md-artifacts.variables.renameSubSet",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "3_edit@0"
+      },
+      {
+        "command": "md-artifacts.variables.editDescription",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "3_edit@1"
+      },
+      {
+        "command": "md-artifacts.variables.applyToPreview",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "4_apply@0"
+      },
+      {
+        "command": "md-artifacts.variables.applyToEditor",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "4_apply@1"
+      },
+      {
+        "command": "md-artifacts.variables.deleteSubSet",
+        "when": "view == md-artifacts.variablesView && viewItem == subset",
+        "group": "5_delete@0"
+      },
+      {
+        "command": "md-artifacts.variables.editValue",
+        "when": "view == md-artifacts.variablesView && viewItem == var",
+        "group": "inline@0"
+      },
+      {
+        "command": "md-artifacts.variables.viewInfo",
+        "when": "view == md-artifacts.variablesView && viewItem == var",
+        "group": "1_view@0"
+      },
+      {
+        "command": "md-artifacts.variables.editValue",
+        "when": "view == md-artifacts.variablesView && viewItem == var",
+        "group": "3_edit@0"
+      },
+      {
+        "command": "md-artifacts.variables.renameVar",
+        "when": "view == md-artifacts.variablesView && viewItem == var",
+        "group": "3_edit@1"
+      },
+      {
+        "command": "md-artifacts.variables.deleteVar",
+        "when": "view == md-artifacts.variablesView && viewItem == var",
+        "group": "5_delete@0"
+      }
+    ]
+  },
+  "viewsContainers": {
+    "activitybar": [
+      {
+        "id": "md-artifacts",
+        "title": "MD Artifacts",
+        "icon": "media/md-artifacts.svg"
+      }
+    ]
+  },
+  "views": {
+    "md-artifacts": [
+      {
+        "id": "md-artifacts.mainView",
+        "name": "Artefactos",
+        "type": "webview"
+      },
+      {
+        "id": "md-artifacts.variablesView",
+        "name": "Variables"
+      }
+    ]
+  },
+  "viewsWelcome": [
+    {
+      "view": "md-artifacts.mainView",
+      "when": "!md-artifacts.vaultConfigured",
+      "contents": "Elige tu vault de Obsidian para empezar a crear e insertar artefactos.\n[Elegir carpeta del vault](command:md-artifacts.settings)"
+    },
+    {
+      "view": "md-artifacts.variablesView",
+      "when": "!md-artifacts.vaultConfigured",
+      "contents": "Los conjuntos de variables viven en la carpeta Variables de tu vault.\n[Elegir carpeta del vault](command:md-artifacts.settings)"
+    }
+  ],
+  "configuration": {
+    "title": "MD Artifacts: AI Snippets & Tools",
+    "properties": {
+      "mdArtifacts.vaultPath": {
+        "type": "string",
+        "default": "needs native review",
+        "description": "Ruta absoluta a la raíz del vault de Obsidian. Debe contener una carpeta .obsidian.",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior.",
+        "scope": "machine-overridable"
+      },
+      "mdArtifacts.features.snippets": {
+        "type": "boolean",
+        "default": true,
+        "description": "Habilita el directorio Snippets. Se crea automáticamente al elegir el vault por primera vez.",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
+      },
+      "mdArtifacts.features.aiagentsconf": {
+        "type": "boolean",
+        "default": true,
+        "description": "Habilita el directorio AI Agents Config. Se crea automáticamente al elegir el vault por primera vez.",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
+      },
+      "mdArtifacts.features.commands": {
+        "type": "boolean",
+        "default": false,
+        "description": "Habilita el directorio Commands (menú contextual de la terminal).",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
+      },
+      "mdArtifacts.features.templates": {
+        "type": "boolean",
+        "default": false,
+        "description": "Habilita el directorio Templates (menú contextual del explorador — Insertar plantilla).",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
+      },
+      "mdArtifacts.features.aiprompts": {
+        "type": "boolean",
+        "default": true,
+        "description": "Habilita el directorio AI Prompts. Se crea automáticamente al elegir el vault por primera vez.",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
+      },
+      "mdArtifacts.features.variables": {
+        "type": "boolean",
+        "default": false,
+        "description": "Habilita el directorio Variables (aparece en todos los menús contextuales).",
+        "markdownDeprecationMessage": "Se lee una vez en el primer inicio y se importa a la configuración del motor; ahora el motor gestiona la bóveda y los tipos activados. Cámbialos en **MD Artifacts: Ajustes**. Se eliminará en una versión posterior."
+      },
+      "mdArtifacts.mainPane.previewWidthSteps": {
+        "type": "number",
+        "default": 3,
+        "minimum": 0,
+        "maximum": 20,
+        "description": "Cuánto se ensancha la barra lateral al abrir una vista previa, en pasos de ensanchado. Es un número de pasos y no un ancho porque VS Code no expone ninguna API para fijar o leer el ancho de una vista — al cerrar la vista previa se aplica el mismo número de pasos de estrechado, restaurando el ancho anterior sin necesidad de leerlo nunca. Pon 0 para desactivar el redimensionado."
+      },
+      "mdArtifacts.mainPane.variablesHeightFraction": {
+        "type": "number",
+        "default": 0.1667,
+        "minimum": 0.05,
+        "maximum": 0.5,
+        "description": "Altura de la sección de variables de la vista previa como fracción de la altura del panel (por defecto 0.1667 — un sexto). Mínimo 0.05, máximo 0.5. Arrastrar el tirador de la sección actualiza este valor."
+      },
+      "mdArtifacts.engine.path": {
+        "type": "string",
+        "default": "needs native review",
+        "scope": "machine",
+        "description": "Ruta absoluta al binario del motor `mda`. Déjala vacía para buscar `mda` en tu PATH."
+      },
+      "mdArtifacts.engine.debug": {
+        "type": "string",
+        "enum": [
+          "off",
+          "debug",
+          "trace"
+        ],
+        "default": "off",
+        "description": "Registro del motor que se muestra en el canal de salida \"MD Artifacts: Engine\": off, debug o trace. La salida trace puede contener secretos de tu bóveda."
+      }
+    }
+  }
+}

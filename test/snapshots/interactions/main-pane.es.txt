@@ -1,0 +1,387 @@
+## first open
+on load:
+  silent
+  page unchanged
+### controls
+[input#idleFilter type="text" aria-label="Filtrar tipos de artefacto"] listens: input
+ input:
+  silent
+  keeps state {"mode":"new","query":"probe"}
+  - ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro" hidden="">
+  + ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro">
+  - ···<button class="create-row" data-type="Snippet" data-action="createType">
+  + ···<button class="create-row" data-type="Snippet" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Command" data-action="createType">
+  + ···<button class="create-row" data-type="Command" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Template" data-action="createType">
+  + ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="createType">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="createType" hidden="">
+ change:
+  silent
+  page unchanged
+[button#idleFilterClear type="button" aria-label="Borrar filtro" hidden ""] listens: click
+ click:
+  silent
+  keeps state {"mode":"new","query":""}
+  focus input#idleFilter
+  page unchanged
+[button.idle-toggle-btn.is-active[data-mode=new] type="button" "Nuevo"] listens: click
+ click:
+  silent
+  keeps state {"mode":"new","query":""}
+  page unchanged
+[button.idle-toggle-btn[data-mode=open] type="button" "Abrir"] listens: click
+ click:
+  silent
+  keeps state {"mode":"open","query":""}
+  - ···<button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true"> "Nuevo"
+  - ···<button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false"> "Abrir"
+  + ···<button type="button" class="idle-toggle-btn" data-mode="new" aria-pressed="false"> "Nuevo"
+  + ···<button type="button" class="idle-toggle-btn is-active" data-mode="open" aria-pressed="true"> "Abrir"
+  - ···<button class="create-row" data-type="Snippet" data-action="createType">
+  + ···<button class="create-row" data-type="Snippet" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Command" data-action="createType">
+  + ···<button class="create-row" data-type="Command" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Template" data-action="createType">
+  + ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="createType">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Snippet" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Snippet" data-action="browseType">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="browseType">
+  - ···<button class="create-row" data-type="Command" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Command" data-action="browseType">
+  - ···<button class="create-row" data-type="Template" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Template" data-action="browseType">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="browseType">
+[button.create-row[data-type=Snippet][data-action=createType] "Snippets"] listens: click
+ click:
+  posts {"command":"createType","type":"Snippet"}
+  page unchanged
+[button.create-row[data-type=AIAgentsConfig][data-action=createType] "AI Agents Config"] listens: click
+ click:
+  posts {"command":"createType","type":"AIAgentsConfig"}
+  page unchanged
+[button.create-row[data-type=Command][data-action=createType] "Commands"] listens: click
+ click:
+  posts {"command":"createType","type":"Command"}
+  page unchanged
+[button.create-row[data-type=Template][data-action=createType] "Templates"] listens: click
+ click:
+  posts {"command":"createType","type":"Template"}
+  page unchanged
+[button.create-row[data-type=AIPrompt][data-action=createType] "AI Prompts"] listens: click
+ click:
+  posts {"command":"createType","type":"AIPrompt"}
+  page unchanged
+[button.create-row[data-type=Snippet][data-action=browseType] hidden "Snippets"] listens: click
+ click:
+  posts {"command":"browseType","type":"Snippet"}
+  page unchanged
+[button.create-row[data-type=AIAgentsConfig][data-action=browseType] hidden "AI Agents Config"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIAgentsConfig"}
+  page unchanged
+[button.create-row[data-type=Command][data-action=browseType] hidden "Commands"] listens: click
+ click:
+  posts {"command":"browseType","type":"Command"}
+  page unchanged
+[button.create-row[data-type=Template][data-action=browseType] hidden "Templates"] listens: click
+ click:
+  posts {"command":"browseType","type":"Template"}
+  page unchanged
+[button.create-row[data-type=AIPrompt][data-action=browseType] hidden "AI Prompts"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIPrompt"}
+  page unchanged
+[button#paneSettingsBtn.create-row "Configuración"] listens: click
+ click:
+  posts {"command":"openSettings"}
+  page unchanged
+### messages
+### after a click or a message
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button#idleFilterClear type="button" aria-label="Borrar filtro" ""] listens: click
+ click:
+  silent
+  keeps state {"mode":"new","query":""}
+  focus input#idleFilter
+  - ···<input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…"> value="probe"
+  - ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro">
+  + ···<input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…"> value=""
+  + ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro" hidden="">
+  - ···<button class="create-row" data-type="Snippet" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Snippet" data-action="createType">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType">
+  - ···<button class="create-row" data-type="Command" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Command" data-action="createType">
+  - ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Template" data-action="createType">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="createType">
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button.create-row[data-type=Snippet][data-action=createType] hidden "Snippets"] listens: click
+ click:
+  posts {"command":"createType","type":"Snippet"}
+  page unchanged
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button.create-row[data-type=AIAgentsConfig][data-action=createType] hidden "AI Agents Config"] listens: click
+ click:
+  posts {"command":"createType","type":"AIAgentsConfig"}
+  page unchanged
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button.create-row[data-type=Command][data-action=createType] hidden "Commands"] listens: click
+ click:
+  posts {"command":"createType","type":"Command"}
+  page unchanged
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button.create-row[data-type=Template][data-action=createType] hidden "Templates"] listens: click
+ click:
+  posts {"command":"createType","type":"Template"}
+  page unchanged
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button.create-row[data-type=AIPrompt][data-action=createType] hidden "AI Prompts"] listens: click
+ click:
+  posts {"command":"createType","type":"AIPrompt"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.idle-toggle-btn[data-mode=new] type="button" "Nuevo"] listens: click
+ click:
+  silent
+  keeps state {"mode":"new","query":""}
+  - ···<button type="button" class="idle-toggle-btn" data-mode="new" aria-pressed="false"> "Nuevo"
+  - ···<button type="button" class="idle-toggle-btn is-active" data-mode="open" aria-pressed="true"> "Abrir"
+  + ···<button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true"> "Nuevo"
+  + ···<button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false"> "Abrir"
+  - ···<button class="create-row" data-type="Snippet" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Snippet" data-action="createType">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType">
+  - ···<button class="create-row" data-type="Command" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Command" data-action="createType">
+  - ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Template" data-action="createType">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="createType">
+  - ···<button class="create-row" data-type="Snippet" data-action="browseType">
+  + ···<button class="create-row" data-type="Snippet" data-action="browseType" hidden="">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="browseType">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="browseType" hidden="">
+  - ···<button class="create-row" data-type="Command" data-action="browseType">
+  + ···<button class="create-row" data-type="Command" data-action="browseType" hidden="">
+  - ···<button class="create-row" data-type="Template" data-action="browseType">
+  + ···<button class="create-row" data-type="Template" data-action="browseType" hidden="">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="browseType">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="browseType" hidden="">
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.idle-toggle-btn.is-active[data-mode=open] type="button" "Abrir"] listens: click
+ click:
+  silent
+  keeps state {"mode":"open","query":""}
+  page unchanged
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.create-row[data-type=Snippet][data-action=browseType] "Snippets"] listens: click
+ click:
+  posts {"command":"browseType","type":"Snippet"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.create-row[data-type=AIAgentsConfig][data-action=browseType] "AI Agents Config"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIAgentsConfig"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.create-row[data-type=Command][data-action=browseType] "Commands"] listens: click
+ click:
+  posts {"command":"browseType","type":"Command"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.create-row[data-type=Template][data-action=browseType] "Templates"] listens: click
+ click:
+  posts {"command":"browseType","type":"Template"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=open] type="button" "Abrir" click:
+[button.create-row[data-type=AIPrompt][data-action=browseType] "AI Prompts"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIPrompt"}
+  page unchanged
+### by script text (harness cannot show it)
+
+## restored
+on load:
+  silent
+  keeps state {"mode":"open","query":"te"}
+  - ···<input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…"> value=""
+  - ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro" hidden="">
+  + ···<input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…"> value="te"
+  + ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro">
+  - ···<button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true"> "Nuevo"
+  - ···<button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false"> "Abrir"
+  + ···<button type="button" class="idle-toggle-btn" data-mode="new" aria-pressed="false"> "Nuevo"
+  + ···<button type="button" class="idle-toggle-btn is-active" data-mode="open" aria-pressed="true"> "Abrir"
+  - ···<button class="create-row" data-type="Snippet" data-action="createType">
+  + ···<button class="create-row" data-type="Snippet" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Command" data-action="createType">
+  + ···<button class="create-row" data-type="Command" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Template" data-action="createType">
+  + ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="createType">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Template" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Template" data-action="browseType">
+### controls
+[input#idleFilter type="text" aria-label="Filtrar tipos de artefacto"] listens: input
+ input:
+  silent
+  keeps state {"mode":"open","query":"probe"}
+  - ···<button class="create-row" data-type="Template" data-action="browseType">
+  + ···<button class="create-row" data-type="Template" data-action="browseType" hidden="">
+ change:
+  silent
+  page unchanged
+[button#idleFilterClear type="button" aria-label="Borrar filtro" ""] listens: click
+ click:
+  silent
+  keeps state {"mode":"open","query":""}
+  focus input#idleFilter
+  - ···<input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…"> value="te"
+  - ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro">
+  + ···<input type="text" id="idleFilter" aria-label="Filtrar tipos de artefacto" placeholder="Filtrar…"> value=""
+  + ···<button type="button" id="idleFilterClear" aria-label="Borrar filtro" title="Borrar filtro" hidden="">
+  - ···<button class="create-row" data-type="Snippet" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Snippet" data-action="browseType">
+  - ···<button class="create-row" data-type="AIAgentsConfig" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="AIAgentsConfig" data-action="browseType">
+  - ···<button class="create-row" data-type="Command" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Command" data-action="browseType">
+  - ···<button class="create-row" data-type="AIPrompt" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="AIPrompt" data-action="browseType">
+[button.idle-toggle-btn[data-mode=new] type="button" "Nuevo"] listens: click
+ click:
+  silent
+  keeps state {"mode":"new","query":"te"}
+  - ···<button type="button" class="idle-toggle-btn" data-mode="new" aria-pressed="false"> "Nuevo"
+  - ···<button type="button" class="idle-toggle-btn is-active" data-mode="open" aria-pressed="true"> "Abrir"
+  + ···<button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true"> "Nuevo"
+  + ···<button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false"> "Abrir"
+  - ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  + ···<button class="create-row" data-type="Template" data-action="createType">
+  - ···<button class="create-row" data-type="Template" data-action="browseType">
+  + ···<button class="create-row" data-type="Template" data-action="browseType" hidden="">
+[button.idle-toggle-btn.is-active[data-mode=open] type="button" "Abrir"] listens: click
+ click:
+  silent
+  keeps state {"mode":"open","query":"te"}
+  page unchanged
+[button.create-row[data-type=Snippet][data-action=createType] hidden "Snippets"] listens: click
+ click:
+  posts {"command":"createType","type":"Snippet"}
+  page unchanged
+[button.create-row[data-type=AIAgentsConfig][data-action=createType] hidden "AI Agents Config"] listens: click
+ click:
+  posts {"command":"createType","type":"AIAgentsConfig"}
+  page unchanged
+[button.create-row[data-type=Command][data-action=createType] hidden "Commands"] listens: click
+ click:
+  posts {"command":"createType","type":"Command"}
+  page unchanged
+[button.create-row[data-type=Template][data-action=createType] hidden "Templates"] listens: click
+ click:
+  posts {"command":"createType","type":"Template"}
+  page unchanged
+[button.create-row[data-type=AIPrompt][data-action=createType] hidden "AI Prompts"] listens: click
+ click:
+  posts {"command":"createType","type":"AIPrompt"}
+  page unchanged
+[button.create-row[data-type=Snippet][data-action=browseType] hidden "Snippets"] listens: click
+ click:
+  posts {"command":"browseType","type":"Snippet"}
+  page unchanged
+[button.create-row[data-type=AIAgentsConfig][data-action=browseType] hidden "AI Agents Config"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIAgentsConfig"}
+  page unchanged
+[button.create-row[data-type=Command][data-action=browseType] hidden "Commands"] listens: click
+ click:
+  posts {"command":"browseType","type":"Command"}
+  page unchanged
+[button.create-row[data-type=Template][data-action=browseType] "Templates"] listens: click
+ click:
+  posts {"command":"browseType","type":"Template"}
+  page unchanged
+[button.create-row[data-type=AIPrompt][data-action=browseType] hidden "AI Prompts"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIPrompt"}
+  page unchanged
+[button#paneSettingsBtn.create-row "Configuración"] listens: click
+ click:
+  posts {"command":"openSettings"}
+  page unchanged
+### messages
+### after a click or a message
+after input#idleFilter type="text" aria-label="Filtrar tipos de artefacto" input:
+[button.create-row[data-type=Template][data-action=browseType] hidden "Templates"] listens: click
+ click:
+  posts {"command":"browseType","type":"Template"}
+  page unchanged
+after button#idleFilterClear type="button" aria-label="Borrar filtro" "" click:
+[button#idleFilterClear type="button" aria-label="Borrar filtro" hidden ""] listens: click
+ click:
+  silent
+  keeps state {"mode":"open","query":""}
+  focus input#idleFilter
+  page unchanged
+after button#idleFilterClear type="button" aria-label="Borrar filtro" "" click:
+[button.create-row[data-type=Snippet][data-action=browseType] "Snippets"] listens: click
+ click:
+  posts {"command":"browseType","type":"Snippet"}
+  page unchanged
+after button#idleFilterClear type="button" aria-label="Borrar filtro" "" click:
+[button.create-row[data-type=AIAgentsConfig][data-action=browseType] "AI Agents Config"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIAgentsConfig"}
+  page unchanged
+after button#idleFilterClear type="button" aria-label="Borrar filtro" "" click:
+[button.create-row[data-type=Command][data-action=browseType] "Commands"] listens: click
+ click:
+  posts {"command":"browseType","type":"Command"}
+  page unchanged
+after button#idleFilterClear type="button" aria-label="Borrar filtro" "" click:
+[button.create-row[data-type=AIPrompt][data-action=browseType] "AI Prompts"] listens: click
+ click:
+  posts {"command":"browseType","type":"AIPrompt"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=new] type="button" "Nuevo" click:
+[button.idle-toggle-btn.is-active[data-mode=new] type="button" "Nuevo"] listens: click
+ click:
+  silent
+  keeps state {"mode":"new","query":"te"}
+  page unchanged
+after button.idle-toggle-btn[data-mode=new] type="button" "Nuevo" click:
+[button.idle-toggle-btn[data-mode=open] type="button" "Abrir"] listens: click
+ click:
+  silent
+  keeps state {"mode":"open","query":"te"}
+  - ···<button type="button" class="idle-toggle-btn is-active" data-mode="new" aria-pressed="true"> "Nuevo"
+  - ···<button type="button" class="idle-toggle-btn" data-mode="open" aria-pressed="false"> "Abrir"
+  + ···<button type="button" class="idle-toggle-btn" data-mode="new" aria-pressed="false"> "Nuevo"
+  + ···<button type="button" class="idle-toggle-btn is-active" data-mode="open" aria-pressed="true"> "Abrir"
+  - ···<button class="create-row" data-type="Template" data-action="createType">
+  + ···<button class="create-row" data-type="Template" data-action="createType" hidden="">
+  - ···<button class="create-row" data-type="Template" data-action="browseType" hidden="">
+  + ···<button class="create-row" data-type="Template" data-action="browseType">
+after button.idle-toggle-btn[data-mode=new] type="button" "Nuevo" click:
+[button.create-row[data-type=Template][data-action=createType] "Templates"] listens: click
+ click:
+  posts {"command":"createType","type":"Template"}
+  page unchanged
+### by script text (harness cannot show it)

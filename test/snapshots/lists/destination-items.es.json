@@ -1,0 +1,23 @@
+[
+  {
+    "items": [
+      {
+        "label": "$(folder) src/app",
+        "detail": "Suggested — mirrors the index",
+        "relPath": "src/app"
+      },
+      {
+        "label": "$(folder) /",
+        "detail": "From the index",
+        "relPath": ""
+      },
+      {
+        "label": "$(folder-opened) Examinar…"
+      }
+    ],
+    "options": {
+      "title": "Destino para Button.tsx",
+      "ignoreFocusOut": true
+    }
+  }
+]

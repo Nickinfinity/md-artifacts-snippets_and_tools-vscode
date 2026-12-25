@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Content Security Policy: inline scripts only allowed with matching nonce, styles from webview host -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src 'self' CSP-SOURCE 'nonce-NONCE';">
+  <!-- Load external stylesheet from extension src/ui folder -->
+  <link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/settings.css">
+  <!-- Section-local styles; nonce-matched, which is why style-src carries the nonce too -->
+  <style nonce="NONCE">
+  .settings-group {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  }
+  .settings-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    width: auto;
+    color: var(--vscode-textLink-foreground);
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .link-btn:hover { color: var(--vscode-textLink-activeForeground); text-decoration: underline; }
+  .setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px 0;
+  }
+  .setting + .setting { border-top: 1px solid var(--vscode-widget-border, transparent); }
+  .setting-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .setting-text label { font-size: 0.95rem; }
+  .setting-hint {
+    font-size: 0.8rem;
+    color: var(--vscode-descriptionForeground);
+  }
+  .setting-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .setting-control input[type="range"] { width: 140px; accent-color: var(--vscode-focusBorder); }
+  .setting-control output {
+    min-width: 3.5ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--vscode-descriptionForeground);
+  }
+</style>
+  <title>MD Artifacts: AI Snippets &amp; Tools - CONFIG</title>
+</head>
+<body class="settings-body">
+  <div id="webviewContent">
+    <!-- Header: extension logo and title -->
+    <div class="logo-row">
+      <span class="logo-icon">🔮</span>
+      <h1>MD Artifacts: AI Snippets &amp; Tools</h1>
+    </div>
+    <p class="tagline">Bring your Obsidian vault into VS Code</p>
+
+    <hr>
+
+    <!-- Introduction section explaining what the extension does -->
+    <div class="intro">
+      <p>This extension connects VS Code to your <strong>Obsidian vault</strong>, letting you browse notes, insert snippets, and create new entries without leaving the editor.</p>
+      <p>To get started, point the extension to your vault&#39;s root folder — the directory that contains your <code>.obsidian/</code> folder. Your selection is saved locally and persists across sessions.</p>
+    </div>
+
+    <!-- Vault Features section: shown only after vault selection -->
+    <!-- Contains checkbox list for directory management -->
+    <div id="directoriesSection" class="directories-section">
+      <p class="section-label">Vault Features</p>
+      <!-- Directory checkboxes will be rendered here by JavaScript -->
+      <div id="directoryList" class="directory-list"></div>
+    </div>
+
+    <!-- Vault Location section: shows selected path and folder picker button -->
+    <div class="vault-dir-section">
+      <p class="section-label">Vault Location</p>
+
+      <div class="vault-card">
+        <span class="vault-icon">📁</span>
+        <span id="folderPath">No vault selected</span>
+      </div>
+
+      <button id="selectFolderButton">
+        <span>Select Vault Folder</span>
+      </button>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-head">
+        <p class="section-label">Preview Pane</p>
+        <button id="resetMainPane" class="link-btn" title="Restore both values to their defaults">Reset</button>
+      </div>
+
+      <div class="setting">
+        <div class="setting-text">
+          <label for="varsFraction">Variables height</label>
+          <span class="setting-hint">Share of the pane before the list scrolls</span>
+        </div>
+        <div class="setting-control">
+          <input type="range" id="varsFraction"
+                 min="0.05" max="0.5" step="0.01">
+          <output id="varsFractionOut" for="varsFraction">—</output>
+        </div>
+      </div>
+
+      <div class="setting">
+        <div class="setting-text">
+          <label for="widthSteps">Widen on open</label>
+          <span class="setting-hint">Fallback only — the pane measures itself and targets a third of your screen, up to 700px</span>
+        </div>
+        <div class="setting-control">
+          <input type="range" id="widthSteps" min="0" max="20" step="1">
+          <output id="widthStepsOut" for="widthSteps">—</output>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main webview script with nonce for security -->
+  <script nonce="NONCE">
+    // Get VS Code API for postMessage communication
+    const vscode = acquireVsCodeApi();
+    let currentVaultPath = null;
+
+    // LISTENER: Select Folder button click
+    document.getElementById('selectFolderButton').addEventListener('click', () => {
+      // Send message to extension asking for folder picker
+      vscode.postMessage({ command: 'selectFolder' });
+    });
+
+    // LISTENER: Messages from extension (vault updates, directory status changes)
+
+    const stepsInput = document.getElementById('widthSteps');
+    const varsInput  = document.getElementById('varsFraction');
+    const stepsOut   = document.getElementById('widthStepsOut');
+    const varsOut    = document.getElementById('varsFractionOut');
+    const resetBtn   = document.getElementById('resetMainPane');
+
+    function sendMainPane(key, raw) {
+      const value = Number(raw);
+      if (!Number.isFinite(value)) { return; }
+      vscode.postMessage({ command: 'setMainPane', key: key, value: value });
+    }
+
+    // A fraction reads as a percentage; a step count reads as itself, with 0
+    // spelled out because "0" alone looks like a missing value rather than a
+    // deliberate "don't resize".
+    function paintVars(v)  { if (varsOut)  { varsOut.textContent  = Math.round(Number(v) * 100) + '%'; } }
+    function paintSteps(v) { if (stepsOut) { stepsOut.textContent = Number(v) === 0 ? "Off" : String(v); } }
+
+    function wireSlider(input, paint, key) {
+      if (!input) { return; }
+      // 'input' fires continuously while dragging — repaint only, so the
+      // settings file is not rewritten on every pixel of travel.
+      input.addEventListener('input', function () { paint(input.value); });
+      input.addEventListener('change', function () { sendMainPane(key, input.value); });
+    }
+
+    wireSlider(varsInput,  paintVars,  'mainPane.variablesHeightFraction');
+    wireSlider(stepsInput, paintSteps, 'mainPane.previewWidthSteps');
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        vscode.postMessage({ command: 'resetMainPane' });
+      });
+    }
+
+    function applyMainPaneConfig(msg) {
+      if (stepsInput && typeof msg.widthSteps === 'number') {
+        stepsInput.value = msg.widthSteps;
+        paintSteps(msg.widthSteps);
+      }
+      if (varsInput && typeof msg.varsFraction === 'number') {
+        varsInput.value = msg.varsFraction;
+        paintVars(msg.varsFraction);
+      }
+    }
+
+
+    window.addEventListener('message', (event) => {
+      const message = event.data;
+
+      if (message.command === 'updateMainPane') {
+        applyMainPaneConfig(message);
+      }
+      else if (message.command === 'updatePath') {
+        // Vault path was selected: update UI with vault path and directory status
+        currentVaultPath = message.path;
+        const el = document.getElementById('folderPath');
+        el.textContent = message.path;
+        el.classList.add('has-path');
+
+        // Render directory checkboxes if directory status was included
+        if (message.dirs) {
+          renderDirectories(message.dirs);
+        }
+
+        // Show the vault features section
+        document.getElementById('directoriesSection').classList.add('active');
+      }
+      else if (message.command === 'updateDirs') {
+        // Directory was created/deleted: refresh checkbox states
+        if (message.dirs) {
+          renderDirectories(message.dirs);
+        }
+      }
+    });
+
+    // One checkbox per engine type row; checked = enabled.
+    function renderDirectories(dirs) {
+      const directoryList = document.getElementById('directoryList');
+      directoryList.innerHTML = '';
+      dirs.forEach(dir => {
+        const item = document.createElement('label');
+        item.className = 'directory-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = dir.exists;
+        checkbox.setAttribute('data-dir-name', dir.dir);
+
+        // Checkbox change handler: send dirToggle message to extension
+        checkbox.addEventListener('change', (e) => {
+          vscode.postMessage({
+            command: 'dirToggle',
+            vaultPath: currentVaultPath,
+            dirName: dir.dir,
+            isChecked: e.target.checked
+          });
+        });
+
+        const labelDiv = document.createElement('div');
+        labelDiv.className = 'directory-label';
+
+        const labelText = document.createElement('span');
+        labelText.className = 'directory-label-text';
+        labelText.textContent = dir.name;
+
+        const hint = document.createElement('span');
+        hint.className = 'directory-hint';
+        hint.textContent = dir.default ? "(automatically created)" : "(optional)";
+
+        labelDiv.appendChild(labelText);
+        labelDiv.appendChild(hint);
+
+        item.appendChild(checkbox);
+        item.appendChild(labelDiv);
+
+        directoryList.appendChild(item);
+      });
+    }
+  </script>
+</body>
+</html>

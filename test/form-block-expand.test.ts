@@ -169,7 +169,8 @@ suite('form-block-expand', () => {
             }
         });
 
-        test('hostile heading and language stay a safe file under storageUri', async () => {
+        test('hostile heading and language stay a safe file under storageUri', async function () {
+            this.timeout(10_000);  // seven editors open and close one after another; 2 s fails on a loaded machine
             const hostile: Array<[string, unknown]> = [
                 ['../../etc/passwd', 'css'],
                 ['x'.repeat(300), 'css'],

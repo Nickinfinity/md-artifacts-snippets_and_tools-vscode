@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src CSP-SOURCE 'nonce-NONCE';">
+<link rel="stylesheet" href="WEBVIEW-ROOT/src/ui/base.css">
+<style nonce="NONCE">
+  body { padding: 14px 18px; }
+  .info-kind { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--vscode-descriptionForeground); margin: 0; }
+  h1 { margin: 2px 0 6px; }
+  h2 { font-size: 1rem; margin: 18px 0 4px; }
+  .info-desc { margin: 4px 0 8px; color: var(--vscode-foreground); white-space: pre-wrap; }
+  .info-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .info-tag { padding: 1px 8px; border-radius: 10px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); font-size: 0.8rem; }
+  .info-field { display: flex; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--vscode-widget-border, transparent); }
+  .info-label { min-width: 110px; color: var(--vscode-descriptionForeground); }
+  .info-value { word-break: break-all; }
+  .mono { font-family: var(--vscode-editor-font-family, monospace); }
+  .info-empty, .info-path { color: var(--vscode-descriptionForeground); }
+  .info-path { margin-top: 18px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+  <p class="info-kind">Sub-set</p>
+  <h1>Local Dev</h1>
+  <p class="info-desc">Runs on `localhost`.</p>
+  <div class="info-tags"><span class="info-tag">#web</span><span class="info-tag">#dev</span></div>
+  <div class="info-field"><span class="info-label">Variable set</span><span class="info-value">Servers &lt;dev&gt; &amp; &quot;test&quot;</span></div><div class="info-field"><span class="info-label">Variables</span><span class="info-value">2</span></div>
+  <section class="info-section"><h2>Variables</h2><div class="info-field"><span class="info-label">VK-host</span><span class="info-value mono">localhost</span></div><div class="info-field"><span class="info-label">VK-port</span><span class="info-value mono"></span></div></section>
+  <p class="info-path">File: <span class="mono">web/servers.md</span></p>
+</body>
+</html>
