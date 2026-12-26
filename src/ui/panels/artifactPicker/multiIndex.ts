@@ -19,7 +19,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { engineErrorMessage, getEngine, readNote } from '../../../app/bridge.js';
 import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
-import { isWithinRoot } from '../destFolderPicker.panel.js';
+import { isWithinRoot } from '../../../app/bridge.services.js';
 import { out } from './shared.js';
 import type { EngineResult } from '../../../types/engine.types.js';
 import type { BatchOutcome, DestCandidate, IndexStep, RunTally } from '../../../types/multi-index.types.js';
@@ -147,7 +147,7 @@ export class MultiIndexRunner {
         // Carry-over from earlier steps overrides this step's own defaults.
         artifact.vars = artifact.vars.map(v => (Object.hasOwn(carry, v.name) ? { ...v, defaultValue: carry[v.name] } : v));
 
-        // Delegate the actual write to the preview step (`runCreateFileFlow` → `write_file`).
+        // Delegate the actual write to the preview step (`CreateFile` → `write_file`).
         const outcome = await this.cb.previewStep(artifact, destDir);
         if (outcome.kind === 'written') {
             Object.assign(carry, outcome.vars);

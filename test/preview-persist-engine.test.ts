@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import { getEngine } from '../src/app/bridge.js';
 import { FakeArtifacts } from './fake-engine.js';
 import { blockAsArtifact, persistBlockCode } from '../src/ui/panels/artifactPicker/preview.helpers.js';
-import type { BlockRef } from '../src/ui/panels/artifactPicker/preview.types.js';
+import type { BlockRef } from '../src/types/delivery.types.js';
 import { useVarsEngine } from './vars-engine.js';
 
 const MULTI = '---\nartifactType: AIAgentsConfig\ntitle: Multi\n---\n\n## One\n\n```bash\necho one\n```\n\n## Two\n\n```bash\necho 2\n```\n';

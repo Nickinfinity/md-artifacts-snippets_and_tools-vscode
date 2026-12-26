@@ -1,6 +1,6 @@
 import type * as vscode from 'vscode';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
-import type { InvocationSurface } from './preview.helpers.js';
+import type { InvocationSurface } from '../../../types/delivery.types.js';
 import type { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import type { MainViewPreviewState } from '../../views/mainView.preview.js';
 
@@ -45,20 +45,6 @@ export interface PreviewCallbacks {
     storageUri: vscode.Uri;
     /** Explorer URI a Template was invoked on (D2); `undefined` for non-template flows. */
     destUri?: vscode.Uri;
-    /** Which context-menu surface the insert command was invoked from (T3); threaded to `performInsert`. */
+    /** Which context-menu surface the insert command was invoked from (T3); it decides the delivery. */
     invocationSurface: InvocationSurface;
 }
-
-/**
- * Identifies which code block of an artifact the preview is showing.
- *
- * - `{ kind: 'single' }` — the lone code block of a single-block file.
- * - `{ kind: 'multi', heading }` — the block under the `## <heading>` section of a
- *   multi-block file (first match wins when headings repeat).
- *
- * @example
- * const ref: BlockRef = { kind: 'multi', heading: 'Two' };
- */
-export type BlockRef =
-    | { kind: 'single' }
-    | { kind: 'multi'; heading: string };

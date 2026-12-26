@@ -1,9 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { confirmModal, createNote, getVaultRootUri, type ReadNote, sendWrite, updateNote } from '../../../app/bridge.js';
-import { getEntry, slugify, toVaultPath } from '../../../app/bridge.services.js';
+import { getEntry, pickDestFolder, runCommonChecks, slugify, toVaultPath } from '../../../app/bridge.services.js';
 import type { ArtifactFormBlock, ArtifactFormModel } from '../../../types/artifact-form.types.js';
-import { pickDestFolder, runCommonChecks } from '../destFolderPicker.panel.js';
 import type { OpenFormOpts } from './panel.js';
 
 // ── pruneVarsForSave ──────────────────────────────────────────────────────────

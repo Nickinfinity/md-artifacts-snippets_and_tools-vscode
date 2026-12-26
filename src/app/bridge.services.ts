@@ -2,9 +2,13 @@ import { EngineRequestError, VaultPath } from 'md-artifacts-client-lib-ts/core';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { DestinationPicker } from '../delivery/destination-picker.js';
+import { FolderBrowser } from '../delivery/folder-browser.js';
 import { KindPresenter } from '../kinds/kind-presenter.js';
 import { FormModelMapper } from '../notes/form-model-mapper.js';
+import { VsChoicePrompt } from '../ports/choice-prompt.js';
 import { VsCommandRunner } from '../ports/command-runner.js';
+import { VsInputPrompt } from '../ports/input-prompt.js';
 import { PreviewTarget } from '../preview/preview-target.js';
 import { SettingsStore } from '../settings/settings-store.js';
 import { CodeHighlighter } from '../shared/code-highlighter.js';
@@ -36,6 +40,9 @@ export const forms = new FormModelMapper(variableMapper);
 export const settings = new SettingsStore(layout, vscode.workspace);
 /** The one open preview: a second object would break *Apply to preview*. */
 export const previewTarget = new PreviewTarget();
+const folders = new FolderBrowser(vscode.window, new VsInputPrompt(vscode.window), vscode.workspace.fs);
+/** Where a workspace file goes; `SnippetsApp` hands the same object to `CreateFile`. */
+export const destinations = new DestinationPicker(folders, new VsChoicePrompt(vscode.window), vscode.workspace);
 
 const highlighter = new CodeHighlighter(new Html());
 
@@ -49,6 +56,7 @@ export const canMultiBlock = kinds.canMultiBlock.bind(kinds);
 export const getAllTypes = kinds.getAllTypes.bind(kinds);
 export const getCreateFormTypes = kinds.getCreateFormTypes.bind(kinds);
 export const writesWholeFile = kinds.writesWholeFile.bind(kinds);
+export const insertTarget = kinds.insertTarget.bind(kinds);
 export const isTerminalOnly = kinds.isTerminalOnly.bind(kinds);
 export const opensForEdit = kinds.opensForEdit.bind(kinds);
 export const getBrowseTypes = kinds.getBrowseTypes.bind(kinds);
@@ -102,9 +110,18 @@ export const resetMainPaneSettings = settings.reset.bind(settings);
 export const setPreviewTarget = previewTarget.set.bind(previewTarget);
 export const getPreviewTarget = previewTarget.get.bind(previewTarget);
 
+// ── Folders and values ──────────────────────────────────────────────────────
+
+export const pickDestFolder = folders.browse.bind(folders);
+export const isWithinRoot = FolderBrowser.isWithinRoot.bind(FolderBrowser);
+export const runCommonChecks = FolderBrowser.checkCommonName.bind(FolderBrowser);
+export const resolveDestination = destinations.resolve.bind(destinations);
+export const chooseStepDestination = destinations.choose.bind(destinations);
+export { VariablesSnapshot } from '../delivery/variables-snapshot.js';
+
 // ── Paths ───────────────────────────────────────────────────────────────────
-// Kept as they were until W4: `VaultPath.fromRelative` refuses a backslash in a name, and one such
-// file would empty the whole list of the picker.
+// Kept as they were until their last callers become classes (T7.1, T8.2, W10): `VaultPath.fromRelative`
+// refuses a backslash in a name, and one such file would empty the whole list of the picker.
 
 /**
  * A path on disk relative to a root, in POSIX form.

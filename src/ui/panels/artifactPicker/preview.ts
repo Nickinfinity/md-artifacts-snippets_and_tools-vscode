@@ -1,10 +1,10 @@
 import * as vscode from 'vscode';
-import { isTerminalOnly, setPreviewTarget, writesWholeFile } from '../../../app/bridge.services.js';
-import type { BlockRef } from './preview.types.js';
+import { isTerminalOnly, setPreviewTarget, VariablesSnapshot, writesWholeFile } from '../../../app/bridge.services.js';
+import type { BlockRef } from '../../../types/delivery.types.js';
 import { PreviewModeController, type SectionKey } from '../../../services/preview-mode.service.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
-import { sanitiseVarsSnapshot, hasVisibleEditor } from './preview.helpers.js';
+import { hasVisibleEditor } from './preview.helpers.js';
 import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 import { BlockEditController } from './blockEditor.js';
 import { VarSetController } from './varSetController.js';
@@ -359,7 +359,7 @@ export class PreviewPanelController {
         else if (cmd === 'confirmApply')  { this.varSet.handleConfirmApply(); }
         else if (cmd === 'cancelApply')   { this.varSet.handleCancelApply(); }
         else if (cmd === 'clearVarSource'){ this.modeController?.clearVarSource(msg.name as string); }
-        else if (cmd === 'varsSnapshot')  { this.varsSnapshot = sanitiseVarsSnapshot(msg.values); }
+        else if (cmd === 'varsSnapshot')  { this.varsSnapshot = new VariablesSnapshot(msg.values).typed(); }
     }
 
     /** Cancel: settles the batch gate `skipped` when armed (D5); else disposes as before. */

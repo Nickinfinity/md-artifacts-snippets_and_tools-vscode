@@ -1,13 +1,9 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import {
-    buildBreadcrumb,
-    isWithinRoot,
-    filterDirEntries,
-} from '../src/ui/panels/destFolderPicker.panel.js';
+import { FolderBrowser } from '../src/delivery/folder-browser.js';
 
 /**
- * Unit tests for the three pure helper exports from `destFolderPicker.panel`.
+ * Unit tests for the three pure statics of `FolderBrowser`.
  *
  * All helpers are stateless and do not require disk I/O, so they can be tested
  * synchronously without a temp directory.
@@ -19,19 +15,19 @@ suite('buildBreadcrumb', () => {
 
     test('returns "/" when currentUri equals rootUri', () => {
         const root = vscode.Uri.file('/vault/Snippets');
-        assert.strictEqual(buildBreadcrumb(root, root), '/');
+        assert.strictEqual(FolderBrowser.breadcrumb(root, root), '/');
     });
 
     test('returns POSIX relative path for a direct child', () => {
         const root = vscode.Uri.file('/vault/Snippets');
         const child = vscode.Uri.joinPath(root, 'Web');
-        assert.strictEqual(buildBreadcrumb(root, child), 'Web');
+        assert.strictEqual(FolderBrowser.breadcrumb(root, child), 'Web');
     });
 
     test('returns POSIX relative path for a nested child', () => {
         const root = vscode.Uri.file('/vault/Snippets');
         const nested = vscode.Uri.joinPath(root, 'Web', 'React');
-        assert.strictEqual(buildBreadcrumb(root, nested), 'Web/React');
+        assert.strictEqual(FolderBrowser.breadcrumb(root, nested), 'Web/React');
     });
 });
 
@@ -41,31 +37,31 @@ suite('isWithinRoot', () => {
 
     test('returns true when candidate equals root', () => {
         const root = vscode.Uri.file('/vault/Snippets');
-        assert.strictEqual(isWithinRoot(root, root), true);
+        assert.strictEqual(FolderBrowser.isWithinRoot(root, root), true);
     });
 
     test('returns true for direct child', () => {
         const root = vscode.Uri.file('/vault/Snippets');
         const child = vscode.Uri.joinPath(root, 'Web');
-        assert.strictEqual(isWithinRoot(root, child), true);
+        assert.strictEqual(FolderBrowser.isWithinRoot(root, child), true);
     });
 
     test('returns true for deeply nested path', () => {
         const root = vscode.Uri.file('/vault/Snippets');
         const deep = vscode.Uri.joinPath(root, 'a', 'b', 'c');
-        assert.strictEqual(isWithinRoot(root, deep), true);
+        assert.strictEqual(FolderBrowser.isWithinRoot(root, deep), true);
     });
 
     test('returns false for sibling directory that shares prefix', () => {
         const root = vscode.Uri.file('/vault/Snippets');
         const sibling = vscode.Uri.file('/vault/Snippets-extra');
-        assert.strictEqual(isWithinRoot(root, sibling), false);
+        assert.strictEqual(FolderBrowser.isWithinRoot(root, sibling), false);
     });
 
     test('returns false for completely unrelated path', () => {
         const root = vscode.Uri.file('/vault/Snippets');
         const other = vscode.Uri.file('/tmp/evil');
-        assert.strictEqual(isWithinRoot(root, other), false);
+        assert.strictEqual(FolderBrowser.isWithinRoot(root, other), false);
     });
 });
 
@@ -82,7 +78,7 @@ suite('filterDirEntries', () => {
             ['snippet.md',  File],
             ['Components',  Dir],
         ];
-        const result = filterDirEntries(entries);
+        const result = FolderBrowser.subfolders(entries);
         assert.deepStrictEqual(result.map(([n]) => n), ['Web', 'Components']);
     });
 
@@ -91,7 +87,7 @@ suite('filterDirEntries', () => {
             ['.hidden', Dir],
             ['Visible',  Dir],
         ];
-        const result = filterDirEntries(entries);
+        const result = FolderBrowser.subfolders(entries);
         assert.deepStrictEqual(result.map(([n]) => n), ['Visible']);
     });
 
@@ -100,11 +96,11 @@ suite('filterDirEntries', () => {
             ['foo.md', File],
             ['bar.md', File],
         ];
-        assert.deepStrictEqual(filterDirEntries(entries), []);
+        assert.deepStrictEqual(FolderBrowser.subfolders(entries), []);
     });
 
     test('returns empty array for empty input', () => {
-        assert.deepStrictEqual(filterDirEntries([]), []);
+        assert.deepStrictEqual(FolderBrowser.subfolders([]), []);
     });
 
     test('preserves order of directory entries', () => {
@@ -113,7 +109,7 @@ suite('filterDirEntries', () => {
             ['Alpha',   Dir],
             ['Middle',  Dir],
         ];
-        const result = filterDirEntries(entries);
+        const result = FolderBrowser.subfolders(entries);
         assert.deepStrictEqual(result.map(([n]) => n), ['Zebra', 'Alpha', 'Middle']);
     });
 });

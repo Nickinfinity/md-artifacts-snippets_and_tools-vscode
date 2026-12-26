@@ -1,14 +1,14 @@
 import * as vscode from 'vscode';
 import {
-	EngineRequestError, GuardedCreate, MdaClientFactory, SessionVault,
+	EngineRequestError, GuardedCreate, LANGUAGE_TABLES, LanguageCatalog, MdaClientFactory, SessionVault,
 	type MdaClient, type MdaClientSettings, type RequestPort,
 } from 'md-artifacts-client-lib-ts/core';
 import { IndexFeature } from 'md-artifacts-client-lib-ts/features/indexes';
-import { RenderingFeature } from 'md-artifacts-client-lib-ts/features/rendering';
+import { RenderingFeature, type RenderGateway } from 'md-artifacts-client-lib-ts/features/rendering';
 import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
 import {
 	CLIENT_MESSAGES, ErrorPresenter, ExtensionApp, MessageCatalog, ModalConflictPrompt, OutputChannelLog,
-	VaultWatcher, VsConfirmPrompt, VsNotifier,
+	VaultWatcher, VsConfirmPrompt, VsNotifier, type ConfirmPrompt, type Notifier,
 } from 'md-artifacts-client-lib-ts/vscode';
 import { INDEXES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/indexes';
 import { RENDERING_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/rendering';
@@ -24,17 +24,29 @@ import { registerVariablesMetaCommands } from '../commands/variables-meta.comman
 import { registerVariablesInfoCommand } from '../commands/variables-info.command.js';
 import { handleApplyToPreview, handleApplyToEditor, handleSaveCurrentValues, liveApplyDeps } from '../commands/variables-apply.command.js';
 import { APPLY_TO_PREVIEW_COMMAND_ID, APPLY_TO_EDITOR_COMMAND_ID, SAVE_CURRENT_VALUES_COMMAND_ID } from '../commands/variables.command.helpers.js';
+import { BlockLocator } from '../delivery/block-locator.js';
+import { CopyToClipboard } from '../delivery/copy-to-clipboard.js';
+import { CreateFile } from '../delivery/create-file.js';
+import { DeliveryFlow } from '../delivery/delivery-flow.js';
+import { InsertAtCursor } from '../delivery/insert-at-cursor.js';
+import { OutputFileName } from '../delivery/output-file-name.js';
+import { SendToTerminal } from '../delivery/send-to-terminal.js';
 import { ContextKeys } from '../kinds/context-keys.js';
 import { NoteMapper } from '../notes/note-mapper.js';
+import { VsClipboard } from '../ports/clipboard.js';
+import { VsCollisionPrompt } from '../ports/collision-prompt.js';
 import { VsCommandRunner } from '../ports/command-runner.js';
+import { VsDocumentOpener } from '../ports/document-opener.js';
+import { VsInputPrompt } from '../ports/input-prompt.js';
+import { VsTerminals } from '../ports/terminals.js';
 import { VaultPlaces } from '../shared/vault-places.js';
 import { MainViewProvider, setMainViewProvider } from '../ui/views/mainView.provider.js';
 import { VariablesViewProvider, type VariableNode } from '../ui/views/variablesView.provider.js';
 import { SCRATCH_SUBDIR as FORM_BLOCK_SUBDIR } from '../ui/panels/artifactForm/blockExpand.js';
 import { BLOCK_EDIT_SUBDIR } from '../ui/panels/artifactPicker/blockEditor.js';
 import { VariablesStore } from '../variables/variables-store.js';
-import { connectBridge } from './bridge.js';
-import { kinds, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
+import { connectBridge, type DeliveryParts } from './bridge.js';
+import { destinations, kinds, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
 import { SNIPPETS_MESSAGES } from './snippets-messages.js';
 
 /** Shown with an engine that was not found; the version is the one this extension is built against. */
@@ -146,8 +158,37 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		this.own(connectBridge({
 			port, vault, watcher, catalog, errors, confirm, writes, notes, contextKeys, store: variables,
 			artifacts: client.artifacts, variables: features.variables, rendering: features.rendering,
+			delivery: this.delivery({ client, rendering: features.rendering, catalog, notifier, errors, confirm, writes }),
 		}));
 		return { client, vault, errors, contextKeys, variables, features };
+	}
+
+	/**
+	 * Builds what Insert, Copy and Create File use.
+	 *
+	 * @param shared - The objects of `build` that they stand on.
+	 * @returns The parts.
+	 * @example
+	 * this.delivery({ client, rendering, catalog, notifier, errors, confirm, writes });
+	 */
+	private delivery({ client, rendering, catalog, notifier, errors, confirm, writes }: {
+		readonly client: MdaClient; readonly rendering: RenderGateway; readonly catalog: MessageCatalog;
+		readonly notifier: Notifier; readonly errors: ErrorPresenter; readonly confirm: ConfirmPrompt; readonly writes: GuardedCreate;
+	}): DeliveryParts {
+		const blocks = new BlockLocator(client.artifacts);
+		return {
+			flow: new DeliveryFlow(rendering, blocks, catalog, notifier, errors),
+			insert: new InsertAtCursor(notifier),
+			terminal: new SendToTerminal(confirm, errors, kinds, new VsTerminals(vscode.window)),
+			copy: new CopyToClipboard(new VsClipboard(vscode.env), notifier),
+			createFile: new CreateFile({
+				rendering, writes, blocks, errors, notifier, destinations,
+				names: new OutputFileName(kinds, new LanguageCatalog(LANGUAGE_TABLES)),
+				input: new VsInputPrompt(vscode.window),
+				collisions: new VsCollisionPrompt(vscode.window),
+				documents: new VsDocumentOpener(vscode.workspace, vscode.window),
+			}),
+		};
 	}
 
 	/** @inheritdoc */

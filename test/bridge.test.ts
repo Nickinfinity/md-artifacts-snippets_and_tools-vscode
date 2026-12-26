@@ -10,8 +10,8 @@ import {
 import { VARIABLES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/variables';
 import * as vscode from 'vscode';
 import {
-	confirmModal, connectBridge, createNote, engineErrorMessage, engineWarningMessage, getEngine, getSessionVault, handleWriteError,
-	notifyEngineError, onVaultChanged, requestOrNotify, sendWrite, setSessionVault, updateNote, type BridgeParts,
+	confirmModal, connectBridge, createNote, engineErrorMessage, getEngine, getSessionVault, handleWriteError,
+	onVaultChanged, requestOrNotify, sendWrite, setSessionVault, updateNote, type BridgeParts,
 } from '../src/app/bridge.js';
 import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
 import { kinds, variableMapper, varSets } from '../src/app/bridge.services.js';
@@ -54,6 +54,7 @@ suite('bridge', () => {
 			artifacts, variables, rendering: new RenderingFeature().create(port), notes: new NoteMapper(places, variableMapper),
 			store: new VariablesStore(variables, { onChange }, places, vault, varSets),
 			contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
+			delivery: {} as BridgeParts['delivery'],  // no function of the bridge calls it
 		};
 	};
 	const connect = (given = parts()): vscode.Disposable => {
@@ -124,12 +125,10 @@ suite('bridge', () => {
 		assert.deepStrictEqual(toasts, []);
 	});
 
-	test('texts come from the catalog, the own code included', async () => {
+	test('texts come from the catalog, the own code included', () => {
 		connect();
 		assert.strictEqual(engineErrorMessage({ code: 'vars.bad_title', params: {} }), 'Invalid title.');
-		assert.strictEqual(engineWarningMessage({ code: 'x.y', params: { line: '1' } }), 'Engine warning: x.y');
-		await notifyEngineError(refuse('render.contains_escape', {}));
-		assert.deepStrictEqual(toasts, ['Output contains terminal escape characters.']);
+		assert.strictEqual(engineErrorMessage({ code: 'render.contains_escape', params: {} }), 'Output contains terminal escape characters.');
 	});
 
 	test('confirmModal hands on exactly what it was asked, and its answer is the result', async () => {

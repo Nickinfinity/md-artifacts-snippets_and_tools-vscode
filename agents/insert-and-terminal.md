@@ -53,8 +53,7 @@ terminal as soon as one had ever been opened. Instead the target is captured
 only for both-context types, a second `artifactTerminalCommandId` command
 (routed to `'terminal'`) that the terminal context menus point at in
 `package.json` — the menu the user actually clicked *is* the answer, always
-correct, no live state to read. `resolveInsertTarget(type, invocationSurface)`
-(`artifactPicker/preview.helpers.ts`) applies the resulting three-row rule:
+correct, no live state to read. `KindPresenter.insertTarget(type, surface)` applies the resulting three-row rule:
 `contexts: ['terminal']` (`Command`) always resolves `'terminal'`; both
 contexts declared resolves to whichever surface invoked it; anything else
 (including `Variables`'s `['all']`) always resolves `'editor'`.
@@ -77,7 +76,7 @@ carrying a fenced ` ```bash ` block) and a `Command` alike: a `Command` with an
 unfilled `<VK-…>` used to run line by line before the warning toast was read
 (W-UI f, user ruling 2026-10-27).
 
-`wrapForTerminal(type, content)` (`artifactPicker/preview.helpers.ts`) wraps a
+`SendToTerminal` (`delivery/send-to-terminal.ts`) wraps a
 multi-line payload in **bracketed-paste markers** (`ESC[200~` … `ESC[201~`) —
 the same mechanism a real terminal paste uses. The receiving program treats
 everything between them as literal text, so the newlines become part of the
@@ -88,17 +87,18 @@ carrying a line feed of a type whose `contexts` include `'terminal'`; every othe
 control character (ESC, C1, bare CR, DEL, Ctrl-O) is flagged by the engine and
 refused on `containsEscape`, which fails closed on a malformed reply (user, 2026-10-31,
 after ER-3); plain single-line content is sent
-unwrapped and without a newline. One private predicate in `preview.helpers.ts`
+unwrapped and without a newline. One private predicate of the class
 drives both the wrap and the confirm, so they cannot disagree. **Nothing sent
 to the terminal runs before the user presses Enter.**
 
 Support cannot be detected from the extension host (a shell with bracketed
 paste disabled would show the markers literally and still act on each line), so
-the confirmation stays as the backstop: `needsTerminalConfirmation(type,
-content)` is `true` only when the target is `'terminal'` **and** the content
+the confirmation stays as the backstop: `SendToTerminal`
+asks only when the content
 carries a line feed **and** the type's `contexts` include
 `'terminal'` — `Command` and `AIPrompt` both prompt; the `containsEscape`
-refusal still runs first. A `true` result opens a modal with the line count and a truncated
+refusal still runs first. The class does not check the target again: `PreviewActions` picks it
+through `KindPresenter.insertTarget` only. The question is a modal with the line count and a truncated
 preview; Cancel or Escape sends nothing.
 
 ### Vault directory logic (`constants.ts` ↔ the engine's type registry)

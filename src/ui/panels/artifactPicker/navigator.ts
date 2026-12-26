@@ -2,18 +2,15 @@ import * as path from 'node:path';
 import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
 import { getEngine, getVaultRootUri, onVaultChanged, readNote, requestOrNotify } from '../../../app/bridge.js';
-import { forcesSingleBlock, getTypeForDir, opensForEdit, toVaultPath } from '../../../app/bridge.services.js';
-import type { BlockRef } from './preview.types.js';
+import { chooseStepDestination, forcesSingleBlock, getTypeForDir, opensForEdit, resolveDestination, toVaultPath } from '../../../app/bridge.services.js';
+import type { BlockRef, InvocationSurface } from '../../../types/delivery.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
 import { ArtifactItem, buildItem, isIndexArtifact, PREVIEW_DEBOUNCE_MS, treeToItems } from './navigator.helpers.js';
 import { PreviewPanelController, blockAsArtifact } from './preview.js';
 import { getMainViewProvider, type MainViewProvider } from '../../views/mainView.provider.js';
 import { ensureView } from '../../views/mainView.preview.js';
-import type { InvocationSurface } from './preview.helpers.js';
-import { resolveDestination } from '../destFolderPicker.panel.js';
 import { MultiIndexRunner } from './multiIndex.js';
-import { chooseStepDestination } from './multiIndex.dest.js';
 import { openVarsEditForm } from '../../../commands/open-vars-edit.helpers.js';
 
 /** Messages that say which section or block was saved: while the pane is hidden each one waits, none replaces another. */
@@ -36,7 +33,7 @@ const QUEUE_AS_EVENTS: ReadonlySet<string> = new Set(['sectionSaved', 'blockUpda
  *                       forwarded to the Create File flow (D2). `undefined` for every
  *                       non-template invocation; the picker behaves exactly as before.
  * @param surface      - Which context-menu surface the command was invoked from (T3),
- *                       forwarded to `performInsert` for both-context types (`AIPrompt`).
+ *                       forwarded to `KindPresenter.insertTarget` for both-context types (`AIPrompt`).
  *                       `registerInsertCommands` passes this explicitly for every
  *                       registration — no default here, so a missing argument is a
  *                       compile error rather than a silent editor insert.

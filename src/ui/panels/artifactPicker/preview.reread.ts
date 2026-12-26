@@ -1,4 +1,4 @@
-import type { BlockRef } from './preview.types.js';
+import type { BlockRef } from '../../../types/delivery.types.js';
 import { readNote } from '../../../app/bridge.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 // Import cycle with preview.helpers.ts (it imports `rereadBlock` from here): safe — both sides use only functions, at call time.

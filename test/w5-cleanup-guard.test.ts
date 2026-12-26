@@ -16,10 +16,10 @@ const DELETED = [
 
 /** E-1 Done: the only `src` files that may touch the file system (§11). */
 const FS_ALLOWED = [
-    'app/bridge.services.ts', // hands `workspace.fs` to `ScratchFiles`
+    'app/bridge.services.ts', // hands `workspace.fs` to `ScratchFiles` and `FolderBrowser`
     'commands/create-from-surface.command.ts',
+    'delivery/folder-browser.ts',
     'shared/scratch-files.ts',
-    'ui/panels/destFolderPicker.panel.ts',
 ];
 
 const srcRoot = path.resolve(__dirname, '../../src');

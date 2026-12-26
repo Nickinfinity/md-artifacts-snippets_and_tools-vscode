@@ -8,30 +8,6 @@ import { isTerminalOnly, labelForVar, writesWholeFile } from '../../../app/bridg
 
 const html = new Html();
 
-// ── Var-merge helper ─────────────────────────────────────────────────────────
-
-/**
- * Three-tier resolution: user-typed value → defaultValue → omit (so the engine's
- * render leaves the `<VK-xxx>` token intact).
- *
- * @param raw  - Raw `{ name → value }` map collected from the webview inputs.
- * @param vars - Parsed vars from the artifact (each carries a `defaultValue`).
- * @returns Resolved `{ name → value }` map, omitting vars with no effective value.
- *
- * @example
- * mergeVarsWithDefaults({ 'VK-host': '' }, [{ name: 'VK-host', defaultValue: 'localhost' }])
- * // → { 'VK-host': 'localhost' }
- */
-export function mergeVarsWithDefaults(raw: Record<string, string>, vars: ParsedVar[]): Record<string, string> {
-    const out: Record<string, string> = {};
-    for (const v of vars) {
-        const collected = raw[v.name] ?? '';
-        const effective = collected || v.defaultValue;
-        if (effective) { out[v.name] = effective; }
-    }
-    return out;
-}
-
 // ── HTML renderers ──────────────────────────────────────────────────────────
 
 /**
@@ -84,7 +60,7 @@ export function renderPreviewHtml(
     // workspace and a terminal-bound type sends to the terminal — neither needs
     // an editor, so hiding their button would make them uninsertable. The
     // terminal case is covered by `needsEditor` below rather than re-deriving
-    // `resolveInsertTarget` here: that resolver needs an invocation surface the
+    // `KindPresenter.insertTarget` here: that resolver needs an invocation surface the
     // renderer does not have, and `contexts: ['terminal']` is the only row that
     // never routes to an editor.
     const needsEditor  = !writesFile && !isTerminalOnly(a.frontmatter.artifactType);

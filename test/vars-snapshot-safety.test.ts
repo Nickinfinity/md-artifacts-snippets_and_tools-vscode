@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { sanitiseVarsSnapshot } from '../src/ui/panels/artifactPicker/preview.helpers.js';
+import { VariablesSnapshot } from '../src/delivery/variables-snapshot.js';
 
 /**
  * Guards the `varsSnapshot` channel's key safety (W1/H1.4).
@@ -18,7 +18,7 @@ import { sanitiseVarsSnapshot } from '../src/ui/panels/artifactPicker/preview.he
 suite('varsSnapshot key safety (H1.4)', () => {
 
     test('ordinary values round-trip', () => {
-        const out = sanitiseVarsSnapshot({ 'VK-host': 'localhost', 'VK-port': '8080' });
+        const out = new VariablesSnapshot({ 'VK-host': 'localhost', 'VK-port': '8080' }).typed();
         assert.strictEqual(out['VK-host'], 'localhost');
         assert.strictEqual(out['VK-port'], '8080');
     });
@@ -28,7 +28,7 @@ suite('varsSnapshot key safety (H1.4)', () => {
         // assigning `__proto__` silently replaces the object's prototype
         // instead of adding a property — and `({}).polluted` becomes defined
         // for every object in the host.
-        const out = sanitiseVarsSnapshot(JSON.parse('{"__proto__": {"polluted": "yes"}}'));
+        const out = new VariablesSnapshot(JSON.parse('{"__proto__": {"polluted": "yes"}}')).typed();
 
         assert.strictEqual(
             ({} as Record<string, unknown>)['polluted'], undefined,
@@ -38,14 +38,14 @@ suite('varsSnapshot key safety (H1.4)', () => {
     });
 
     test('constructor and prototype keys are dropped', () => {
-        const out = sanitiseVarsSnapshot({ constructor: 'x', prototype: 'y', 'VK-ok': 'kept' });
+        const out = new VariablesSnapshot({ constructor: 'x', prototype: 'y', 'VK-ok': 'kept' }).typed();
         assert.strictEqual(out['constructor'], undefined, 'a constructor key was copied through');
         assert.strictEqual(out['prototype'], undefined, 'a prototype key was copied through');
         assert.strictEqual(out['VK-ok'], 'kept', 'a legitimate sibling key was dropped with the hostile ones');
     });
 
     test('non-string values are dropped, not coerced', () => {
-        const out = sanitiseVarsSnapshot({ 'VK-obj': { nested: 1 }, 'VK-num': 42, 'VK-str': 'ok' });
+        const out = new VariablesSnapshot({ 'VK-obj': { nested: 1 }, 'VK-num': 42, 'VK-str': 'ok' }).typed();
         assert.strictEqual(out['VK-obj'], undefined, 'an object value was coerced instead of dropped');
         assert.strictEqual(out['VK-num'], undefined, 'a number value was coerced instead of dropped');
         assert.strictEqual(out['VK-str'], 'ok');
@@ -54,9 +54,36 @@ suite('varsSnapshot key safety (H1.4)', () => {
     test('a non-object payload yields an empty map rather than throwing', () => {
         for (const raw of [undefined, null, 'string', 42]) {
             assert.deepStrictEqual(
-                Object.keys(sanitiseVarsSnapshot(raw)), [],
+                Object.keys(new VariablesSnapshot(raw).typed()), [],
                 `a ${typeof raw} payload must yield an empty map`,
             );
         }
+    });
+});
+
+suite('VariablesSnapshot.withDefaults', () => {
+
+    test('user-typed value wins over the default', () => {
+        const out = new VariablesSnapshot({ 'VK-host': 'typed.example.com' }).withDefaults([{ name: 'VK-host', defaultValue: 'localhost' }]);
+        assert.deepStrictEqual(out, { 'VK-host': 'typed.example.com' });
+    });
+
+    test('empty user input falls back to defaultValue', () => {
+        const out = new VariablesSnapshot({ 'VK-host': '' }).withDefaults([{ name: 'VK-host', defaultValue: 'localhost' }]);
+        assert.deepStrictEqual(out, { 'VK-host': 'localhost' });
+    });
+
+    test('neither user input nor default → key is omitted (token survives resolveVars)', () => {
+        assert.deepStrictEqual(new VariablesSnapshot({}).withDefaults([{ name: 'VK-host', defaultValue: '' }]), {});
+    });
+
+    test('raw map missing the var entirely still falls back to defaultValue', () => {
+        assert.deepStrictEqual(new VariablesSnapshot(undefined).withDefaults([{ name: 'VK-port', defaultValue: '8080' }]), { 'VK-port': '8080' });
+    });
+
+    test('only safe text values count: a number or an unsafe name gives the default', () => {
+        const out = new VariablesSnapshot({ 'VK-n': 42, constructor: 'x', 'VK-other': 'y' })
+            .withDefaults([{ name: 'VK-n', defaultValue: 'd' }, { name: 'constructor', defaultValue: '' }]);
+        assert.deepStrictEqual(out, { 'VK-n': 'd' });
     });
 });

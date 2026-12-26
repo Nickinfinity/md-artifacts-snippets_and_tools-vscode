@@ -15,7 +15,7 @@ import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
  * file (`writesFile: true`, button reads "Create File") — none of them needs an
  * editor, so their button must stay visible regardless.
  *
- * `performInsert`'s clipboard fallback is gone: Copy owns that, and a button
+ * The clipboard fallback of an insert is gone: Copy owns that, and a button
  * that silently does something else is worse than one that is absent.
  */
 

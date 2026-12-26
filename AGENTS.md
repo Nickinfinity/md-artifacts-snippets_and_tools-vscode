@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1250 passing after VSX-290)
+npm run test           # Compile + lint + run all tests (1288 passing after VSX-291)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -84,8 +84,8 @@ webviews, delivery to editor / terminal / clipboard, confirmations, localisation
   package's `VaultWatcher` (`onVaultChanged` of the bridge).
 - **A TS re-implementation of anything the engine answers is a defect** (a sibling
   of the engine). The only recorded file-system exceptions outside the engine
-  (E-1) are `shared/scratch-files.ts` (extension storage; `bridge.services.ts` hands it `workspace.fs`),
-  `destFolderPicker.panel.ts` (folder navigation) and
+  (E-1) are `shared/scratch-files.ts` (extension storage),
+  `delivery/folder-browser.ts` (folder navigation; `bridge.services.ts` hands both `workspace.fs`) and
   `create-from-surface.command.ts` (capture size check) — held exactly by
   `test/w5-cleanup-guard.test.ts`.
 - The on-disk format is the engine's: ```` ```yaml VKs ```` defaults only — see
@@ -129,7 +129,9 @@ the regression this table exists to prevent.
 | Language tables | package `LANGUAGE_TABLES`, read through `LanguageCatalog` | `language-consistency.test.ts` |
 | Context-menu surfaces | `constants.ts` — each `ARTIFACTS` entry's `contexts` | `package-menus.test.ts` · `package-create-menus.test.ts` |
 | Write-a-file vs insert · single-block forms | `constants.ts` — `writesFile`, `form.multiBlock` (read via `writesWholeFile` / `canMultiBlock`) | `artifact-type-config.test.ts` |
-| Create File default name | `template.service.ts` — `resolveOutputFileName` (the write is the engine's) | `template.service.test.ts` |
+| Create File default name | `delivery/output-file-name.ts` — `OutputFileName` (the write is the engine's) | `template.service.test.ts` |
+| What happens to rendered text | `delivery/` — `DeliveryFlow` renders, one `DeliveryAction` delivers (`InsertAtCursor`, `CopyToClipboard`, `SendToTerminal`); `CreateFile` writes a workspace file | `delivery-flow.test.ts` · `create-file-engine.test.ts` |
+| 🔒 Every terminal send (escape refusal, question, paste wrap) | `delivery/send-to-terminal.ts` — `SendToTerminal` | `terminal-sink-guard.test.ts` · `send-to-terminal.test.ts` |
 | Path containment rule | package `VaultPath.isWithin` | `path-containment.test.ts` |
 | Create-form payload shape | `artifactForm/form.clientJs.ts` — client `extractModel()` | `form-clientjs-model-shape.test.ts` |
 | Create-surface derivation | `kinds/kind-presenter.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
@@ -140,7 +142,8 @@ the regression this table exists to prevent.
 | Modal confirmation | package `VsConfirmPrompt` (`confirmModal` of the bridge) | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
 | Block-code writes | `preview.helpers.ts` — `persistBlockCode` (→ `artifact.patch`) | `preview-buttons.test.ts` |
 | Max pane width / code-area min height | `constants.ts` — `MAX_PANE_WIDTH_PX`, `CODE_BLOCK_MIN_LINES` | `preview-buttons.test.ts` |
-| Insert target (editor vs terminal) | `preview/preview-target.ts` · `resolveInsertTarget` | `preview-target.service.test.ts` · `insert-target.test.ts` |
+| Insert target (editor vs terminal) | `KindPresenter.insertTarget` | `insert-target.test.ts` |
+| Which open preview takes a Variable Set | `preview/preview-target.ts` — `PreviewTarget` | `preview-target.service.test.ts` |
 | Variables file shape | `variables/var-set-mapper.ts` — `VarSetMapper.shapeOf` (adapter, equal to `vars.list`'s `shape`) | `varset-shape-engine.test.ts` · `variables-file-shapes.test.ts` |
 | Variables-pane row actions | `constants.ts` — `VARIABLES_ROW_ACTIONS` + friends | `package-variables-menus.test.ts` |
 | Reorder control · tags field · View Info | `ui/panels/shared/reorderControls.ts` · `tagsField.ts` · `infoPanel/` | `reorder-controls.test.ts` · `variables-info.test.ts` |

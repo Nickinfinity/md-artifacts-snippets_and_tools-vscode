@@ -3,15 +3,15 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { EngineRequestError, MdaClientFactory, type LogSink, type MdaClient, type RequestPort } from 'md-artifacts-client-lib-ts/core';
-import { artifactToFormModel, editPayloadToModel, forms } from '../src/app/bridge.services.js';
+import { artifactToFormModel, editPayloadToModel, forms, kinds } from '../src/app/bridge.services.js';
 import { recordedSource } from './recorded.js';
 import type { VarsEditPayload } from '../src/types/varset.types.js';
 import { pruneVarsForSave } from '../src/ui/panels/artifactForm/panel.helpers.js';
 import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
 import { ARTIFACTS } from '../src/types/constants.js';
-import { FakeArtifacts, FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { FakeArtifacts } from './fake-engine.js';
 import type { EngineMethod, EngineModel, EngineParams, EngineResult } from '../src/types/engine.types.js';
-import { performInsert, type DeliveryIO } from '../src/ui/panels/artifactPicker/preview.insert.js';
+import { SendToTerminal } from '../src/delivery/send-to-terminal.js';
 
 /**
  * One client on the pinned binary, its config in a temp folder of its own.
@@ -132,7 +132,7 @@ suite('engine smoke (real binary)', () => {
     });
     // W7 T7.1: C1 controls (U+0080, U+009B, U+009F) in a body or a typed value are the engine's `containsEscape`;
     // the extension refuses on that flag alone. The body half is green before the change (the engine already flags C1).
-    test('🔒 C1 in a body or a typed value: engine flags containsEscape, performInsert sends nothing', async function () {
+    test('🔒 C1 in a body or a typed value: engine flags containsEscape, SendToTerminal sends nothing', async function () {
         this.timeout(30_000);
         if (!process.env['MDA_BIN']) {
             console.warn('ENGINE SMOKE SKIPPED: set MDA_BIN to the pinned v0.14.0 mda binary');
@@ -145,32 +145,29 @@ suite('engine smoke (real binary)', () => {
         const toasts: string[] = [];
         let terminals = 0, confirms = 0;
         const sent: string[] = [];
-        const io: DeliveryIO = {
-            terminal: () => { terminals++; return { sendText: (t: string) => { sent.push(t); }, show: () => undefined }; },
-            showWarning: () => undefined, writeClipboard: () => Promise.resolve(), showInfo: () => undefined,
-        };
-        // The refusal toast and any question of `performInsert` go through the bridge.
-        const handle = new FakeEngine().connect({
-            notifier: new RecordingNotifier(toasts), confirm: { ask: () => { confirms++; return Promise.resolve(true); } },
-        });
-        try {
-            const render = (code: string, value: string) =>
-                smoke.request('artifact.render', { path: 'Snippets/hello.md', code, values: { 'VK-greeting': value } });
-            for (const c1 of ['\u0080', '\u009b', '\u009f']) {
-                for (const [where, r] of [['body', await render(`echo ${c1}`, 'x')], ['value', await render('echo <VK-greeting>', c1)]] as const) {
-                    const label = `U+${c1.charCodeAt(0).toString(16)} in ${where}`;
-                    assert.strictEqual(r.containsEscape, true, label);
-                    await performInsert(undefined, 'Command', r, 'editor', io);
-                    assert.deepStrictEqual(sent, [], label);
-                    assert.strictEqual(terminals, 0, label);
-                    assert.strictEqual(confirms, 0, label);
-                }
+        const action = new SendToTerminal(
+            { ask: () => { confirms++; return Promise.resolve(true); } }, { report: e => { toasts.push(e.data.code); } }, kinds,
+            {
+                target: () => { terminals++; return { sendText: (t: string) => { sent.push(t); }, show: () => undefined }; },
+                hasActive: () => false,
+            },
+        );
+        const render = (code: string, value: string) =>
+            smoke.request('artifact.render', { path: 'Snippets/hello.md', code, values: { 'VK-greeting': value } });
+        for (const c1 of ['\u0080', '\u009b', '\u009f']) {
+            for (const [where, r] of [['body', await render(`echo ${c1}`, 'x')], ['value', await render('echo <VK-greeting>', c1)]] as const) {
+                const label = `U+${c1.charCodeAt(0).toString(16)} in ${where}`;
+                assert.strictEqual(r.containsEscape, true, label);
+                await action.deliver({ text: r.output, warnings: r.warnings, containsEscape: r.containsEscape }, { type: 'Command', editor: undefined });
+                assert.deepStrictEqual(sent, [], label);
+                assert.strictEqual(terminals, 0, label);
+                assert.strictEqual(confirms, 0, label);
             }
-            assert.strictEqual(toasts.length, 6, 'one refusal toast per attempt');
-            for (const ok of ['a\tb', 'a\nb', 'a\r\nb']) {
-                assert.strictEqual((await render(ok, 'x')).containsEscape, false, JSON.stringify(ok));
-            }
-        } finally { handle.dispose(); }
+        }
+        assert.strictEqual(toasts.length, 6, 'one refusal toast per attempt');
+        for (const ok of ['a\tb', 'a\nb', 'a\r\nb']) {
+            assert.strictEqual((await render(ok, 'x')).containsEscape, false, JSON.stringify(ok));
+        }
     });
     // W5 T5.6: the editor's TS content guards are gone; each removed rule is the engine's refusal and writes nothing.
     test('the var-set editor rules the panel no longer checks are refused by the engine, file bytes unchanged', async function () {

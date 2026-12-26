@@ -279,7 +279,7 @@ suite('MultiIndexRunner — hostile name', () => {
     teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
 
     test('previewStep ending in naming.path_injection leaves the chosen dest dir uncreated', async () => {
-        const hostile: MultiIndexCallbacks['previewStep'] = async () => ({ kind: 'skipped' }); // runCreateFileFlow maps the engine error to cancelled -> skipped
+        const hostile: MultiIndexCallbacks['previewStep'] = async () => ({ kind: 'skipped' }); // CreateFile maps the engine error to cancelled -> skipped
         const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: hostile });
 
         await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));

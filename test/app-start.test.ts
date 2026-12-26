@@ -6,8 +6,11 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { EngineRequestError, type Feature, type MdaClient, type MdaClientFactory, type MdaClientSettings } from 'md-artifacts-client-lib-ts/core';
 import { SnippetsApp } from '../src/app/snippets-app.js';
-import { getEngine, getSessionVault, requestOrNotify } from '../src/app/bridge.js';
+import { getDelivery, getEngine, getSessionVault, requestOrNotify } from '../src/app/bridge.js';
 import { getAllTypes } from '../src/app/bridge.services.js';
+import { CopyToClipboard } from '../src/delivery/copy-to-clipboard.js';
+import { InsertAtCursor } from '../src/delivery/insert-at-cursor.js';
+import { SendToTerminal } from '../src/delivery/send-to-terminal.js';
 import { getMainViewProvider, setMainViewProvider } from '../src/ui/views/mainView.provider.js';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -111,6 +114,17 @@ suite('app start', () => {
         } finally { run.close(); }
         assert.ok(run.disposed.includes('client'));
         assert.throws(() => getEngine(), /client\.unavailable/);
+    });
+
+    test('🔒 each delivery action is wired under its own name', async () => {
+        const run = new Harness('client.unavailable');
+        try {
+            await run.app.activate();
+            const { insert, terminal, copy } = getDelivery();
+            assert.ok(insert instanceof InsertAtCursor);
+            assert.ok(terminal instanceof SendToTerminal);
+            assert.ok(copy instanceof CopyToClipboard);
+        } finally { run.close(); }
     });
 
     test('a start with a vault selects it, lists its variables and leaves Settings closed', async () => {

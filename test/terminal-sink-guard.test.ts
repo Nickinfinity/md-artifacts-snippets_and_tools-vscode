@@ -2,12 +2,16 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { stripComments } from './read-path-guard.test.js';
+import { SendToTerminal } from '../src/delivery/send-to-terminal.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { VsTerminals } from '../src/ports/terminals.js';
+import { ARTIFACTS } from '../src/types/constants.js';
 
 // ponytail: stripComments is not string-aware: a `'**/*.md'` opens a false block comment and a `//`
 // inside a string eats its line, so a sink placed there is hidden; aliased or bracket access
 // (`t['sendText']`) evades the scan. A tokenizer would close it; not worth one for a grep guard.
 const srcRoot = path.resolve(__dirname, '../../src');
-const SINK = 'ui/panels/artifactPicker/preview.insert.ts';
+const SINK = 'delivery/send-to-terminal.ts';
 const PORT = 'ports/terminals.ts';
 
 /** Recursively lists every `.ts` file under a directory. */
@@ -33,28 +37,27 @@ const hits = (re: RegExp): string[] =>
 suite('Terminal sink guard (T7.2)', () => {
     test('scan found real files', () => {
         assert.ok(files.length > 50, `only ${files.length} src files scanned`);
-        assert.ok(sink.includes('performInsert'), 'sink file not found or empty');
+        assert.ok(sink.includes('class SendToTerminal'), 'sink file not found or empty');
     });
 
-    test('(a) exactly one .sendText( / sendSequence in src, in preview.insert.ts', () => {
+    test('(a) exactly one .sendText( / sendSequence in src, in send-to-terminal.ts', () => {
         assert.deepStrictEqual(hits(/\.sendText\(|sendSequence/g), [SINK]);
     });
 
-    test('(b) createTerminal( only in the port and inside DELIVERY_IO, once each', () => {
-        assert.deepStrictEqual(hits(/\bcreateTerminal\(/g).sort(), [PORT, SINK]);
-        const start = sink.indexOf('DELIVERY_IO: DeliveryIO = {');
-        assert.ok(start >= 0, 'DELIVERY_IO not found');
-        const body = sink.slice(start, sink.indexOf('\n};', start));
-        assert.ok(body.includes('createTerminal('), 'createTerminal( is outside DELIVERY_IO');
+    test('(b) createTerminal( only in the port, once', () => {
+        assert.deepStrictEqual(hits(/\bcreateTerminal\(/g), [PORT]);
     });
 
-    test('(c) performInsert refuses containsEscape before io.terminal()', () => {
-        const start = sink.indexOf('export async function performInsert(');
-        assert.ok(start >= 0, 'performInsert not found');
-        const body = sink.slice(start, sink.indexOf('\n}\n', start));
-        const refuse = body.indexOf('r.containsEscape');
-        const open = body.indexOf('io.terminal()');
-        assert.ok(refuse >= 0 && open >= 0, 'containsEscape check or io.terminal() missing');
-        assert.ok(refuse < open, 'io.terminal() runs before the containsEscape refusal');
+    test('(c) SendToTerminal refuses containsEscape before a terminal is opened', async () => {
+        let created = 0, reported = 0;
+        const action = new SendToTerminal(
+            { ask: () => Promise.resolve(true) },
+            { report: () => { reported++; } },
+            new KindPresenter(ARTIFACTS),
+            new VsTerminals({ activeTerminal: undefined, createTerminal: () => { created++; return assert.fail('a terminal was opened'); } }),
+        );
+        await action.deliver({ text: 'a\n\x1b[31mb', warnings: [], containsEscape: true }, { type: 'Command', editor: undefined });
+        assert.strictEqual(created, 0);
+        assert.strictEqual(reported, 1);
     });
 });

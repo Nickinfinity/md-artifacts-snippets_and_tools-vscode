@@ -29,7 +29,7 @@ src/
 │   ├── bridge.ts                     # Scaffolding: old function names over the app's objects (no new users)
 │   ├── bridge.services.ts            # Scaffolding: the same for the objects that need no connection
 │   └── snippets-messages.ts          # Texts of the error codes this extension raises itself
-├── ports/                            # What a feature class takes instead of vscode: input · choice · clipboard · terminals · commands
+├── ports/                            # What a feature class takes instead of vscode: input · choice · collision · clipboard · terminals · commands · document opener
 ├── kinds/
 │   ├── kind-presenter.ts             # THE ARTIFACTS reader — getEntry, getAllTypes, getFormConfig…
 │   └── context-keys.ts               # THE `md-artifacts.*` context keys
@@ -39,6 +39,12 @@ src/
 ├── variables/
 │   ├── variables-store.ts            # The one cache over vars.list
 │   └── var-set-mapper.ts             # Variables row → parsed file, its shape, sub-sets, edit payload
+├── delivery/                         # What happens to a previewed note
+│   ├── delivery-action.ts · delivery-flow.ts  # DeliveryAction (Strategy); DeliveryFlow: render → warnings → deliver
+│   ├── insert-at-cursor.ts · copy-to-clipboard.ts · send-to-terminal.ts  # The three actions; the last is THE terminal sink
+│   ├── create-file.ts · output-file-name.ts   # Create File, and the name it proposes (goes with engine 3.0)
+│   ├── destination-picker.ts · folder-browser.ts  # Where a file goes; folder names and containment
+│   └── block-locator.ts · variables-snapshot.ts   # Which block a reference means; the values the page sent
 ├── preview/preview-target.ts         # Which open preview takes a Variable Set, and who hears of it
 ├── settings/settings-store.ts        # THE settings reader and writer
 ├── shared/
@@ -50,7 +56,6 @@ src/
 │   ├── pane-width-controller.ts      # THE pane-resize rule — closed-loop widen, equal-and-opposite restore
 │   └── pane-layout.ts                # THE pane bounds — steps, variables height, varsHeightCss
 ├── services/                         # UI-side logic only — every vault rule is the engine's
-│   ├── template.service(.helpers).ts     # resolveOutputFileName — the Create File prompt's default name (W5 R2; ER-5 would retire it)
 │   └── preview-mode.service.ts
 ├── ui/
 │   ├── views/                        # The activity-bar surfaces (WebviewView-based, not TreeDataProvider)
@@ -62,9 +67,9 @@ src/
 │   ├── panels/
 │   │   ├── artifactPicker.panel.ts   # Re-export shim (back-compat for insert.command.ts)
 │   │   ├── artifactPicker/           # Parts table under Architecture. navigator · codeBlock ·
-│   │   │                             # preview(.render/.clientJs/.helpers/.createFile/.batch) ·
+│   │   │                             # preview(.render/.clientJs/.helpers/.actions/.batch) ·
 │   │   │                             # blockEditor · varSetController · varSetDiff ·
-│   │   │                             # multiIndex(.dest) · webviewSnippets · shared
+│   │   │                             # multiIndex · webviewSnippets · shared
 │   │   │                             # (+ *.helpers.ts siblings)
 │   │   ├── artifactForm/             # panel(.helpers) · form.html · form.blocks ·
 │   │   │                             # form.clientJs · form.helpers · blockExpand · shared
@@ -72,7 +77,7 @@ src/
 │   │   │                             # tagsField.ts · reorderControls.ts — see "Reusable UI building blocks"
 │   │   ├── varsetForm/               # Variable Set editor: render · subsets (sub-set groups + edit script) · panel
 │   │   ├── infoPanel/                # View Info popup — infoPanel.ts (open/reuse) · infoPanel.render.ts (pure, no script)
-│   │   └── settings.panel.ts · destFolderPicker.panel.ts
+│   │   └── settings.panel.ts
 │   ├── base.css                      # Global reset + bare h1/hr/button — EVERY panel links this
 │   ├── main-view.css                 # Narrow-pane layout overrides for the sidebar preview
 │   ├── codicon.css · codicon.ttf     # Vendored @vscode/codicons — see "Two runtime dependencies" in packaging.md
@@ -132,7 +137,7 @@ back-compat with `commands/insert.command.ts`.
 | `navigator.ts` (+ `.helpers.ts`) | `ArtifactNavigator`, `openArtifactPicker`, parse cache, hierarchical browsing, accept/active routing |
 | `codeBlock.ts` | Editable code-area HTML (`buildCodeBlockHtml`) + `CODE_BLOCK_CLIENT_JS` (caret preservation, debounced re-render, paste/Enter intercept). Also carries `WEBVIEW_ESC_LBL_JS`. |
 | `preview.ts` | `PreviewPanelController` — popup lifecycle + message routing, **including the full-edit flow** (`handleFullEdit`, `'fullEdit'` message): the real `.md` opens in an editor tab, save → `fileUpdated`, change (500 ms) → `updateVars`. There is no `fullEditor.ts`; an earlier version of this table listed one. **Controller only.** |
-| `preview.render.ts` | `renderPreviewHtml`, `renderMultiBlockPreviewHtml`, `renderPopupEmptyHtml`, `mergeVarsWithDefaults` |
+| `preview.render.ts` | `renderPreviewHtml`, `renderMultiBlockPreviewHtml`, `renderPopupEmptyHtml` |
 | `preview.clientJs.ts` | `PREVIEW_CLIENT_JS` — the popup's webview-side script |
 | `blockEditor.ts` | `BlockEditController` — one block to a temp file; languages come from the package's `LanguageCatalog` |
 | `varSetController.ts` · `varSetDiff.ts` | Variable-set apply/save routing and diff HTML |
@@ -180,8 +185,7 @@ source rather than a second copy of it here):
 
 **Module-level helpers (`preview.helpers.ts` unless noted):** `blockAsArtifact`
 (ParsedBlock → ParsedArtifactFile; re-exported from `preview.ts` for one import
-site) · `performInsert` (cursor, terminal for `command` type, clipboard
-fallback) · `labelForVar` (`CodeHighlighter.label`, **canonical** — the `WEBVIEW_ESC_LBL_JS` twin is
+site) · `labelForVar` (`CodeHighlighter.label`, **canonical** — the `WEBVIEW_ESC_LBL_JS` twin is
 test-pinned to it) · `popupShell` (`cssUri` takes one URI or an ordered array) ·
 `buildItem` / `relFsPath` (`navigator.helpers.ts`).
 
@@ -340,7 +344,7 @@ longer touches disk at all. `persistBlockCode` is the single write path.
   carries `target?: string`, rendered in `buildAgentFieldsSection` through the
   shared `buildOptionalTextField` and collected client-side via `TYPE_FIELD_IDS`
   — it belongs in the whole-file table above beside `extension:`, both typed-only
-  fields feeding `resolveOutputFileName`.
+  fields feeding `OutputFileName`.
 - **Variables CRUD goes through the engine's `vars.*` ops** (`vars.var.add`,
   `vars.subset.rename`, …) and `artifact.update` for the Variable Set editor —
   each with the `expectedHash` of the read it edits. There is no TS emitter;

@@ -26,17 +26,16 @@ literal as a bug.
   `kinds/kind-presenter.ts` (`writesWholeFile`, `forcesSingleBlock`,
   `canMultiBlock`), never re-derived. `getEntry` stays the sole `ARTIFACTS`
   traversal — the new accessors go through it too.
-- `services/template.service.ts` — the **default name** the Create File prompt
-  shows: **`resolveOutputFileName(artifact)`** dispatches to `resolveAgentFileName` /
-  `resolveTemplateFileName`; the panel never branches on type. It is a TS twin of
+- `delivery/output-file-name.ts` — the **default name** the Create File prompt
+  shows: **`OutputFileName.propose(note)`** dispatches to `agentName` /
+  `templateName` by the type's `outputNameKey`; the panel never branches on type. It is a TS twin of
   the engine's own naming (`artifact.write_file` with no `fileName`), kept only
   because no op returns that name before the write (W5 R2; engine request ER-5
   would retire it). The write itself — and its `naming.*` refusal of a hostile
   typed name — is the engine's. The single-block rule is the engine's too.
-- `services/template.service.helpers.ts` — the rules *both* resolvers need:
-  `assertNoPathInjection` (hostile `target:`/`extension:` **throws**, never
-  sanitised), `carriesExtension`, `stripTrailingDots`.
-- `ui/panels/artifactPicker/preview.ts` — `handleInsert` branches once on
+  Both share its private rules: a hostile `target:`/`extension:` **throws**, never
+  sanitised.
+- `ui/panels/artifactPicker/preview.actions.ts` — `handleInsert` branches once on
   `writesWholeFile(type)` into the shared `handleCreateFile`;
   `preview.render.ts` labels the button from the same call, so label and
   behaviour cannot drift. `navigator.ts` routes 2+ block files with
@@ -51,7 +50,7 @@ literal as a bug.
   four keys from one `TYPE_FIELD_IDS` list (absent input → `''`).
 
 Adding a third whole-file type is therefore a `constants.ts` row plus one branch
-in `resolveOutputFileName` — nothing else.
+in `OutputFileName.propose` — nothing else.
 
 ### Template indexes — batch scaffolding (the engine's `index.plan` / `index.create`)
 
@@ -64,9 +63,9 @@ with a code per link).
 | File | Owns |
 |---|---|
 | `artifactPicker/multiIndex.ts` | `MultiIndexRunner` — asks `index.plan`, previews each step, carries a submitted value into later steps' defaults (one-line inline), `summariseRun` |
-| `artifactPicker/multiIndex.dest.ts` | `chooseStepDestination` — QuickPick over the engine's candidates + `Browse…` |
+| `delivery/destination-picker.ts` | `DestinationPicker.choose` — QuickPick over the engine's candidates + `Browse…` |
 | `artifactPicker/preview.batch.ts` | `BatchGate` — the one-shot promise the sequencer awaits |
-| `artifactPicker/preview.createFile.ts` | `runCreateFileFlow` — one path for single and batch writes (`artifact.write_file`) |
+| `delivery/create-file.ts` | `CreateFile` — one path for single and batch writes (`artifact.write_file`) |
 | `ui/views/createIndexRunner.ts` | Create-from-capture index through `index.create` |
 | `types/multi-index.types.ts` | `IndexStep` · `DestCandidate` · `BatchOutcome` · `RunTally` |
 
@@ -89,7 +88,7 @@ writes into the **workspace**. Three layers, each **rejecting, never
 sanitising**: (1) the engine refuses a hostile link in `index.plan` (`..`,
 absolute paths, drive letters / schemes → `rejected`, never a step); (2) the
 chosen destination must sit inside the workspace folder — `isWithinRoot`
-(`destFolderPicker.panel.ts`, over the package's `VaultPath.isWithin`)
+(`FolderBrowser.isWithinRoot`, over the package's `VaultPath.isWithin`)
 immediately before the write, and `createIndexRunner` checks the vault the same
 way; (3) the engine contains `artifact.write_file` / `index.create` to the
 `workspaceRoot` it is given (never vault-derived). The IDE analyser does no

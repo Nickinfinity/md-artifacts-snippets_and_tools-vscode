@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type * as Bridge from '../src/app/bridge.js';
 import type * as Navigator from '../src/ui/panels/artifactPicker/navigator.helpers.js';
-import type * as Dest from '../src/ui/panels/artifactPicker/multiIndex.dest.js';
+import type * as Dest from '../src/app/bridge.services.js';
 import type * as Variables from '../src/ui/views/variablesView.provider.js';
 import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import type { ParsedArtifactFile, ParsedBlock, ParsedVar } from '../src/types/parsed-artifact.types.js';
@@ -128,7 +128,7 @@ function variableRows(view: typeof Variables): unknown {
 suite('golden: lists and language lookups', () => {
     const load = {
         navigator: (): typeof Navigator => require('../src/ui/panels/artifactPicker/navigator.helpers.js'),
-        dest: (): typeof Dest => require('../src/ui/panels/artifactPicker/multiIndex.dest.js'),
+        dest: (): typeof Dest => require('../src/app/bridge.services.js'),
         variables: (): typeof Variables => require('../src/ui/views/variablesView.provider.js'),
     };
 

@@ -6,7 +6,6 @@ import {
     renderPreviewHtml,
     renderMultiBlockPreviewHtml,
     renderPopupEmptyHtml,
-    mergeVarsWithDefaults,
 } from '../src/ui/panels/artifactPicker/preview.render.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 
@@ -321,48 +320,6 @@ suite('renderCodeHtml — VK-var highlighting', () => {
         );
     });
 
-});
-
-// ── Phase 6: preview.render.ts (moved from preview.ts) ───────────────────────
-
-/**
- * mergeVarsWithDefaults — three-tier var resolution used by `handleInsert`.
- * Moved from preview.ts to preview.render.ts in Phase 6; had no prior
- * dedicated test, so this suite is new coverage, not a relocation.
- */
-suite('mergeVarsWithDefaults', () => {
-
-    test('user-typed value wins over the default', () => {
-        const result = mergeVarsWithDefaults(
-            { 'VK-host': 'typed.example.com' },
-            [{ name: 'VK-host', defaultValue: 'localhost' }],
-        );
-        assert.strictEqual(result['VK-host'], 'typed.example.com');
-    });
-
-    test('empty user input falls back to defaultValue', () => {
-        const result = mergeVarsWithDefaults(
-            { 'VK-host': '' },
-            [{ name: 'VK-host', defaultValue: 'localhost' }],
-        );
-        assert.strictEqual(result['VK-host'], 'localhost');
-    });
-
-    test('neither user input nor default → key is omitted (token survives resolveVars)', () => {
-        const result = mergeVarsWithDefaults(
-            {},
-            [{ name: 'VK-host', defaultValue: '' }],
-        );
-        assert.strictEqual(Object.hasOwn(result, 'VK-host'), false);
-    });
-
-    test('raw map missing the var entirely still falls back to defaultValue', () => {
-        const result = mergeVarsWithDefaults(
-            {},
-            [{ name: 'VK-port', defaultValue: '8080' }],
-        );
-        assert.strictEqual(result['VK-port'], '8080');
-    });
 });
 
 /**

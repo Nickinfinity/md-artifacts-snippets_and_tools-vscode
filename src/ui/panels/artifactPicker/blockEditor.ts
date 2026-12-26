@@ -1,6 +1,6 @@
 import { scratchFiles } from '../../../app/bridge.services.js';
 import * as vscode from 'vscode';
-import type { BlockRef } from './preview.types.js';
+import type { BlockRef } from '../../../types/delivery.types.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { blockAsArtifact } from './preview.helpers.js';
 import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';

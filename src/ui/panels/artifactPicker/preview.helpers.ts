@@ -1,14 +1,13 @@
 import * as vscode from 'vscode';
-import type { BlockRef } from './preview.types.js';
+import type { BlockRef } from '../../../types/delivery.types.js';
 import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { getEngine, handleWriteError, updateNote } from '../../../app/bridge.js';
-import { artifactToFormModel, getEntry } from '../../../app/bridge.services.js';
+import { artifactToFormModel } from '../../../app/bridge.services.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { out } from './shared.js';
 import { rereadBlock } from './preview.reread.js';
-import type { ArtifactContext } from '../../../types/artifact.types.js';
-import type { ArtifactType, ParsedArtifactFile, ParsedBlock } from '../../../types/parsed-artifact.types.js';
+import type { ParsedArtifactFile, ParsedBlock } from '../../../types/parsed-artifact.types.js';
 
 const html = new Html();
 
@@ -68,72 +67,6 @@ export function blockAsArtifact(block: ParsedBlock, parent: ParsedArtifactFile):
 }
 
 /**
- * Which context-menu surface an insert command was invoked from — statically
- * known from the command id that fired (the base id vs. its `.terminal`
- * sibling registered for both-context types), never a live focus read. See
- * `registerInsertCommands` (`insert.command.ts`) for where this is captured.
- */
-export type InvocationSurface = 'editor' | 'terminal';
-
-/**
- * Where `performInsert` ultimately writes the resolved content. Shares
- * `InvocationSurface`'s two literal values today, but is kept as a distinct
- * type: this is the *decision* `resolveInsertTarget` produces, not the *input*
- * fact of which menu was clicked.
- */
-export type InsertTarget = 'terminal' | 'editor';
-
-/**
- * True when `contexts` declares **both** `'editor'` and `'terminal'` — the one
- * D6 row that needs to distinguish which menu invoked it. The single
- * authority both `resolveInsertTarget` and `needsTerminalConfirmation` key
- * off, so the insert-target decision and the terminal-confirm decision can
- * never disagree about which types this applies to.
- *
- * @param contexts - An artifact's declared `contexts` field.
- * @returns Whether both surfaces are declared.
- * @example hasBothContexts(['editor', 'terminal']) // → true
- */
-function hasBothContexts(contexts: readonly ArtifactContext[]): boolean {
-    return contexts.includes('editor') && contexts.includes('terminal');
-}
-
-/**
- * Decides which surface an artifact's resolved content should land on.
- *
- * Reads the type's declared `contexts` via `getEntry` — never a
- * `artifactType === 'X'` literal — and applies D6's three-row table:
- *  1. `contexts` is exactly `['terminal']` → always `'terminal'`.
- *  2. `contexts` contains **both** `'editor'` and `'terminal'` → the
- *     invocation surface decides, verbatim.
- *  3. Anything else (including `['all']`, e.g. `Variables`) → always
- *     `'editor'`. This row never routes to the terminal, regardless of
- *     `invocationSurface`. `performInsert` falls back to the clipboard when
- *     no editor is actually available — that is a runtime-availability
- *     concern this pure resolver has no way to know.
- *
- * @param type              - Canonical `ArtifactType` literal (looked up via `getEntry`).
- * @param invocationSurface - Which menu the command was invoked from; see {@link InvocationSurface}.
- * @returns The surface `performInsert` should write to.
- *
- * @example
- * resolveInsertTarget('Command', 'editor');    // → 'terminal' (contexts: ['terminal'])
- * resolveInsertTarget('Variables', 'terminal'); // → 'editor'   (contexts: ['all'], never terminal)
- * resolveInsertTarget('AIPrompt', 'terminal');  // → 'terminal' (contexts: ['editor', 'terminal'])
- */
-export function resolveInsertTarget(type: ArtifactType, invocationSurface: InvocationSurface): InsertTarget {
-    const { contexts } = getEntry(type);
-
-    if (contexts.length === 1 && contexts[0] === 'terminal') {
-        return 'terminal';
-    }
-    if (hasBothContexts(contexts)) {
-        return invocationSurface;
-    }
-    return 'editor';
-}
-
-/**
  * Answers whether there is an editor tab open to insert into.
  *
  * `visibleTextEditors`, deliberately **not** `activeTextEditor`: the latter is
@@ -149,87 +82,6 @@ export function resolveInsertTarget(type: ArtifactType, invocationSurface: Invoc
  */
 export function hasVisibleEditor(): boolean {
     return vscode.window.visibleTextEditors.length > 0;
-}
-
-/** Bracketed-paste start marker — tells the receiving program "literal text follows". */
-const BRACKETED_PASTE_START = '\x1b[200~';
-/** Bracketed-paste end marker. */
-const BRACKETED_PASTE_END = '\x1b[201~';
-
-/**
- * A line feed: the only character that triggers the paste wrap and the confirm. ESC, the C1 controls, a
- * bare CR, DEL and Ctrl-O are flagged by the engine and refused earlier on `containsEscape` (never
- * re-derived here); a single-line payload is never pasted, since the wrap fires on LF only.
- */
-const TERMINAL_CONTROL = /\n/;
-
-/**
- * THE terminal-block predicate: `content` carries a line feed and `type` can reach the
- * terminal. Shared by {@link wrapForTerminal} and {@link needsTerminalConfirmation} so they cannot disagree.
- *
- * @param type    - Canonical `ArtifactType` literal (looked up via `getEntry`).
- * @param content - The fully variable-resolved text about to be sent.
- * @returns Whether the payload must be pasted as a block and confirmed.
- * @example reachesTerminalAsBlock('Command', 'a\nb') // → true
- */
-function reachesTerminalAsBlock(type: ArtifactType, content: string): boolean {
-    return TERMINAL_CONTROL.test(content) && getEntry(type).contexts.includes('terminal');
-}
-
-/**
- * Wraps terminal-bound content in bracketed-paste markers so a multi-line
- * payload arrives as **one block of text** instead of as keystrokes that
- * submit themselves line by line.
- *
- * `terminal.sendText(content, false)` suppresses only the *trailing* newline;
- * every line feed inside the payload still reaches the shell as if
- * typed (other control characters are refused earlier on `containsEscape`).
- * Bracketed paste (`ESC[200~ … ESC[201~`) makes the receiving program
- * treat everything between as literal text. Nothing runs until the user
- * presses Enter. Applies to every type that can reach the terminal (`Command`
- * and `AIPrompt`); single-line content has nothing to protect.
- *
- * ponytail: assumes the receiving program has bracketed paste enabled — true
- * for bash 4.4+, zsh, fish and the CLI agents this targets. A shell with it
- * disabled would show the markers literally and still run each line, and
- * support cannot be detected from the extension host, which is why
- * {@link needsTerminalConfirmation} still fires.
- *
- * @param type    - Canonical `ArtifactType` literal (looked up via `getEntry`).
- * @param content - The fully variable-resolved text about to be sent.
- * @returns The exact string to hand to `terminal.sendText`.
- *
- * @example
- * wrapForTerminal('AIPrompt', 'a\nb'); // → '\x1b[200~a\nb\x1b[201~'
- * wrapForTerminal('Command', 'a\nb');  // → '\x1b[200~a\nb\x1b[201~'
- * wrapForTerminal('Command', 'ls');    // → 'ls' (single line, nothing to protect)
- */
-export function wrapForTerminal(type: ArtifactType, content: string): string {
-    return reachesTerminalAsBlock(type, content)
-        ? `${BRACKETED_PASTE_START}${content}${BRACKETED_PASTE_END}`
-        : content;
-}
-
-/**
- * Whether `performInsert` should confirm before sending `content` to the
- * terminal.
- *
- * Vault content is untrusted. {@link wrapForTerminal} stops a payload from
- * submitting itself, but bracketed-paste support cannot be detected from the
- * extension host, so a shell with it disabled would still act on each line.
- * This confirmation is the backstop. Same predicate as the wrap.
- *
- * @param type    - Canonical `ArtifactType` literal (looked up via `getEntry`).
- * @param content - The fully variable-resolved text about to be sent.
- * @returns `true` when the confirmation modal should fire.
- *
- * @example
- * needsTerminalConfirmation('AIPrompt', 'line one\nline two'); // → true
- * needsTerminalConfirmation('Command', 'line one\nline two');  // → true
- * needsTerminalConfirmation('Command', 'ls');                  // → false
- */
-export function needsTerminalConfirmation(type: ArtifactType, content: string): boolean {
-    return reachesTerminalAsBlock(type, content);
 }
 
 /**
@@ -267,34 +119,4 @@ export async function persistBlockCode(opts: {
         try { await handleWriteError(e, { onReload }); } catch (x) { out.appendLine(`[persistBlockCode] failed: ${(x as Error).message}`); }
         return undefined;
     }
-}
-
-/** Keys that would reach `Object.prototype` if copied onto a plain `{}`. */
-const UNSAFE_SNAPSHOT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
-/**
- * Copies a `varsSnapshot` payload into a null-prototype map of string values.
- *
- * **The keys are untrusted.** They come from `data-var` attributes rendered
- * from vault-authored content, and the webview's `collectVars()` builds a
- * plain `{}`, so `__proto__` / `constructor` / `prototype` would otherwise
- * reach a host-side object. Rejected outright — never renamed or escaped into
- * something that merely looks safe — and non-string values are dropped rather
- * than coerced, so a hostile payload cannot smuggle an object through.
- *
- * @param raw - The message's `values` field, of unknown shape.
- * @returns A null-prototype `Record<string, string>`; empty when `raw` is not an object.
- *
- * @example
- * sanitiseVarsSnapshot({ 'VK-host': 'localhost', __proto__: 'x' }); // { 'VK-host': 'localhost' }
- */
-export function sanitiseVarsSnapshot(raw: unknown): Record<string, string> {
-    const safe: Record<string, string> = Object.create(null) as Record<string, string>;
-    if (typeof raw !== 'object' || raw === null) { return safe; }
-
-    for (const [key, value] of Object.entries(raw)) {
-        if (UNSAFE_SNAPSHOT_KEYS.has(key)) { continue; }
-        if (typeof value === 'string') { safe[key] = value; }
-    }
-    return safe;
 }

@@ -5,10 +5,13 @@ import type { DraftSource, RenderGateway } from 'md-artifacts-client-lib-ts/feat
 import type { VariablesGateway } from 'md-artifacts-client-lib-ts/features/variables';
 import type { ConfirmPrompt, ConfirmQuestion, MessageCatalog, VaultWatcher } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
+import type { CreateFile } from '../delivery/create-file.js';
+import type { DeliveryAction } from '../delivery/delivery-action.js';
+import type { DeliveryFlow } from '../delivery/delivery-flow.js';
 import type { ContextKeys } from '../kinds/context-keys.js';
 import type { NoteMapper } from '../notes/note-mapper.js';
 import type { ArtifactFormModel } from '../types/artifact-form.types.js';
-import type { EngineErrorData, EngineMethod, EngineParams, EngineResult, RenderWarning } from '../types/engine.types.js';
+import type { EngineErrorData, EngineMethod, EngineParams, EngineResult } from '../types/engine.types.js';
 import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
 import type { ApplyResult, VarSetRef } from '../types/varset.types.js';
 import type { VariablesStore } from '../variables/variables-store.js';
@@ -20,18 +23,34 @@ import { forms } from './bridge.services.js';
  */
 
 /**
+ * What can happen to the note of a preview.
+ *
+ * Pattern: DTO
+ *
+ * @example
+ * const { flow, copy } = getDelivery();
+ */
+export interface DeliveryParts {
+	readonly flow: Pick<DeliveryFlow, 'run'>;
+	readonly insert: DeliveryAction;
+	readonly terminal: DeliveryAction;
+	readonly copy: DeliveryAction;
+	readonly createFile: Pick<CreateFile, 'run'>;
+}
+
+/**
  * The objects of the app that the functions below stand on.
  *
  * Pattern: DTO
  *
  * @example
- * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, writes, artifacts, variables, rendering, notes, store, contextKeys };
+ * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, writes, artifacts, variables, rendering, notes, store, contextKeys, delivery };
  */
 export interface BridgeParts {
 	readonly port: RequestPort;
 	readonly vault: SessionVault;
 	readonly watcher: Pick<VaultWatcher, 'onChange'>;
-	readonly catalog: Pick<MessageCatalog, 'error' | 'warning'>;
+	readonly catalog: Pick<MessageCatalog, 'error'>;
 	readonly errors: ErrorReporter;
 	readonly confirm: ConfirmPrompt;
 	readonly writes: GuardedCreate;
@@ -41,6 +60,7 @@ export interface BridgeParts {
 	readonly notes: NoteMapper;
 	readonly store: VariablesStore;
 	readonly contextKeys: ContextKeys;
+	readonly delivery: DeliveryParts;
 }
 
 /** A note as read: every write takes its `ref`, and a save hands its `layout` back. */
@@ -138,18 +158,6 @@ async function orNotify<T>(send: () => Promise<T>): Promise<T | undefined> {
 // ── Messages and questions ──────────────────────────────────────────────────
 
 /**
- * Shows an engine error.
- *
- * @param e - The engine error.
- * @returns Resolves at once: the message can stay open.
- * @example
- * await notifyEngineError(e);
- */
-export async function notifyEngineError(e: EngineRequestError): Promise<void> {
-	parts().errors.report(e);
-}
-
-/**
  * The text of an engine error. Plain text: callers escape at their sink.
  *
  * @param err - Code with its params.
@@ -159,22 +167,6 @@ export async function notifyEngineError(e: EngineRequestError): Promise<void> {
  */
 export function engineErrorMessage(err: EngineErrorData): string {
 	return parts().catalog.error(err);
-}
-
-/**
- * The text of a render warning.
- *
- * @param w - Code with its params.
- * @returns One localised line.
- * @example
- * engineWarningMessage({ code: 'render.unknown_var', params: { line: '3', name: 'VK-x' } });
- */
-export function engineWarningMessage(w: RenderWarning): string {
-	const { line, name, path: at } = w.params;
-	return parts().catalog.warning({
-		code: w.code,
-		params: { line, ...(name === undefined ? {} : { name }), ...(at === undefined ? {} : { path: at }) },
-	});
 }
 
 /**
@@ -222,6 +214,20 @@ export async function sendWrite<M extends WriteMethod>(method: M, params: Engine
 		await handleWriteError(e, opts);
 		return undefined;
 	}
+}
+
+// ── Delivery ────────────────────────────────────────────────────────────────
+
+/**
+ * What Insert, Copy and Create File use.
+ *
+ * @returns The parts of the app.
+ * @throws EngineRequestError `client.unavailable` when no app is connected.
+ * @example
+ * const { flow, copy } = getDelivery();
+ */
+export function getDelivery(): DeliveryParts {
+	return parts().delivery;
 }
 
 // ── Notes and variable sets ─────────────────────────────────────────────────

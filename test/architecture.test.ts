@@ -14,13 +14,14 @@ const LAYERS: readonly Layer[] = [
 	{ path: 'extension.ts', mayImport: ['vscode', 'app/'] },
 	{
 		path: 'app/', mayImport: [
-			'node:', 'vscode', PACKAGE, 'app/', 'commands/', 'kinds/', 'notes/', 'ports/', 'preview/', 'services/', 'settings/',
-			'shared/', 'types/', 'ui/', 'variables/',
+			'node:', 'vscode', PACKAGE, 'app/', 'commands/', 'delivery/', 'kinds/', 'notes/', 'ports/', 'preview/', 'services/',
+			'settings/', 'shared/', 'types/', 'ui/', 'variables/',
 		],
 	},
 	{ path: 'commands/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'services/', 'types/', 'ui/'] },
 	{ path: 'ui/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'services/', 'types/', 'ui/'] },
 	{ path: 'services/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'services/', 'types/'] },
+	{ path: 'delivery/', mayImport: ['node:', 'vscode', PACKAGE, 'delivery/', 'kinds/', 'ports/', 'shared/', 'types/'] },
 	{ path: 'ports/', mayImport: ['vscode'] },
 	{ path: 'kinds/', mayImport: [PACKAGE, 'kinds/', 'ports/', 'types/'] },
 	{ path: 'notes/', mayImport: [PACKAGE, 'notes/', 'shared/', 'types/'] },

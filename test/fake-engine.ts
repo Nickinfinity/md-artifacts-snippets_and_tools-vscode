@@ -17,7 +17,7 @@ import { VARIABLES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/v
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { connectBridge, type ReadNote } from '../src/app/bridge.js';
+import { connectBridge, type BridgeParts, type ReadNote } from '../src/app/bridge.js';
 import { forms, kinds, variableMapper, varSets } from '../src/app/bridge.services.js';
 import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
 import { ContextKeys } from '../src/kinds/context-keys.js';
@@ -143,6 +143,7 @@ export class FakeEngine implements RequestPort {
             artifacts, variables, rendering: new RenderingFeature().create(this), store,
             notes: new NoteMapper(places, variableMapper),
             contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
+            delivery: {} as BridgeParts['delivery'],  // `PreviewActions` takes its own in a test
         });
         return vscode.Disposable.from(disconnect, store, watcher);
     }

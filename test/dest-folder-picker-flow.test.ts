@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { pickDestFolder, type DestPickerIO } from '../src/ui/panels/destFolderPicker.panel.js';
+import { FolderBrowser, type ListWindow } from '../src/delivery/folder-browser.js';
 
 type Item = vscode.QuickPickItem & { uri?: vscode.Uri; isUse?: boolean; isNew?: boolean };
 
@@ -38,10 +38,18 @@ class FakeHost {
         hide: () => { host.visible = false; host.fireDidHide(); },
         dispose: () => { host.disposeCalls++; if (host.disposed) { return; } host.disposed = true; host.fireDidHide(); },
     };
-    readonly io = {
-        createQuickPick: () => this.qp,
-        showInputBox: () => { this.fireDidHide(); return Promise.resolve(this.boxes.shift()); },
-    } as unknown as DestPickerIO;
+    /** Folders the browser asked the file system to create. */
+    created: string[] = [];
+    readonly browser = new FolderBrowser(
+        { createQuickPick: () => this.qp } as unknown as ListWindow,
+        // The name box: it never calls `validate`, so only the browser's own check stands.
+        { ask: () => { this.fireDidHide(); return Promise.resolve(this.boxes.shift()); } },
+        {
+            readDirectory: uri => vscode.workspace.fs.readDirectory(uri),
+            stat: uri => vscode.workspace.fs.stat(uri),
+            createDirectory: uri => { this.created.push(uri.fsPath); return vscode.workspace.fs.createDirectory(uri); },
+        },
+    );
     constructor() { host = this; }
     /** Selects the row with `label` containing `text` and runs every accept handler to completion. */
     async pick(text: string): Promise<void> {
@@ -72,7 +80,7 @@ suite('destination folder picker — settles through a host-faithful fake', () =
 
     test('(1) "Use this folder" resolves currentDir, not undefined', async () => {
         const h = new FakeHost();
-        const run = pickDestFolder(rootUri, h.io);
+        const run = h.browser.browse(rootUri);
         await h.shownTimes(1);
         await h.pick(USE);
         assert.strictEqual((await run)?.fsPath, root);
@@ -80,7 +88,7 @@ suite('destination folder picker — settles through a host-faithful fake', () =
 
     test('(2) New folder → name → re-shown inside it → Use resolves the new folder', async () => {
         const h = new FakeHost();
-        const run = pickDestFolder(rootUri, h.io);
+        const run = h.browser.browse(rootUri);
         await h.shownTimes(1);
         h.boxes.push('Fresh');
         await h.pick(NEW);
@@ -92,7 +100,7 @@ suite('destination folder picker — settles through a host-faithful fake', () =
 
     test('(3) Escape in the name box re-shows; a later Use works', async () => {
         const h = new FakeHost();
-        const run = pickDestFolder(rootUri, h.io);
+        const run = h.browser.browse(rootUri);
         await h.shownTimes(1);
         h.boxes.push(undefined);
         await h.pick(NEW);
@@ -103,7 +111,7 @@ suite('destination folder picker — settles through a host-faithful fake', () =
 
     test('(4) Escape in the picker resolves undefined', async () => {
         const h = new FakeHost();
-        const run = pickDestFolder(rootUri, h.io);
+        const run = h.browser.browse(rootUri);
         await h.shownTimes(1);
         h.escape();
         assert.strictEqual(await run, undefined);
@@ -111,7 +119,7 @@ suite('destination folder picker — settles through a host-faithful fake', () =
 
     test('(5) a failed createDirectory re-shows and the picker still works', async () => {
         const h = new FakeHost();
-        const run = pickDestFolder(rootUri, h.io);
+        const run = h.browser.browse(rootUri);
         await h.shownTimes(1);
         fs.writeFileSync(path.join(root, 'Blocked'), 'x'); // a file in the way: createDirectory rejects
         h.boxes.push('Blocked');
@@ -123,7 +131,7 @@ suite('destination folder picker — settles through a host-faithful fake', () =
 
     test('(6) dispose is idempotent and does not recurse', async () => {
         const h = new FakeHost();
-        const run = pickDestFolder(rootUri, h.io);
+        const run = h.browser.browse(rootUri);
         await h.shownTimes(1);
         await h.pick(USE);
         await run;
@@ -131,4 +139,19 @@ suite('destination folder picker — settles through a host-faithful fake', () =
         h.qp.dispose();
         assert.ok(h.disposeCalls < 10, `dispose called ${h.disposeCalls}x`);
     });
+
+    for (const name of ['..', 'a/b']) {
+        test(`(7) a hostile name "${name}" one level down, past the box's validator, creates nothing`, async () => {
+            const h = new FakeHost();
+            const run = h.browser.browse(rootUri);
+            await h.shownTimes(1);
+            await h.pick('Web');
+            h.boxes.push(name);
+            await h.pick(NEW);
+            await h.shownTimes(2);
+            assert.deepStrictEqual(h.created, []);
+            await h.pick(USE);
+            assert.strictEqual((await run)?.fsPath, path.join(root, 'Web'));
+        });
+    }
 });

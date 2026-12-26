@@ -21,7 +21,7 @@ const WRITE_PATH_FILES = [
     'ui/panels/artifactPicker/preview.staged.ts',
     'ui/panels/artifactPicker/preview.helpers.ts',
     'ui/panels/artifactPicker/preview.reread.ts',
-    'ui/panels/artifactPicker/preview.createFile.ts',
+    'delivery/create-file.ts',
     'ui/panels/artifactPicker/multiIndex.ts',
     'ui/panels/artifactPicker/varSetController.ts',
 ] as const;

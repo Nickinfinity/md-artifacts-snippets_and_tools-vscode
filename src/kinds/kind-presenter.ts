@@ -1,4 +1,5 @@
 import type { Artifact, ArtifactContext, ArtifactsArray, ArtifactTypeFormConfig, LanguageMode } from '../types/artifact.types.js';
+import type { InsertTarget, InvocationSurface } from '../types/delivery.types.js';
 import type { ArtifactType } from '../types/parsed-artifact.types.js';
 
 /**
@@ -204,10 +205,10 @@ export class KindPresenter {
      *
      * The narrow question the preview renderer needs: may Insert be hidden when no
      * editor tab is open? A `contexts: ['terminal']` row (only `Command` today)
-     * always routes to the terminal — `resolveInsertTarget`'s first rule — so
+     * always routes to the terminal — `insertTarget`'s first rule — so
      * gating its button on an editor would make it uninsertable.
      *
-     * Deliberately *not* `resolveInsertTarget`: that resolver needs an
+     * Deliberately *not* `insertTarget`: that one needs an
      * `InvocationSurface` the renderer does not have, and a both-context type
      * (`AIPrompt`) can still land in an editor, so it must stay gated. Reads
      * `contexts` through `getEntry`, never a second `ARTIFACTS` traversal.
@@ -336,6 +337,32 @@ export class KindPresenter {
     isInContext(type: ArtifactType, surface: Exclude<ArtifactContext, 'all'>): boolean {
         const entry = this.getEntry(type);
         return entry.contexts.includes(surface) || entry.contexts.includes('all');
+    }
+
+    /**
+     * Decides where a delivery writes the text of a type. Three rules:
+     * terminal only → the terminal; editor and terminal → the surface that was
+     * invoked; anything else, `['all']` included → the editor, never the terminal.
+     *
+     * The surface comes in as an argument, fixed by the command id that fired:
+     * VS Code has no predicate for "the terminal has focus".
+     *
+     * @param type - Canonical `ArtifactType` literal.
+     * @param surface - Which menu the command was invoked from.
+     * @returns The surface to write to.
+     * @throws When the type is unknown (via `getEntry`).
+     *
+     * @example
+     * kinds.insertTarget('Command', 'editor');     // → 'terminal'
+     * kinds.insertTarget('Variables', 'terminal'); // → 'editor'
+     * kinds.insertTarget('AIPrompt', 'terminal');  // → 'terminal'
+     */
+    insertTarget(type: ArtifactType, surface: InvocationSurface): InsertTarget {
+        if (this.isTerminalOnly(type)) {
+            return 'terminal';
+        }
+        const { contexts } = this.getEntry(type);
+        return contexts.includes('editor') && contexts.includes('terminal') ? surface : 'editor';
     }
 
     /**

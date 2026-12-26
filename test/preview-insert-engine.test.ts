@@ -1,24 +1,26 @@
 import * as assert from 'node:assert';
 import { NoteRef } from 'md-artifacts-client-lib-ts/core';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import { RenderingFeature, type RenderResult } from 'md-artifacts-client-lib-ts/features/rendering';
+import { CLIENT_MESSAGES, MessageCatalog } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
-import { FakeEngine, RecordingNotifier } from './fake-engine.js';
-import { engineErrorMessage, engineWarningMessage, setSessionVault } from '../src/app/bridge.js';
-import { PreviewActions, type PreviewActionsCallbacks } from '../src/ui/panels/artifactPicker/preview.actions.js';
-import { performInsert, renderForDelivery, type DeliveryIO } from '../src/ui/panels/artifactPicker/preview.insert.js';
-import type { BlockRef } from '../src/ui/panels/artifactPicker/preview.types.js';
-import type { EngineArtifact, Rendered } from '../src/types/engine.types.js';
+import type { DeliveryParts } from '../src/app/bridge.js';
+import { kinds } from '../src/app/bridge.services.js';
+import { BlockLocator } from '../src/delivery/block-locator.js';
+import type { CreateFileRequest, CreateFileResult } from '../src/delivery/create-file.js';
+import type { DeliveryAction, DeliveryTarget } from '../src/delivery/delivery-action.js';
+import { DeliveryFlow } from '../src/delivery/delivery-flow.js';
+import { SendToTerminal } from '../src/delivery/send-to-terminal.js';
+import type { BatchOutcome } from '../src/types/multi-index.types.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
+import { BatchGate } from '../src/ui/panels/artifactPicker/preview.batch.js';
+import { PreviewActions, type PreviewActionsCallbacks } from '../src/ui/panels/artifactPicker/preview.actions.js';
+import { FakeArtifacts, FakeEngine, RecordingNotifier } from './fake-engine.js';
 
 /**
- * T4.1 / T4.2 — Insert and Copy render through `artifact.render`; a terminal send of
- * `containsEscape` output is refused (D-11). Sinks asserted: sendText, terminal(), confirm, clipboard, toasts.
+ * What `PreviewActions` still decides: which action gets the text, when the preview closes, and the
+ * settling of a batch. Rendering, sinks and files have their own suites (delivery-flow,
+ * send-to-terminal, create-file-engine).
  */
-
-const CASES = path.join(__dirname, '../../test/fixtures/engine/op-cases/artifact.render');
-const caseJson = (n: string): { params: Record<string, unknown>; expect: Rendered } => JSON.parse(fs.readFileSync(path.join(CASES, `${n}.json`), 'utf8'));
-const SINGLE: BlockRef = { kind: 'single' };
 
 function artifact(type = 'Snippet', over: Partial<ParsedArtifactFile> = {}): ParsedArtifactFile {
     return {
@@ -30,231 +32,128 @@ function artifact(type = 'Snippet', over: Partial<ParsedArtifactFile> = {}): Par
 
 suite('Insert / Copy → artifact.render', () => {
     let fake: FakeEngine;
-    let dispose: () => void;
-    let toasts: string[];
-    let sent: { text: string; addNewLine: boolean | undefined }[];
-    let terminals: number, confirms: number, confirmAnswer: boolean;
-    let warnings: string[], clip: string[], infos: string[];
+    let log: string[], toasts: string[], sent: string[];
+    let files: CreateFileRequest[], created: CreateFileResult;
+    let batch: BatchGate;
 
-    const io = (): DeliveryIO => ({
-        terminal: () => { terminals++; return { sendText: (text: string, addNewLine?: boolean) => { sent.push({ text, addNewLine }); }, show: () => undefined }; },
-        showWarning: m => { warnings.push(m); },
-        writeClipboard: t => { clip.push(t); return Promise.resolve(); },
-        showInfo: m => { infos.push(m); },
+    const recording = (name: string): DeliveryAction => ({
+        deliver: ({ text }: RenderResult, { type }: DeliveryTarget) => { log.push(`${name} ${type} ${text}`); return Promise.resolve(); },
     });
-    const renders = (): { params: Record<string, unknown> }[] => fake.received.filter(r => r.method === 'artifact.render') as { params: Record<string, unknown> }[];
-    const reads = (): unknown[] => fake.received.filter(r => r.method === 'artifact.read');
-    const reply = (output: string, containsEscape = false, w: Rendered['warnings'] = []): void => {
-        fake.on('artifact.render', () => ({ result: { output, warnings: w, containsEscape } }));
+    /** The real flow over the fake engine, with recording actions. */
+    const parts = (over: Partial<DeliveryParts> = {}): DeliveryParts => {
+        const notifier = new RecordingNotifier(toasts);
+        return {
+            flow: new DeliveryFlow(new RenderingFeature().create(fake), new BlockLocator(new FakeArtifacts(fake).gateway()),
+                new MessageCatalog([CLIENT_MESSAGES]), notifier, { report: e => { toasts.push(e.data.code); } }),
+            insert: recording('insert'), terminal: recording('terminal'), copy: recording('copy'),
+            createFile: { run: request => { files.push(request); return Promise.resolve(created); } },
+            ...over,
+        };
     };
-    const bag = (a: ParsedArtifactFile, surface: 'editor' | 'terminal' = 'editor', blockRef: BlockRef = SINGLE): PreviewActionsCallbacks => ({
-        rootFs: '/v', targetEditor: undefined, invocationSurface: surface, batch: { isArmed: false } as never,
-        getCurrentArtifact: () => a, setCurrentArtifact: () => undefined, getBlockRef: () => blockRef,
-        getModeController: () => undefined, setCache: () => undefined, post: () => undefined,
-        dispose: () => undefined, closePicker: () => undefined,
-    });
+    const actions = (a: ParsedArtifactFile, surface: 'editor' | 'terminal' = 'editor', over: Partial<DeliveryParts> = {}): PreviewActions => {
+        const bag: PreviewActionsCallbacks = {
+            rootFs: '/v', targetEditor: undefined, invocationSurface: surface, batch,
+            getCurrentArtifact: () => a, setCurrentArtifact: () => undefined, getBlockRef: () => ({ kind: 'single' }),
+            getModeController: () => undefined, setCache: () => undefined, post: () => undefined,
+            dispose: () => { log.push('dispose'); }, closePicker: () => { log.push('closePicker'); },
+        };
+        return new PreviewActions(bag, () => parts(over));
+    };
+    const requests = (method: string): unknown[] => fake.received.filter(r => r.method === method);
+    const settled = (): Promise<void> => new Promise(done => { setTimeout(done, 0); });
 
     setup(() => {
-        toasts = []; sent = []; terminals = 0; confirms = 0; confirmAnswer = true; warnings = []; clip = []; infos = [];
-        fake = new FakeEngine();
-        const h = fake.connect({
-            notifier: new RecordingNotifier(toasts),
-            confirm: { ask: () => { confirms++; return Promise.resolve(confirmAnswer); } },
-        });
-        setSessionVault('/v');
-        dispose = () => { setSessionVault(undefined); h.dispose(); };
-    });
-    teardown(() => { dispose(); });
-
-    const renderOf = async (a = artifact(), code = 'x', vars: unknown = {}, ref: BlockRef = SINGLE): Promise<Rendered> => {
-        const r = await renderForDelivery(a, code, vars, ref, io());
-        assert.ok(r);
-        return r;
-    };
-    const refusal = (): string => engineErrorMessage({ code: 'render.contains_escape', params: {} });
-
-    // ── T4.1 ─────────────────────────────────────────────────────────────────
-
-    test('🔒 containsEscape + terminal ⇒ nothing sent, no terminal, no confirm, one localised toast', async () => {
-        reply(caseJson('ok_escape').expect.output, true);
-        const r = await renderOf();
-        await performInsert(undefined, 'Command', r, 'editor', io());
-        assert.strictEqual(sent.length, 0);
-        assert.strictEqual(terminals, 0);
-        assert.strictEqual(confirms, 0);
-        assert.deepStrictEqual(toasts, [refusal()]);
-
-        // Multi-line AIPrompt from the terminal: the confirm would fire, so order is observable.
-        toasts.length = 0;
-        const multi: Rendered = { output: 'a\n\x1b[31mb', warnings: [], containsEscape: true };
-        await performInsert(undefined, 'AIPrompt', multi, 'terminal', io());
-        assert.strictEqual(sent.length, 0);
-        assert.strictEqual(terminals, 0);
-        assert.strictEqual(confirms, 0);
-        assert.deepStrictEqual(toasts, [refusal()]);
-    });
-
-    test('🔒 containsEscape absent or non-boolean ⇒ refused (fail closed on an unguarded engine reply)', async () => {
-        for (const bad of [undefined, 'false', 0, null]) {
-            toasts.length = 0;
-            // Test-only cast: engine replies are not shape-guarded, so the field can be anything.
-            const r = { output: 'echo a\rtouch x', warnings: [], containsEscape: bad } as unknown as Rendered;
-            await performInsert(undefined, 'Command', r, 'editor', io());
-            assert.strictEqual(sent.length, 0);
-            assert.strictEqual(terminals, 0);
-            assert.strictEqual(confirms, 0);
-            assert.deepStrictEqual(toasts, [refusal()]);
-        }
-    });
-
-    test('🔒 paired: containsEscape false ⇒ exactly one sendText', async () => {
-        await performInsert(undefined, 'Command', { output: 'ls', warnings: [], containsEscape: false }, 'editor', io());
-        assert.strictEqual(sent.length, 1);
-        assert.strictEqual(toasts.length, 0);
-    });
-
-    test('🔒 staged ESC rides params.code verbatim; extension has no ESC scan of its own', async () => {
-        reply('ok');
-        await renderOf(artifact(), 'a\x1b[31mb');
-        assert.strictEqual(renders()[0].params['code'], 'a\x1b[31mb');
-        const src = fs.readFileSync(path.join(__dirname, '../../src/ui/panels/artifactPicker/preview.insert.ts'), 'utf8')
-            .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-        assert.ok(!/\\x1b|\\u001b|\\x9b|\\u009b/i.test(src), 'preview.insert.ts spells an escape literal');
-    });
-
-    test('editor target + containsEscape ⇒ output is inserted', async () => {
-        const doc = await vscode.workspace.openTextDocument({ content: '', language: 'plaintext' });
-        const editor = await vscode.window.showTextDocument(doc);
-        await performInsert(editor, 'Snippet', { output: 'E\x1b[0m', warnings: [], containsEscape: true }, 'editor', io());
-        assert.strictEqual(doc.getText(), 'E\x1b[0m');
-        assert.strictEqual(toasts.length, 0);
-    });
-
-    test('params: single has no block key; typed values pass raw; hostile keys dropped', async () => {
-        const c = caseJson('ok_code');
-        reply(c.expect.output);
-        await renderOf(artifact(), 'hi <VK-name>', { 'VK-name': 'bob' });
-        assert.deepStrictEqual(renders()[0].params, c.params);
-
-        const read = { filePath: 'x', fileName: 'multi', relativePath: 'multi.md', frontmatter: { artifactType: 'AIAgentsConfig' }, code: '', vars: [], hash: 'h',
-            blocks: [{ heading: 'One', description: '', code: 'a', vars: [] }, { heading: 'Two', description: '', code: 'b', vars: [] }] } as unknown as EngineArtifact;
-        fake.on('artifact.read', () => ({ result: read }));
-        await renderOf(artifact('AIAgentsConfig', { ref: new NoteRef('AIAgentsConf/multi.md', 'h1') }), 'b', {}, { kind: 'multi', heading: 'Two' });
-        assert.strictEqual(renders()[1].params['block'], 1);
-
-        await renderOf(artifact(), 'x', JSON.parse('{"VK-name":"","__proto__":"x","n":1}'));
-        assert.deepStrictEqual(renders()[2].params['values'], { 'VK-name': '' });
-    });
-
-    test('AIPrompt + terminal + multi-line: confirm true ⇒ bracketed paste; false ⇒ nothing', async () => {
-        const r: Rendered = { output: 'a\nb', warnings: [], containsEscape: false };
-        await performInsert(undefined, 'AIPrompt', r, 'terminal', io());
-        assert.deepStrictEqual(sent, [{ text: '\x1b[200~a\nb\x1b[201~', addNewLine: false }]);
-        sent.length = 0; confirmAnswer = false;
-        await performInsert(undefined, 'AIPrompt', r, 'terminal', io());
-        assert.strictEqual(sent.length, 0);
-    });
-
-    test('multi-line Command waits for Enter: confirm, then one bracketed paste', async () => {
-        const r: Rendered = { output: 'echo 1\necho 2', warnings: [], containsEscape: false };
-        await performInsert(undefined, 'Command', r, 'editor', io());
-        assert.deepStrictEqual(sent, [{ text: '\x1b[200~echo 1\necho 2\x1b[201~', addNewLine: false }]);
-        assert.strictEqual(confirms, 1);
-        sent.length = 0; confirmAnswer = false;
-        await performInsert(undefined, 'Command', r, 'editor', io());
-        assert.deepStrictEqual(sent, []);
-    });
-
-    test('🔒 containsEscape on a multi-line Command: refused before the confirm', async () => {
-        toasts.length = 0;
-        await performInsert(undefined, 'Command', { output: 'a\n\x1b[31mb', warnings: [], containsEscape: true }, 'editor', io());
-        assert.strictEqual(confirms, 0);
-        assert.strictEqual(terminals, 0);
-        assert.deepStrictEqual(sent, []);
-        assert.deepStrictEqual(toasts, [refusal()]);
-    });
-
-    test('🔒 CR / tab with containsEscape false: sent plain, zero confirms (the engine flag is the gate); LF still confirms + wraps', async () => {
-        await performInsert(undefined, 'Command', { output: 'echo a\rtouch x', warnings: [], containsEscape: false }, 'editor', io());
-        assert.strictEqual(confirms, 0);
-        assert.deepStrictEqual(sent, [{ text: 'echo a\rtouch x', addNewLine: false }]);
-
-        sent.length = 0;
-        await performInsert(undefined, 'Command', { output: 'echo\ta', warnings: [], containsEscape: false }, 'editor', io());
-        assert.strictEqual(confirms, 0);
-        assert.deepStrictEqual(sent, [{ text: 'echo\ta', addNewLine: false }]);
-
-        sent.length = 0;
-        await performInsert(undefined, 'Command', { output: 'a\nb', warnings: [], containsEscape: false }, 'editor', io());
-        assert.strictEqual(confirms, 1);
-        assert.deepStrictEqual(sent, [{ text: '\x1b[200~a\nb\x1b[201~', addNewLine: false }]);
-    });
-
-    test('warnings ⇒ one joined toast, result still returned', async () => {
-        const c = caseJson('ok_unknown');
-        fake.on('artifact.render', () => ({ result: c.expect }));
-        const r = await renderOf();
-        assert.strictEqual(r.output, c.expect.output);
-        assert.deepStrictEqual(warnings, [c.expect.warnings.map(engineWarningMessage).join('\n')]);
+        log = []; toasts = []; sent = []; files = []; created = { kind: 'cancelled' }; batch = new BatchGate();
+        fake = new FakeEngine().on('artifact.render', () => ({ result: { output: 'OUT', warnings: [], containsEscape: false } }));
     });
 
     test('errors: path.not_found ⇒ undefined + one toast; no engine meta ⇒ no render, no read', async () => {
         fake.on('artifact.render', () => ({ error: { code: 'path.not_found', params: { path: 'Snippets/nope.md' } } }));
-        assert.strictEqual(await renderForDelivery(artifact(), 'x', {}, SINGLE, io()), undefined);
-        assert.strictEqual(toasts.length, 1);
-        assert.strictEqual(sent.length, 0);
+        await actions(artifact()).handleInsert({ code: 'x', vars: {} });
+        assert.deepStrictEqual(toasts, ['path.not_found']);
+        assert.deepStrictEqual(log, [], 'nothing delivered, the preview stays open');
 
-        const before = renders().length;
-        const bare = artifact('Snippet');
+        const bare = artifact();
         delete bare.ref;
-        assert.strictEqual(await renderForDelivery(bare, 'x', {}, { kind: 'multi', heading: 'Two' }, io()), undefined);
-        assert.strictEqual(renders().length, before);
-        assert.strictEqual(reads().length, 0);
+        await actions(bare).handleInsert({ code: 'x', vars: {} });
+        await actions(bare).handleCopy({ code: 'x', vars: {} });
+        assert.strictEqual(requests('artifact.render').length, 1);
+        assert.strictEqual(requests('artifact.read').length, 0);
+        assert.deepStrictEqual(log, []);
     });
 
     test('🔒 double-click: one render and one sendText', async () => {
         let release!: () => void;
         const gate = new Promise<void>(res => { release = res; });
         fake.on('artifact.render', async () => { await gate; return { result: { output: 'echo 1', warnings: [], containsEscape: false } }; });
-        const a = artifact('Command');
-        const actions = new PreviewActions(bag(a, 'terminal'), io());
-        const first = actions.handleInsert({ code: 'echo 1', vars: {} });
-        const second = actions.handleInsert({ code: 'echo 1', vars: {} });
+        const terminal = new SendToTerminal({ ask: () => Promise.resolve(true) }, { report: () => undefined }, kinds, {
+            target: () => ({ sendText: (text: string) => { sent.push(text); }, show: () => undefined }), hasActive: () => true,
+        });
+        const preview = actions(artifact('Command'), 'terminal', { terminal });
+        const clicks = [preview.handleInsert({ code: 'echo 1', vars: {} }), preview.handleInsert({ code: 'echo 1', vars: {} })];
         release();
-        await Promise.all([first, second]);
-        await new Promise(res => setTimeout(res, 20));
-        assert.strictEqual(renders().length, 1);
-        assert.strictEqual(sent.length, 1);
+        await Promise.all(clicks);
+        assert.strictEqual(requests('artifact.render').length, 1);
+        assert.deepStrictEqual(sent, ['echo 1']);
     });
 
-    // ── T4.2 ─────────────────────────────────────────────────────────────────
-
-    test('Copy: clipboard gets the engine output verbatim, one info', async () => {
-        reply('ENGINE-OUT');
-        await new PreviewActions(bag(artifact()), io()).handleCopy({ code: 'hi <VK-name>', vars: { 'VK-name': 'bob' } });
-        assert.deepStrictEqual(clip, ['ENGINE-OUT']);
-        assert.strictEqual(infos.length, 1);
+    test('🔒 only a type that can reach the terminal gets the terminal action', async () => {
+        const rows = [
+            ['Snippet', 'terminal', 'insert'], ['Snippet', 'editor', 'insert'], ['Variables', 'terminal', 'insert'],
+            ['Command', 'editor', 'terminal'], ['Command', 'terminal', 'terminal'],
+            ['AIPrompt', 'editor', 'insert'], ['AIPrompt', 'terminal', 'terminal'],
+        ] as const;
+        for (const [type, surface, action] of rows) {
+            log.length = 0;
+            await actions(artifact(type), surface).handleInsert({ code: 'x', vars: {} });
+            assert.strictEqual(log.at(-1), `${action} ${type} OUT`, `${type} from the ${surface}`);
+        }
     });
 
-    test('Copy: warning toast and clipboard still written', async () => {
-        const c = caseJson('ok_unknown');
-        fake.on('artifact.render', () => ({ result: c.expect }));
-        await new PreviewActions(bag(artifact()), io()).handleCopy({ code: 'x', vars: {} });
-        assert.strictEqual(warnings.length, 1);
-        assert.deepStrictEqual(clip, [c.expect.output]);
+    test('Insert closes preview and picker after the render, before the delivery; Copy closes nothing', async () => {
+        await actions(artifact()).handleInsert({ code: 'x', vars: {} });
+        assert.deepStrictEqual(log, ['dispose', 'closePicker', 'insert Snippet OUT']);
+        log.length = 0;
+        await actions(artifact()).handleCopy({ code: 'x', vars: {} });
+        assert.deepStrictEqual(log, ['copy Snippet OUT']);
     });
 
-    test('Copy: engine error ⇒ no clipboard, no info, one toast', async () => {
-        fake.on('artifact.render', () => ({ error: { code: 'path.not_found', params: { path: 'x' } } }));
-        await new PreviewActions(bag(artifact()), io()).handleCopy({ code: 'x', vars: {} });
-        assert.strictEqual(clip.length, 0);
-        assert.strictEqual(infos.length, 0);
-        assert.strictEqual(toasts.length, 1);
+    test('the staged code and the typed values are what is rendered; without a code the note\'s own', async () => {
+        await actions(artifact()).handleCopy({ code: 'STAGED', vars: { 'VK-name': 'bob' } });
+        await actions(artifact()).handleCopy({ vars: {} });
+        assert.deepStrictEqual((requests('artifact.render') as { params: unknown }[]).map(r => r.params), [
+            { path: 'Snippets/hello.md', code: 'STAGED', values: { 'VK-name': 'bob' } },
+            { path: 'Snippets/hello.md', code: 'hi <VK-name>', values: {} },
+        ]);
     });
 
-    test('Copy: staged msg.code is what params.code carries', async () => {
-        reply('o');
-        await new PreviewActions(bag(artifact()), io()).handleCopy({ code: 'STAGED', vars: {} });
-        assert.strictEqual(renders()[0].params['code'], 'STAGED');
+    test('a whole-file type goes to Create File with the defaults filled in; only a written file closes', async () => {
+        const note = artifact('Template', { vars: [{ name: 'VK-a', defaultValue: '1' }, { name: 'VK-b', defaultValue: '2' }] });
+        await actions(note).handleInsert({ code: note.code, vars: { 'VK-a': 'typed' } });
+        await settled();
+        assert.strictEqual(requests('artifact.render').length, 0);
+        assert.deepStrictEqual(files.map(f => [f.values, f.destDir, f.openAfterWrite]), [[{ 'VK-a': 'typed', 'VK-b': '2' }, undefined, true]]);
+        assert.deepStrictEqual(log, []);
+
+        created = { kind: 'written', filePath: '/ws/x.ts' };
+        await actions(note).handleInsert({ code: note.code, vars: {} });
+        await settled();
+        assert.deepStrictEqual(log, ['dispose', 'closePicker']);
+    });
+
+    test('a batch step pins the folder, opens no tab, closes nothing and settles: written, or skipped', async () => {
+        const note = artifact('Template', { vars: [{ name: 'VK-a', defaultValue: '1' }] });
+        const folder = vscode.Uri.file('/ws/src');
+        const step = async (result: CreateFileResult): Promise<BatchOutcome> => {
+            created = result;
+            const outcome = batch.arm(folder);
+            await actions(note).handleInsert({ code: note.code, vars: {} });
+            return outcome;
+        };
+        assert.deepStrictEqual(await step({ kind: 'written', filePath: '/ws/src/x.ts' }), { kind: 'written', vars: { 'VK-a': '1' }, filePath: '/ws/src/x.ts' });
+        assert.deepStrictEqual(await step({ kind: 'cancelled' }), { kind: 'skipped' });
+        assert.deepStrictEqual(await step({ kind: 'error' }), { kind: 'skipped' });
+        assert.ok(files.every(f => f.destDir === folder && !f.openAfterWrite));
+        assert.deepStrictEqual(log, []);
     });
 });

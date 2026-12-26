@@ -89,7 +89,7 @@ const servicesDir = path.join(srcRoot, 'services');
  * @returns The file's source text, comments removed.
  *
  * @example
- * readStripped('/repo/src/services/template.service.ts'); // → 'export function …'
+ * readStripped('/repo/src/services/preview-mode.service.ts'); // → 'export function …'
  */
 function readStripped(file: string): string {
     return stripComments(fs.readFileSync(file, 'utf8'));
@@ -118,8 +118,8 @@ function rel(file: string): string {
  *
  * `(?!\$)` in P2/P3 excludes `$(codicon) ${runtime}` template values, which
  * must **not** be wrapped — five of them live in `src/ui`
- * (`destFolderPicker.panel.ts`, `navigator.ts`,
- * `multiIndex.dest.ts`, `navigator.helpers.ts` ×2). `(?!\2)` excludes
+ * (`navigator.ts`,
+ * `navigator.helpers.ts` ×2). `(?!\2)` excludes
  * empty-string data-model fields (`description: ''`), which appear in all
  * three scopes; without it P2 is unsatisfiable for every task.
  */
@@ -154,7 +154,7 @@ const PATTERNS: ReadonlyArray<{ re: RegExp; message: string }> = [
  * @returns Nothing; throws `AssertionError` on the first violation.
  *
  * @example
- * assertLocalised('/repo/src/services/template.service.ts');
+ * assertLocalised('/repo/src/services/preview-mode.service.ts');
  */
 function assertLocalised(file: string): void {
     const src = readStripped(file);
@@ -222,12 +222,10 @@ suite('l10n sources — src/commands', () => {
 });
 
 /**
- * The services: all three stay `vscode`-free. The classes that replaced the others are pinned by {@link VSCODE_USERS}.
+ * The one service left stays `vscode`-free. The classes that replaced the others are pinned by {@link VSCODE_USERS}.
  */
 const VSCODE_FREE: readonly string[] = [
     'preview-mode.service.ts',
-    'template.service.helpers.ts',
-    'template.service.ts',
 ];
 
 /** Folders of plain classes, and the only files in them that may import `vscode`. */
@@ -253,7 +251,7 @@ suite('l10n sources — src/services', () => {
     // "has no `from 'vscode'`" and then asserted that same predicate — vacuous
     // by construction: a service that GAINS the import silently leaves the set
     // instead of failing. Pinning the names is what makes it a real guard.
-    test('the vscode-free service set is exactly the three named — localise at the caller, never here', () => {
+    test('the vscode-free service set is exactly the one named — localise at the caller, never here', () => {
         const derived = fs.readdirSync(servicesDir)
             .filter(f => f.endsWith('.ts') && !fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
             .sort();
@@ -263,7 +261,7 @@ suite('l10n sources — src/services', () => {
 });
 
 // These folders sit outside the three scans above, so a raw-literal toast there would pass the gate.
-for (const folder of ['app', 'kinds', 'notes', 'ports', 'preview', 'services', 'settings', 'shared', 'variables']) {
+for (const folder of ['app', 'delivery', 'kinds', 'notes', 'ports', 'preview', 'services', 'settings', 'shared', 'variables']) {
     suite(`l10n sources — src/${folder}`, () => {
         test(`every .ts under src/${folder} routes its user-facing strings through vscode.l10n.t`, () => {
             const files = collectTsFiles(path.join(srcRoot, folder));

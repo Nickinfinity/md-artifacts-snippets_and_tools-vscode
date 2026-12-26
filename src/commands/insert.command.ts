@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { ARTIFACTS } from '../types/constants.js';
 import type { Artifact } from '../types/artifact.types.js';
 import { openArtifactPicker } from '../ui/panels/artifactPicker.panel.js';
-import type { InvocationSurface } from '../ui/panels/artifactPicker/preview.helpers.js';
+import type { InvocationSurface } from '../types/delivery.types.js';
 
 /**
  * Derives the VS Code command ID for an artifact's insert command.
@@ -34,7 +34,7 @@ export function artifactCommandId(dir: string): string {
  * (VS Code exposes no terminal-focus API), so T3 cannot resolve the insert
  * target from live focus state. Instead the invocation surface is captured
  * statically: a distinct command ID per surface, wired to a distinct
- * `package.json` menu entry, tells `performInsert` which menu the user
+ * `package.json` menu entry, tells the delivery which menu the user
  * actually clicked.
  *
  * @param dir - The artifact's `dir` field (e.g. `'AIPrompts'`).
@@ -122,7 +122,7 @@ export function registerInsertCommands(context: vscode.ExtensionContext): void {
 
         // Both-context types (only AIPrompt today) get a dedicated terminal-surface
         // command — package.json points the terminal menus at this id instead of the
-        // base one, so performInsert can tell which menu the user actually clicked (T3).
+        // base one, so the delivery can tell which menu the user actually clicked (T3).
         if (artifact.contexts.includes('editor') && artifact.contexts.includes('terminal')) {
             register(artifactTerminalCommandId(artifact.dir), artifact, 'terminal');
         }
