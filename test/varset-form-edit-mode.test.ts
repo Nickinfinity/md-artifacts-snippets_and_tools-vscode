@@ -27,7 +27,7 @@ function bodyOnly(html: string): string {
 
 /**
  * Reset ONCE, deliberately, after W7: the tags field became editable in both
- * forms (`shared/tagsField.ts`), which legitimately changed create-mode markup —
+ * forms (`shared/tags-field-view.ts`), which legitimately changed create-mode markup —
  * the read-only `<div class="tags-row"></div>` gained an `id` and an input. The
  * diff was inspected line by line and contained *only* that field; the pair
  * rows stayed byte-identical, because the add/remove row affordance is gated to

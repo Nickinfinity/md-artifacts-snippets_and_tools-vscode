@@ -5,8 +5,8 @@ import {
     type ViewTarget,
     type MainViewPreviewState,
 } from '../src/ui/views/mainView.preview.js';
-import { renderCodeHtml, renderCodeRowsHtml } from '../src/app/bridge.services.js';
-import { renderMultiBlockPreviewHtml, renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { multiBlockPreviewView, previewView } from '../src/app/bridge.services.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 
 /**
@@ -19,6 +19,9 @@ import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
  * verbatim — no second renderer, no second client script — so its output is
  * pinned byte-for-byte against calling those renderers directly.
  */
+
+/** What the pane hands a view. */
+const PAGE = { nonce: 'test-nonce', cspSource: "'self'", styles: new Html().styleLinks(['base.css']) };
 
 /** Minimal single-block fixture, matching the shape `preview-copy.test.ts` uses. */
 function fixture(overrides: Partial<ParsedArtifactFile['frontmatter']> = {}): ParsedArtifactFile {
@@ -92,18 +95,17 @@ suite('mainView.preview — renderMainViewPreviewHtml (dispatch only, no second 
         assert.ok(html.includes('Select a file to preview'));
     });
 
-    test('single-block state is byte-identical to calling renderPreviewHtml directly', () => {
+    test('single-block state is byte-identical to calling PreviewView directly', () => {
         const artifact = fixture();
         const state: MainViewPreviewState = { kind: 'single', artifact };
         const viaDispatch = renderMainViewPreviewHtml(state, 'base.css', "'self'", 'test-nonce');
 
-        const rows = renderCodeRowsHtml(artifact.code, artifact.frontmatter.language);
-        const viaDirect = renderPreviewHtml(artifact, rows, 'test-nonce', 'base.css', "'self'", {});
+        const viaDirect = previewView.render({ artifact }, PAGE);
 
         assert.strictEqual(viaDispatch, viaDirect);
     });
 
-    test('multi-block state is byte-identical to calling renderMultiBlockPreviewHtml directly', () => {
+    test('multi-block state is byte-identical to calling MultiBlockPreviewView directly', () => {
         const artifact: ParsedArtifactFile = {
             ...fixture(),
             blocks: [
@@ -113,13 +115,7 @@ suite('mainView.preview — renderMainViewPreviewHtml (dispatch only, no second 
         };
         const viaDispatch = renderMainViewPreviewHtml({ kind: 'multi', artifact }, 'base.css', "'self'", 'test-nonce');
 
-        const highlightedBlocks = artifact.blocks.map(b => ({
-            heading:     b.heading,
-            codeHtml:    renderCodeHtml(b.code, b.fenceLang ?? artifact.frontmatter.language),
-            vars:        b.vars,
-            description: b.description,
-        }));
-        const viaDirect = renderMultiBlockPreviewHtml(artifact, highlightedBlocks, 'base.css', "'self'");
+        const viaDirect = multiBlockPreviewView.render({ artifact }, PAGE);
 
         assert.strictEqual(viaDispatch, viaDirect);
     });

@@ -1,7 +1,6 @@
 import * as assert from 'node:assert';
 import { NoteRef } from 'md-artifacts-client-lib-ts/core';
 import { saveVarsEdit } from '../src/commands/open-vars-edit.helpers.js';
-import { writeVarSetFromForm } from '../src/ui/panels/artifactPicker/varSetController.js';
 import { FakeArtifacts } from './fake-engine.js';
 import { handleVarSetFormMessage, type VarSetFormCallbacks } from '../src/ui/panels/varsetForm/varsetForm.panel.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
@@ -99,15 +98,4 @@ suite('var-set form panel — closes only when the write succeeded (Q2)', () => 
             assert.strictEqual(b.closed(), 1);
         });
     }
-});
-
-suite('var-set create form — title rule is the engine\'s (varsets.save)', () => {
-    const eng = useVarsEngine();
-    test('blank title: exactly one varsets.save, vars.bad_title toast, write false (form stays open)', async () => {
-        eng().fake.on('varsets.save', () => ({ error: { code: 'vars.bad_title', params: {} } }));
-        const ok = await writeVarSetFromForm({ title: '  ', description: '', tags: [], pairs: [['VK-a', '1']] });
-        assert.strictEqual(ok, false);
-        assert.strictEqual(eng().calls('varsets.save').length, 1);
-        assert.strictEqual(eng().toasts.length, 1);
-    });
 });

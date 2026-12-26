@@ -37,7 +37,7 @@ literal as a bug.
   sanitised.
 - `ui/panels/artifactPicker/preview.actions.ts` — `handleInsert` branches once on
   `writesWholeFile(type)` into the shared `handleCreateFile`;
-  `preview.render.ts` labels the button from the same call, so label and
+  `preview/preview-view.ts` labels the button from the same call, so label and
   behaviour cannot drift. `navigator.ts` routes 2+ block files with
   `forcesSingleBlock(type)`, so a malformed multi-block template lands on the
   single preview where the D1 error surfaces.
@@ -64,7 +64,7 @@ with a code per link).
 |---|---|
 | `artifactPicker/multiIndex.ts` | `MultiIndexRunner` — asks `index.plan`, previews each step, carries a submitted value into later steps' defaults (one-line inline), `summariseRun` |
 | `delivery/destination-picker.ts` | `DestinationPicker.choose` — QuickPick over the engine's candidates + `Browse…` |
-| `artifactPicker/preview.batch.ts` | `BatchGate` — the one-shot promise the sequencer awaits |
+| `preview/batch-gate.ts` | `BatchGate` — the one-shot promise the sequencer awaits |
 | `delivery/create-file.ts` | `CreateFile` — one path for single and batch writes (`artifact.write_file`) |
 | `ui/views/createIndexRunner.ts` | Create-from-capture index through `index.create` |
 | `types/multi-index.types.ts` | `IndexStep` · `DestCandidate` · `BatchOutcome` · `RunTally` |

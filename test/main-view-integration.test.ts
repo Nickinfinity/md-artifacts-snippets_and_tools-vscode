@@ -5,7 +5,11 @@ import { MainViewProvider } from '../src/ui/views/mainView.provider.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import { PreviewPanelController } from '../src/ui/panels/artifactPicker/preview.js';
 import { ensureView, type MainViewPreviewState } from '../src/ui/views/mainView.preview.js';
+import type { PreviewParts } from '../src/app/bridge.js';
 import { getPreviewTarget } from '../src/app/bridge.services.js';
+
+/** These cases write no block and apply no set, so the preview gets nothing from an app. */
+const NO_APP = {} as PreviewParts;
 
 /** A minimal single-block artifact whose code renders visible `.code-line-row`s. */
 function fakeArtifact(): ParsedArtifactFile {
@@ -214,7 +218,6 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
 
         const controller = new PreviewPanelController({
             extensionUri: vscode.Uri.file('/ext'),
-            rootFs: '/v',
             targetEditor: undefined,
             setCache: () => { /* no cache in this test */ },
             onDispose: () => { /* no navigator here */ },
@@ -226,7 +229,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
             closePicker: () => { /* not exercised */ },
             storageUri: vscode.Uri.file('/storage'),
             invocationSurface: 'editor',
-        });
+        }, NO_APP);
 
         // Artifact A's update queues while the pane is hidden.
         host.post({ command: 'fileUpdated', artifact: 'A' });
@@ -266,7 +269,6 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
 
         const controller = new PreviewPanelController({
             extensionUri: vscode.Uri.file('/ext'),
-            rootFs: '/v',
             targetEditor: undefined,
             setCache: () => { /* no cache in this test */ },
             onDispose: () => { disposed = true; },
@@ -282,7 +284,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
             closePicker: () => { /* not exercised */ },
             storageUri: vscode.Uri.file('/storage'),
             invocationSurface: 'editor',
-        });
+        }, NO_APP);
 
         await controller.showPreview(fakeArtifact());
 
@@ -307,7 +309,6 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
 
         const controller = new PreviewPanelController({
             extensionUri: vscode.Uri.file('/ext'),
-            rootFs: '/v',
             targetEditor: undefined,
             setCache: () => { /* no cache in this test */ },
             onDispose: () => { /* no navigator here */ },
@@ -319,7 +320,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
             closePicker: () => { /* not exercised */ },
             storageUri: vscode.Uri.file('/storage'),
             invocationSurface: 'editor',
-        });
+        }, NO_APP);
 
         await controller.showPreview(fakeArtifact());
         await controller.showPreview(fakeArtifact());
@@ -340,7 +341,6 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
     function targetController(ensureView: () => Promise<void> = async () => { /* pane live */ }) {
         return new PreviewPanelController({
             extensionUri: vscode.Uri.file('/ext'),
-            rootFs: '/v',
             targetEditor: undefined,
             setCache: () => { /* no cache here */ },
             onDispose: () => { /* no navigator here */ },
@@ -352,7 +352,7 @@ suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
             closePicker: () => { /* not exercised */ },
             storageUri: vscode.Uri.file('/storage'),
             invocationSurface: 'editor',
-        });
+        }, NO_APP);
     }
 
     test('dispose() releases the Variables-pane target (H1.4)', async () => {

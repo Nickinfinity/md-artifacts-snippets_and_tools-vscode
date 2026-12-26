@@ -197,14 +197,14 @@ suite('varset form panel — edit-mode save: callback-not-called assertions', ()
     });
 });
 
-suite('varset form panel — create-mode call site (varSetController.ts)', () => {
+suite('varset form panel — create-mode call site (preview.ts)', () => {
 
     test('the picker still calls openVarSetFormPanel in create mode', () => {
         const source = fs.readFileSync(
-            path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'varSetController.ts'),
+            path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'preview.ts'),
             'utf8',
         );
-        assert.ok(source.includes('openVarSetFormPanel('), 'varSetController.ts no longer calls openVarSetFormPanel');
+        assert.ok(source.includes('openVarSetFormPanel('), 'preview.ts no longer calls openVarSetFormPanel');
         assert.ok(source.includes("mode:   'create'") || source.includes("mode: 'create'"), 'create-mode call site lost its explicit mode');
     });
 });

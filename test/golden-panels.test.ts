@@ -1,3 +1,4 @@
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ResolvedTarget } from '../src/commands/variables.command.helpers.js';
@@ -37,9 +38,9 @@ const TARGET: ResolvedTarget = {
 };
 
 const CHANGES: ApplyChange[] = [
-    { name: 'VK-host', oldValue: '', newValue: 'localhost', action: 'filled' },
-    { name: 'VK-port', oldValue: '80', newValue: '<8080>', action: 'overridden' },
-    { name: 'VK-user', oldValue: 'admin', newValue: '', action: 'kept' },
+    { name: 'VK-host', before: '', after: 'localhost', action: 'filled' },
+    { name: 'VK-port', before: '80', after: '<8080>', action: 'overridden' },
+    { name: 'VK-user', before: 'admin', after: '', action: 'kept' },
 ];
 
 /** The settings page of a real, short-lived panel: only a real webview gives its URIs. */
@@ -62,8 +63,8 @@ function infoPage(kind: VariableNode['kind']): string {
 
 /** The apply confirmation with one row per action. */
 function diffPage(): string {
-    const { renderVarSetDiffHtml } = require('../src/ui/panels/artifactPicker/varSetDiff.js') as typeof import('../src/ui/panels/artifactPicker/varSetDiff.js');
-    return renderVarSetDiffHtml(CHANGES, 'Local Dev');
+    const { VarSetDiffView } = require('../src/preview/var-set-diff-view.js') as typeof import('../src/preview/var-set-diff-view.js');
+    return new VarSetDiffView(new Html()).html({ changes: CHANGES, subSetName: 'Local Dev' });
 }
 
 const SCREENS: ReadonlyArray<readonly [string, () => string]> = [

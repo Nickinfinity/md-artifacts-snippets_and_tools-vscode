@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -51,14 +52,14 @@ function screens(): Record<string, RecordedPage[]> {
     const blocks = require('../src/ui/panels/artifactForm/form.blocks.js') as typeof import('../src/ui/panels/artifactForm/form.blocks.js');
     const client = require('../src/ui/panels/artifactForm/form.clientJs.js') as typeof import('../src/ui/panels/artifactForm/form.clientJs.js');
     const sets = require('../src/ui/panels/varsetForm/varsetForm.render.js') as typeof import('../src/ui/panels/varsetForm/varsetForm.render.js');
-    const diff = require('../src/ui/panels/artifactPicker/varSetDiff.js') as typeof import('../src/ui/panels/artifactPicker/varSetDiff.js');
+    const { VarSetDiffView } = require('../src/preview/var-set-diff-view.js') as typeof import('../src/preview/var-set-diff-view.js');
     const settings = require('../src/ui/panels/settings.panel.js') as typeof import('../src/ui/panels/settings.panel.js');
 
     const idle = main.renderIdleHtml(main.buildCreateItems(), [], 'csp', 'n', main.buildBrowseItems());
     const single = preview.renderMainViewPreviewHtml(
         { kind: 'single', artifact, varSources: { 'VK-host': 'Dev' } }, [], 'csp', 'n');
-    const change: ApplyChange = { name: 'VK-host', oldValue: 'localhost', newValue: 'b', action: 'overridden' };
-    const showDiff = { command: 'showVarSetDiff', html: diff.renderVarSetDiffHtml([change], 'Dev') };
+    const change: ApplyChange = { name: 'VK-host', before: 'localhost', after: 'b', action: 'overridden' };
+    const showDiff = { command: 'showVarSetDiff', html: new VarSetDiffView(new Html()).html({ changes: [change], subSetName: 'Dev' }) };
     const diffShown = (dom: WebviewDom): void => dom.dispatch(showDiff);
     const badge = { values: { 'VK-host': 'b' }, subSetName: 'Prod', varNames: ['VK-host'] };
 

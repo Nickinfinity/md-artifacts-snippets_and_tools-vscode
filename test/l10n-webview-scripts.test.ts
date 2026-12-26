@@ -46,7 +46,7 @@ function stripComments(source: string): string {
  * @returns Comment-stripped source text.
  *
  * @example
- * read('ui/panels/artifactPicker/codeBlock.ts')
+ * read('preview/code-block-view.ts')
  */
 function read(relPath: string): string {
     return stripComments(fs.readFileSync(path.join(srcRoot, relPath), 'utf8'));
@@ -76,8 +76,8 @@ suite('l10n — webview client scripts (T6.1)', () => {
         assert.ok(!isHardcoded(src, "'from: '"), 'from:  is still a raw literal');
     });
 
-    test('codeBlock.ts source localises the expand-editor title/aria-label', () => {
-        const src = read('ui/panels/artifactPicker/codeBlock.ts');
+    test('code-block-view.ts source localises the expand-editor title/aria-label', () => {
+        const src = read('preview/code-block-view.ts');
         assert.ok(!isHardcoded(src, 'title="Open this block in the editor"'),
             'the expand-editor title is still a raw literal');
         assert.ok(!isHardcoded(src, 'aria-label="Open this block in the editor"'),

@@ -7,7 +7,7 @@ import { IndexFeature } from 'md-artifacts-client-lib-ts/features/indexes';
 import { RenderingFeature, type RenderGateway } from 'md-artifacts-client-lib-ts/features/rendering';
 import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
 import {
-	CLIENT_MESSAGES, ErrorPresenter, ExtensionApp, MessageCatalog, ModalConflictPrompt, OutputChannelLog,
+	CLIENT_MESSAGES, ErrorPresenter, ExtensionApp, Html, MessageCatalog, ModalConflictPrompt, OutputChannelLog,
 	VaultWatcher, VsConfirmPrompt, VsNotifier, type ConfirmPrompt, type Notifier,
 } from 'md-artifacts-client-lib-ts/vscode';
 import { INDEXES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/indexes';
@@ -39,14 +39,17 @@ import { VsCommandRunner } from '../ports/command-runner.js';
 import { VsDocumentOpener } from '../ports/document-opener.js';
 import { VsInputPrompt } from '../ports/input-prompt.js';
 import { VsTerminals } from '../ports/terminals.js';
+import { BlockEditSession } from '../preview/block-edit-session.js';
+import { BlockWriter } from '../preview/block-writer.js';
+import { VarSetDiffView } from '../preview/var-set-diff-view.js';
 import { VaultPlaces } from '../shared/vault-places.js';
 import { MainViewProvider, setMainViewProvider } from '../ui/views/mainView.provider.js';
 import { VariablesViewProvider, type VariableNode } from '../ui/views/variablesView.provider.js';
 import { SCRATCH_SUBDIR as FORM_BLOCK_SUBDIR } from '../ui/panels/artifactForm/blockExpand.js';
-import { BLOCK_EDIT_SUBDIR } from '../ui/panels/artifactPicker/blockEditor.js';
+import { pickerLog } from '../ui/panels/artifactPicker/shared.js';
 import { VariablesStore } from '../variables/variables-store.js';
-import { connectBridge, type DeliveryParts } from './bridge.js';
-import { destinations, kinds, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
+import { connectBridge, type DeliveryParts, type PreviewParts } from './bridge.js';
+import { destinations, forms, kinds, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
 import { SNIPPETS_MESSAGES } from './snippets-messages.js';
 
 /** Shown with an engine that was not found; the version is the one this extension is built against. */
@@ -157,8 +160,9 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		const port = client.use<RequestPort>({ create: raw => raw });
 		this.own(connectBridge({
 			port, vault, watcher, catalog, errors, confirm, writes, notes, contextKeys, store: variables,
-			artifacts: client.artifacts, variables: features.variables, rendering: features.rendering,
+			artifacts: client.artifacts, rendering: features.rendering,
 			delivery: this.delivery({ client, rendering: features.rendering, catalog, notifier, errors, confirm, writes }),
+			preview: this.preview({ client, notes, confirm, writes, varSet: { variables: features.variables, store: variables, writes, errors, notifier, vault } }),
 		}));
 		return { client, vault, errors, contextKeys, variables, features };
 	}
@@ -191,6 +195,25 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		};
 	}
 
+	/**
+	 * Builds what a preview takes from the app.
+	 *
+	 * @param shared - The objects of `build` that it stands on.
+	 * @returns The parts.
+	 * @example
+	 * this.preview({ client, notes, confirm, writes, varSet });
+	 */
+	private preview({ client, notes, confirm, writes, varSet }: {
+		readonly client: MdaClient; readonly notes: NoteMapper; readonly confirm: ConfirmPrompt; readonly writes: GuardedCreate;
+		readonly varSet: Omit<PreviewParts['varSet'], 'diff'>;
+	}): PreviewParts {
+		return {
+			writer: new BlockWriter(client.artifacts, new BlockLocator(client.artifacts), pickerLog, writes, notes, forms),
+			confirm,
+			varSet: { ...varSet, diff: new VarSetDiffView(new Html()) },
+		};
+	}
+
 	/** @inheritdoc */
 	protected register({ contextKeys }: SnippetsParts): void {
 		const context = this.context;
@@ -200,7 +223,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 
 		// Scratch files orphaned by a crash or hard close; each subdir is named by its owning module.
 		const storageUri = context.storageUri ?? context.globalStorageUri;
-		for (const subdir of [BLOCK_EDIT_SUBDIR, FORM_BLOCK_SUBDIR]) {
+		for (const subdir of [BlockEditSession.SCRATCH_SUBDIR, FORM_BLOCK_SUBDIR]) {
 			void scratchFiles(storageUri).sweep(subdir);
 		}
 	}

@@ -6,9 +6,10 @@ import { stripComments } from './read-path-guard.test.js';
 /** The W4 render-path files — each now renders only through the engine. */
 const RENDER_PATH_FILES = [
     'delivery/delivery-flow.ts',
-    'ui/panels/artifactPicker/preview.helpers.ts',
+    'preview/preview-view.ts',
+    'preview/multi-block-preview-view.ts',
     'ui/panels/artifactPicker/preview.actions.ts',
-    'ui/panels/artifactPicker/varSetController.ts',
+    'preview/var-set-panel.ts',
     'commands/variables-apply.command.ts',
 ] as const;
 

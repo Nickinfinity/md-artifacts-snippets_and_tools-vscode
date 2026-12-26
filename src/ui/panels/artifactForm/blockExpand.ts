@@ -17,13 +17,13 @@ const MAX_SLUG_LEN = 64;
 /**
  * Form block "expand to editor" — opens one create-form block as a real temp
  * file in extension storage, then reports the saved text back to the form's
- * in-memory model. Mirrors `artifactPicker/blockEditor.ts`'s shape but never
+ * in-memory model. Mirrors `BlockEditSession`'s shape but never
  * touches a vault `.md` file: there is nothing to patch, only the block the
  * caller hands back through `onSaved`.
  *
  * Every write routes through `ScratchFiles` (T2) — the single
  * authority for scratch files — instead of a second copy of the containment
- * dance `blockEditor.ts` used to own alone.
+ * dance the preview's block editor used to own alone.
  */
 
 /** Subdirectory under extension storage this feature's scratch files live under. */
@@ -31,8 +31,7 @@ const MAX_SLUG_LEN = 64;
  * Scratch subdirectory this controller owns, under the extension's storage dir.
  *
  * **Exported so `extension.ts` sweeps it by reference rather than re-spelling
- * the literal** — one fact, one spelling. `blockEditor.ts` already demonstrates
- * the drift that follows from the alternative.
+ * the literal** — one fact, one spelling.
  */
 export const SCRATCH_SUBDIR = 'formBlockEdit';
 

@@ -2,7 +2,6 @@ import {
 	EngineRequestError, type ArtifactGateway, type ErrorReporter, type GuardedCreate, type RequestPort, type SessionVault,
 } from 'md-artifacts-client-lib-ts/core';
 import type { DraftSource, RenderGateway } from 'md-artifacts-client-lib-ts/features/rendering';
-import type { VariablesGateway } from 'md-artifacts-client-lib-ts/features/variables';
 import type { ConfirmPrompt, ConfirmQuestion, MessageCatalog, VaultWatcher } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
 import type { CreateFile } from '../delivery/create-file.js';
@@ -10,10 +9,11 @@ import type { DeliveryAction } from '../delivery/delivery-action.js';
 import type { DeliveryFlow } from '../delivery/delivery-flow.js';
 import type { ContextKeys } from '../kinds/context-keys.js';
 import type { NoteMapper } from '../notes/note-mapper.js';
+import type { BlockWriter } from '../preview/block-writer.js';
+import type { VarSetPanelParts } from '../preview/var-set-panel.js';
 import type { ArtifactFormModel } from '../types/artifact-form.types.js';
 import type { EngineErrorData, EngineMethod, EngineParams, EngineResult } from '../types/engine.types.js';
 import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
-import type { ApplyResult, VarSetRef } from '../types/varset.types.js';
 import type { VariablesStore } from '../variables/variables-store.js';
 import { forms } from './bridge.services.js';
 
@@ -39,12 +39,26 @@ export interface DeliveryParts {
 }
 
 /**
+ * What a preview needs from the app. `PreviewPanelController` adds the objects of its own page.
+ *
+ * Pattern: DTO
+ *
+ * @example
+ * const { writer, confirm } = getPreviewParts();
+ */
+export interface PreviewParts {
+	readonly writer: BlockWriter;
+	readonly confirm: ConfirmPrompt;
+	readonly varSet: Omit<VarSetPanelParts, 'form' | 'preview'>;
+}
+
+/**
  * The objects of the app that the functions below stand on.
  *
  * Pattern: DTO
  *
  * @example
- * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, writes, artifacts, variables, rendering, notes, store, contextKeys, delivery };
+ * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, writes, artifacts, rendering, notes, store, contextKeys, delivery, preview };
  */
 export interface BridgeParts {
 	readonly port: RequestPort;
@@ -55,12 +69,12 @@ export interface BridgeParts {
 	readonly confirm: ConfirmPrompt;
 	readonly writes: GuardedCreate;
 	readonly artifacts: ArtifactGateway;
-	readonly variables: VariablesGateway;
 	readonly rendering: RenderGateway;
 	readonly notes: NoteMapper;
 	readonly store: VariablesStore;
 	readonly contextKeys: ContextKeys;
 	readonly delivery: DeliveryParts;
+	readonly preview: PreviewParts;
 }
 
 /** A note as read: every write takes its `ref`, and a save hands its `layout` back. */
@@ -72,8 +86,7 @@ export type ReadNote = ReturnType<NoteMapper['toParsed']>;
  */
 export type WriteMethod = 'artifact.patch' | 'artifact.delete'
 	| 'vars.file.new' | 'vars.meta.tags' | 'vars.subset.add' | 'vars.subset.rename' | 'vars.subset.describe'
-	| 'vars.subset.delete' | 'vars.var.add' | 'vars.var.rename' | 'vars.var.set' | 'vars.var.delete'
-	| 'varsets.save';
+	| 'vars.subset.delete' | 'vars.var.add' | 'vars.var.rename' | 'vars.var.set' | 'vars.var.delete';
 
 /** What runs when the user picks Reload after a conflict. */
 type WriteOptions = { readonly onReload?: () => unknown };
@@ -230,6 +243,18 @@ export function getDelivery(): DeliveryParts {
 	return parts().delivery;
 }
 
+/**
+ * What a preview needs from the app.
+ *
+ * @returns The parts of the app.
+ * @throws EngineRequestError `client.unavailable` when no app is connected.
+ * @example
+ * const { writer } = getPreviewParts();
+ */
+export function getPreviewParts(): PreviewParts {
+	return parts().preview;
+}
+
 // ── Notes and variable sets ─────────────────────────────────────────────────
 
 /**
@@ -298,25 +323,6 @@ export async function updateNote(read: Pick<ReadNote, 'ref'> & Pick<ParsedArtifa
 export async function prefillNote(source: DraftSource): Promise<Partial<ArtifactFormModel> | undefined> {
 	const draft = await orNotify(() => parts().rendering.draftFrom(source));
 	return draft && forms.fromDraft(draft);
-}
-
-/**
- * Applies a variable set to the values of a preview; an engine error is shown. Changes and values
- * that are no text are left out (VSX-268), and an old value that is none shows as the empty text.
- *
- * @param set - The set.
- * @param typed - The values of the preview.
- * @returns What changes, or `undefined` after an engine error.
- * @example
- * const result = await applySet({ label: 'Dev', path: 'Variables/a.md' }, values);
- */
-export async function applySet({ path, subset }: VarSetRef, typed: Record<string, string>): Promise<ApplyResult | undefined> {
-	const applied = await orNotify(() => parts().variables.apply(path, subset, typed));
-	return applied && {
-		changes: applied.changes.flatMap(({ name, action, before, after }) =>
-			typeof after === 'string' ? [{ name, action, newValue: after, oldValue: typeof before === 'string' ? before : '' }] : []),
-		values: Object.fromEntries(Object.entries(applied.values).filter((e): e is [string, string] => typeof e[1] === 'string')),
-	};
 }
 
 /**

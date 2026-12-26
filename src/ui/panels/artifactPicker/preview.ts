@@ -1,23 +1,24 @@
 import * as vscode from 'vscode';
-import { isTerminalOnly, setPreviewTarget, VariablesSnapshot, writesWholeFile } from '../../../app/bridge.services.js';
+import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
+import { getPreviewParts, type PreviewParts } from '../../../app/bridge.js';
+import { createPreviewWidth, isTerminalOnly, scratchFiles, setPreviewTarget, VariablesSnapshot, writesWholeFile } from '../../../app/bridge.services.js';
+import { BatchGate } from '../../../preview/batch-gate.js';
+import { BlockEditSession } from '../../../preview/block-edit-session.js';
+import type { PreviewWidth } from '../../../preview/preview-width.js';
+import { StagedEdit } from '../../../preview/staged-edit.js';
+import { VarSetPanel } from '../../../preview/var-set-panel.js';
+import { VariableSources } from '../../../preview/variable-sources.js';
+import { ScratchEditor } from '../../../shared/scratch-editor.js';
 import type { BlockRef } from '../../../types/delivery.types.js';
-import { PreviewModeController, type SectionKey } from '../../../services/preview-mode.service.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
-import { out } from './shared.js';
+import { openVarSetFormPanel } from '../varsetForm/varsetForm.panel.js';
+import { out, pickerLog } from './shared.js';
 import { hasVisibleEditor } from './preview.helpers.js';
 import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
-import { BlockEditController } from './blockEditor.js';
-import { VarSetController } from './varSetController.js';
-import { BatchGate } from './preview.batch.js';
-import { PreviewWidth } from './preview.width.js';
-import { StagedEdit } from './preview.staged.js';
 import { PreviewActions } from './preview.actions.js';
 import type { PreviewCallbacks } from './preview.types.js';
 import { EDIT_ARTIFACT_COMMAND_ID } from '../../../commands/editArtifact.command.js';
 import type { BatchOutcome } from '../../../types/multi-index.types.js';
-
-// Re-export the adapter so the navigator does not need to import preview.helpers directly.
-export { blockAsArtifact } from './preview.helpers.js';
 
 /**
  * Owns the preview session in the main pane: reveal/attach lifecycle, the
@@ -28,16 +29,17 @@ export { blockAsArtifact } from './preview.helpers.js';
  * state to show and owns everything around it.
  *
  * @example
- * new PreviewPanelController({ extensionUri, rootFs, targetEditor, setCache, onDispose, closePicker }).showPreview(artifact);
+ * new PreviewPanelController({ extensionUri, targetEditor, setCache, onDispose, closePicker }).showPreview(artifact);
  */
 export class PreviewPanelController {
     /** True between the first render and the end of the preview session. */
     private open = false;
     private currentArtifact: ParsedArtifactFile | undefined;
-    private modeController: PreviewModeController | undefined;
+    /** Which Variable Set filled which variable; the page shows it as a badge. */
+    private readonly varSources = new VariableSources();
     private msgSub: vscode.Disposable | undefined;
-    private readonly blockEdit: BlockEditController;
-    private readonly varSet:    VarSetController;
+    private readonly blockEdit: BlockEditSession;
+    private readonly varSet:    VarSetPanel;
     private readonly staged:    StagedEdit;
     private readonly actions:   PreviewActions;
     /** Pane width plumbing; `dispose()` restores it exactly once behind the `open` guard. */
@@ -66,51 +68,46 @@ export class PreviewPanelController {
      */
     private narrowed: Promise<void> = Promise.resolve();
 
-    constructor(private readonly cb: PreviewCallbacks) {
-        this.width = new PreviewWidth(msg => { cb.host.post(msg); });
-        this.blockEdit = new BlockEditController({
-            rootFs:              cb.rootFs,
-            storageUri:          cb.storageUri,
-            getCurrentArtifact:  () => this.currentArtifact,
-            setCurrentArtifact:  a => { this.currentArtifact = a; },
-            setCache:            cb.setCache,
-            postMessage:         msg => { this.postToWebview(msg); },
-            getViewColumn:       () => undefined,
-            onCodeStaged:        code => { this.staged.stageCode(code); },
-        });
+    constructor(private readonly cb: PreviewCallbacks, parts: PreviewParts = getPreviewParts()) {
+        const getCurrentArtifact = (): ParsedArtifactFile | undefined => this.currentArtifact;
+        const postMessage = (msg: unknown): void => { this.postToWebview(msg); };
+        const languages = new LanguageCatalog(LANGUAGE_TABLES);
+        this.width = createPreviewWidth(msg => { cb.host.post(msg); });
+        this.blockEdit = new BlockEditSession(
+            new ScratchEditor(scratchFiles(cb.storageUri), languages, vscode.window, vscode.workspace, vscode.languages),
+            languages, pickerLog,
+            { getCurrentArtifact, getViewColumn: () => undefined, onCodeStaged: code => { this.staged.stageCode(code); } },
+        );
         this.staged = new StagedEdit({
-            blockEdit:          this.blockEdit,
-            getCurrentArtifact: () => this.currentArtifact,
+            getCurrentArtifact, postMessage,
             getBlockRef:        () => this.currentBlockRef,
             setCache:           cb.setCache,
             setCurrentArtifact: a => { this.currentArtifact = a; },
-            postMessage:        msg => { this.postToWebview(msg); },
-        });
+        }, this.blockEdit, parts.writer, parts.confirm, pickerLog);
         this.actions = new PreviewActions({
-            rootFs:             cb.rootFs,
             targetEditor:       cb.targetEditor,
             invocationSurface:  cb.invocationSurface,
             destUri:            cb.destUri,
             batch:              this.batch,
-            getCurrentArtifact: () => this.currentArtifact,
-            setCurrentArtifact: a => { this.currentArtifact = a; },
+            getCurrentArtifact,
             getBlockRef:        () => this.currentBlockRef,
-            getModeController:  () => this.modeController,
-            setCache:           cb.setCache,
-            post:               msg => { cb.host.post(msg); },
             dispose:            () => { this.dispose(); },
             closePicker:        cb.closePicker,
         });
-        this.varSet = new VarSetController(cb.extensionUri, {
-            getCurrentArtifact: () => this.currentArtifact,
-            postMessage:        msg => { this.postToWebview(msg); },
-            rememberAppliedSet: (subSetName, varNames) => {
-                if (!this.modeController) { return; }
-                for (const name of varNames) { this.modeController.setVarSource(name, subSetName); }
+        this.varSet = new VarSetPanel({
+            ...parts.varSet,
+            // `post` and `close` are the panel's own: it owns the webview and overrides both.
+            form: {
+                open: (values, tags, write) => openVarSetFormPanel(
+                    cb.extensionUri, { write, post: () => undefined, close: () => undefined }, { mode: 'create', values, tags },
+                ),
+            },
+            preview: {
+                getCurrentArtifact, postMessage,
+                rememberAppliedSet: (subSetName, varNames) => { for (const name of varNames) { this.varSources.set(name, subSetName); } },
             },
         });
     }
-
 
     /**
      * Posts a sub-controller's message through the host.
@@ -191,7 +188,6 @@ export class PreviewPanelController {
         this.msgSub          = undefined;
         this.editorsSub?.dispose();
         this.editorsSub      = undefined;
-        this.modeController  = undefined;
         this.currentArtifact = undefined;
         this.batch.settle({ kind: 'aborted' });  // no-op unless still armed (D5)
         // Every preview-end path funnels here (insert, cancel, edit, batch
@@ -229,7 +225,7 @@ export class PreviewPanelController {
         this.currentBlockRef = blockRef ?? { kind: 'single' };
         this.staged.reset();
         this.currentArtifact = artifact;
-        this.modeController  = new PreviewModeController(artifact.code);
+        this.varSources.clear();
 
         // Before `ensureHost`, never after: `ensureView` re-attaches the target
         // and `attach` flushes a visible one, so clearing afterwards would
@@ -245,9 +241,8 @@ export class PreviewPanelController {
         // never runs and the target leaks.
         this.claimTarget();
 
-        const varSources = this.modeController?.getAllVarSources() ?? {};
         this.cb.showPreviewState({
-            kind: 'single', artifact, varSources,
+            kind: 'single', artifact, varSources: this.varSources.all(),
             insertAvailable: hasVisibleEditor(),
         });
         this.setupMessageHandler();
@@ -345,11 +340,7 @@ export class PreviewPanelController {
 
     private async handleMessage(msg: Record<string, unknown>): Promise<void> {
         const cmd = msg.command as string;
-        if      (cmd === 'startEdit')     { this.modeController?.startEditingSection(msg.section as SectionKey); }
-        else if (cmd === 'cancelEdit')    { this.modeController?.stopEditingSection(msg.section as SectionKey); }
-        else if (cmd === 'quickEdit')     { this.modeController?.enterQuickEdit(); }
-        else if (cmd === 'backToPreview') { this.modeController?.enterPreview(); }
-        else if (cmd === 'fullEdit')      { await this.handleFullEdit(); }
+        if      (cmd === 'fullEdit')      { await this.handleFullEdit(); }
         else if (cmd === 'insert')        { void this.actions.handleInsert(msg); }
         else if (cmd === 'copy')          { void this.actions.handleCopy(msg); }
         else if (cmd === 'editBlock')     { await this.staged.handleEditBlock(); }
@@ -358,7 +349,7 @@ export class PreviewPanelController {
         else if (cmd === 'cancel')        { this.cancel(); }
         else if (cmd === 'confirmApply')  { this.varSet.handleConfirmApply(); }
         else if (cmd === 'cancelApply')   { this.varSet.handleCancelApply(); }
-        else if (cmd === 'clearVarSource'){ this.modeController?.clearVarSource(msg.name as string); }
+        else if (cmd === 'clearVarSource'){ this.varSources.remove(msg.name as string); }
         else if (cmd === 'varsSnapshot')  { this.varsSnapshot = new VariablesSnapshot(msg.values).typed(); }
     }
 

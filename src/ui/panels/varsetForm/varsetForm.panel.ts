@@ -181,7 +181,7 @@ export interface OpenVarSetFormOpts {
  * or edit mode (a parsed `Variables/*.md` file, opened for in-place editing).
  *
  * Takes `extensionUri`, not `ExtensionContext` — there is no source for a
- * context here (`VarSetController`'s constructor is the same shape), and the
+ * context here (its callers have only the URI), and the
  * form has no block-expand or storage need beyond it.
  *
  * **Edit mode refuses to open without a writer.** `handleVarSetFormMessage`'s

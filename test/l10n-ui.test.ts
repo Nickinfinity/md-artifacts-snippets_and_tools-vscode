@@ -38,12 +38,9 @@ function read(relPath: string): string {
 }
 
 suite('l10n — src/ui positive assertions (T5.3)', () => {
-    test('the block-code overwrite confirmModal action label is localised (preview.ts)', () => {
-        const src = stripComments(['preview.ts', 'preview.staged.ts'].map(f => read(`ui/panels/artifactPicker/${f}`)).join('\n'));
-        assert.match(src, /action:\s*OVERWRITE_ACTION/,
-            'preview.ts\'s confirmModal action: is not routed through a localised const');
-        assert.match(src, /const OVERWRITE_ACTION\s*=\s*vscode\.l10n\.t\('Overwrite'\)/,
-            'OVERWRITE_ACTION is not localised via vscode.l10n.t');
+    test('the block-code overwrite confirmModal action label is localised (staged-edit.ts)', () => {
+        const src = stripComments(read('preview/staged-edit.ts'));
+        assert.match(src, /action:\s*vscode\.l10n\.t\('Overwrite'\)/, 'the Overwrite action is not localised via vscode.l10n.t');
     });
 
     test('the delete/discard confirmModal action labels are localised (panel.helpers.ts)', () => {

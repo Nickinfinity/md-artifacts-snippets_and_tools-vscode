@@ -397,7 +397,7 @@
 .subset-delete { margin-left: auto; }
 .add-var-row { margin-top: 4px; }
 .subset-desc { margin: 0 0 6px; min-height: 0; font-size: 0.85rem; }
-/* Shared ↑/↓ (shared/reorderControls.ts) inside the var-set form's rows and headers. */
+/* Shared ↑/↓ (shared/reorder-buttons-view.ts) inside the var-set form's rows and headers. */
 .var-actions { white-space: nowrap; width: 1%; }
 .var-actions .reorder-btn,
 .subset-header .reorder-btn { padding: 1px 6px; }

@@ -140,10 +140,11 @@ export class FakeEngine implements RequestPort {
         const store = new VariablesStore(variables, watcher, places, vault, varSets);
         const disconnect = connectBridge({
             port: this, vault, watcher, catalog, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
-            artifacts, variables, rendering: new RenderingFeature().create(this), store,
+            artifacts, rendering: new RenderingFeature().create(this), store,
             notes: new NoteMapper(places, variableMapper),
             contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
-            delivery: {} as BridgeParts['delivery'],  // `PreviewActions` takes its own in a test
+            preview: {} as BridgeParts['preview'],
+            delivery: {} as BridgeParts['delivery'],  // a test gives `PreviewActions` its own
         });
         return vscode.Disposable.from(disconnect, store, watcher);
     }

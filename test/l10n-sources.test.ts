@@ -17,7 +17,7 @@ import * as path from 'node:path';
  *
  * **Three suites, one per task's `Owns` list**, so each worker can make
  * exactly its own suite green and read the other two failures as expected:
- * `l10n sources — src/commands` (T5.1), `— src/services` (T5.2),
+ * `l10n sources — src/commands` (T5.1), `— the class folders` (T5.2),
  * `— src/ui` (T5.3). All three are red on landing, by construction, and stay
  * red until their task lands — see `plan.md` §10, the one wave in this plan
  * carrying a sanctioned red gate.
@@ -80,7 +80,6 @@ function collectTsFiles(dir: string): string[] {
 }
 
 const srcRoot = path.resolve(__dirname, '..', '..', 'src');
-const servicesDir = path.join(srcRoot, 'services');
 
 /**
  * Reads a source file with its comments stripped.
@@ -89,7 +88,7 @@ const servicesDir = path.join(srcRoot, 'services');
  * @returns The file's source text, comments removed.
  *
  * @example
- * readStripped('/repo/src/services/preview-mode.service.ts'); // → 'export function …'
+ * readStripped('/repo/src/preview/preview-view.ts'); // → 'export function …'
  */
 function readStripped(file: string): string {
     return stripComments(fs.readFileSync(file, 'utf8'));
@@ -154,7 +153,7 @@ const PATTERNS: ReadonlyArray<{ re: RegExp; message: string }> = [
  * @returns Nothing; throws `AssertionError` on the first violation.
  *
  * @example
- * assertLocalised('/repo/src/services/preview-mode.service.ts');
+ * assertLocalised('/repo/src/preview/preview-view.ts');
  */
 function assertLocalised(file: string): void {
     const src = readStripped(file);
@@ -221,24 +220,29 @@ suite('l10n sources — src/commands', () => {
     });
 });
 
-/**
- * The one service left stays `vscode`-free. The classes that replaced the others are pinned by {@link VSCODE_USERS}.
- */
-const VSCODE_FREE: readonly string[] = [
-    'preview-mode.service.ts',
-];
-
 /** Folders of plain classes, and the only files in them that may import `vscode`. */
 const CLASS_FOLDERS: readonly string[] = ['kinds', 'notes', 'preview', 'settings', 'shared', 'variables'];
 const VSCODE_USERS: readonly string[] = [
+    'preview/batch-gate.ts',
+    'preview/block-edit-session.ts',
+    'preview/code-block-view.ts',
+    'preview/empty-preview-view.ts',
+    'preview/multi-block-preview-view.ts',
+    'preview/preview-view.ts',
+    'preview/staged-edit.ts',
+    'preview/var-set-diff-view.ts',
+    'preview/var-set-panel.ts',
     'settings/settings-store.ts',
+    'shared/reorder-buttons-view.ts',
     'shared/scratch-editor.ts',
     'shared/scratch-files.ts',
+    'shared/tags-field-view.ts',
+    'shared/tags-field.clientJs.ts',
     'variables/variables-store.ts',
 ];
 
-suite('l10n sources — src/services', () => {
-    test('only the four named classes import vscode — a presenter, mapper or pane rule never does', () => {
+suite('l10n sources — the class folders', () => {
+    test('only the named files import vscode — a presenter, mapper or pane rule never does', () => {
         const users = CLASS_FOLDERS
             .flatMap(folder => collectTsFiles(path.join(srcRoot, folder)))
             .filter(f => /(from|import|require\()\s*['"]vscode['"]/.test(readStripped(f)))
@@ -246,22 +250,10 @@ suite('l10n sources — src/services', () => {
             .sort();
         assert.deepStrictEqual(users, VSCODE_USERS);
     });
-
-    // The membership guard. An earlier draft derived the vscode-free list by
-    // "has no `from 'vscode'`" and then asserted that same predicate — vacuous
-    // by construction: a service that GAINS the import silently leaves the set
-    // instead of failing. Pinning the names is what makes it a real guard.
-    test('the vscode-free service set is exactly the one named — localise at the caller, never here', () => {
-        const derived = fs.readdirSync(servicesDir)
-            .filter(f => f.endsWith('.ts') && !fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
-            .sort();
-        assert.deepStrictEqual(derived, [...VSCODE_FREE].sort(),
-            'a service entered or left the vscode-free set — localise at the caller, not here');
-    });
 });
 
 // These folders sit outside the three scans above, so a raw-literal toast there would pass the gate.
-for (const folder of ['app', 'delivery', 'kinds', 'notes', 'ports', 'preview', 'services', 'settings', 'shared', 'variables']) {
+for (const folder of ['app', 'delivery', 'kinds', 'notes', 'ports', 'preview', 'settings', 'shared', 'variables']) {
     suite(`l10n sources — src/${folder}`, () => {
         test(`every .ts under src/${folder} routes its user-facing strings through vscode.l10n.t`, () => {
             const files = collectTsFiles(path.join(srcRoot, folder));

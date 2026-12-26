@@ -4,10 +4,10 @@ import * as path from 'node:path';
 
 /**
  * T6.2a guard: no hardcoded visible text remains in the preview-side
- * renderers (`preview.render.ts`, `varSetDiff.ts`, `varsetForm.render.ts`).
+ * renderers (`preview/*-view.ts`, `varsetForm.render.ts`).
  *
  * `stripComments` is load-bearing, not hygiene — the comment block at
- * `preview.render.ts:68-71` (pre-refactor line numbers) contains both
+ * The preview page (once `preview.render.ts:68-71`) contains both
  * `Create File` and `Insert`, so without stripping, two assertions here would
  * be permanently red regardless of the markup. Copied verbatim from
  * `test/create-path-dry.test.ts:55` per the established pattern
@@ -39,7 +39,7 @@ function stripComments(source: string): string {
  * @returns Comment-stripped source text.
  *
  * @example
- * read('ui/panels/artifactPicker/preview.render.ts')
+ * read('preview/preview-view.ts')
  */
 function read(relPath: string): string {
     return stripComments(fs.readFileSync(path.join(srcRoot, relPath), 'utf8'));
@@ -72,8 +72,8 @@ function isHardcoded(src: string, text: string): boolean {
 }
 
 suite('l10n — preview-side renderers (T6.2a)', () => {
-    test('preview.render.ts carries no hardcoded visible text', () => {
-        const src = read('ui/panels/artifactPicker/preview.render.ts');
+    test('the preview pages carry no hardcoded visible text', () => {
+        const src = ['preview-view', 'multi-block-preview-view', 'empty-preview-view', 'code-block-view'].map(f => read(`preview/${f}.ts`)).join('\n');
         const hardcoded = [
             '>Variables<', 'No variables defined.', 'Overwrite', '>Cancel<',
             'Create File', "'Insert'", 'Resize the variables section',
@@ -85,8 +85,8 @@ suite('l10n — preview-side renderers (T6.2a)', () => {
         }
     });
 
-    test('varSetDiff.ts renders the action enum through explicit l10n lookups, not a dynamic key', () => {
-        const src = read('ui/panels/artifactPicker/varSetDiff.ts');
+    test('var-set-diff-view.ts renders the action enum through explicit l10n lookups, not a dynamic key', () => {
+        const src = read('preview/var-set-diff-view.ts');
         assert.ok(!/l10n\.t\(\s*c\.action\s*\)/.test(src),
             'l10n.t(c.action) is a dynamic key the bundle extractor cannot see');
         assert.ok(!/const statusLabel = e\(c\.action\)/.test(src),

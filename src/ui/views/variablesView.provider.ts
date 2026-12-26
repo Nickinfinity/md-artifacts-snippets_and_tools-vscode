@@ -258,7 +258,7 @@ export function filterVariableNodes(nodes: VariableNode[], query: string): Varia
  * (contributed in `package.json`, registered in `extension.ts`).
  *
  * Lists the vault's `Variables/` files through the app's one `VariablesStore`,
- * which the Save-as-Variable-Set flow (`varSetController.ts`) invalidates too: a
+ * which the Save-as-Variable-Set flow (`var-set-panel.ts`) invalidates too: a
  * second store would keep this tree stale after such a save. `refresh()` drops
  * the store's cache and so fires `onDidChangeTreeData`; the commands call it
  * after a vault write.

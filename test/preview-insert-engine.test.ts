@@ -12,7 +12,7 @@ import { DeliveryFlow } from '../src/delivery/delivery-flow.js';
 import { SendToTerminal } from '../src/delivery/send-to-terminal.js';
 import type { BatchOutcome } from '../src/types/multi-index.types.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
-import { BatchGate } from '../src/ui/panels/artifactPicker/preview.batch.js';
+import { BatchGate } from '../src/preview/batch-gate.js';
 import { PreviewActions, type PreviewActionsCallbacks } from '../src/ui/panels/artifactPicker/preview.actions.js';
 import { FakeArtifacts, FakeEngine, RecordingNotifier } from './fake-engine.js';
 
@@ -52,9 +52,8 @@ suite('Insert / Copy → artifact.render', () => {
     };
     const actions = (a: ParsedArtifactFile, surface: 'editor' | 'terminal' = 'editor', over: Partial<DeliveryParts> = {}): PreviewActions => {
         const bag: PreviewActionsCallbacks = {
-            rootFs: '/v', targetEditor: undefined, invocationSurface: surface, batch,
-            getCurrentArtifact: () => a, setCurrentArtifact: () => undefined, getBlockRef: () => ({ kind: 'single' }),
-            getModeController: () => undefined, setCache: () => undefined, post: () => undefined,
+            targetEditor: undefined, invocationSurface: surface, batch,
+            getCurrentArtifact: () => a, getBlockRef: () => ({ kind: 'single' }),
             dispose: () => { log.push('dispose'); }, closePicker: () => { log.push('closePicker'); },
         };
         return new PreviewActions(bag, () => parts(over));

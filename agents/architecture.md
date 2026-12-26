@@ -45,36 +45,33 @@ src/
 │   ├── create-file.ts · output-file-name.ts   # Create File, and the name it proposes (goes with engine 3.0)
 │   ├── destination-picker.ts · folder-browser.ts  # Where a file goes; folder names and containment
 │   └── block-locator.ts · variables-snapshot.ts   # Which block a reference means; the values the page sent
-├── preview/preview-target.ts         # Which open preview takes a Variable Set, and who hears of it
+├── preview/                          # The open preview: views, staged edits, variable sets — table under Architecture
 ├── settings/settings-store.ts        # THE settings reader and writer
 ├── shared/
 │   ├── vault-places.ts               # Paths the engine sends → checked places in the vault
 │   ├── variable-mapper.ts            # Structured default value → empty text, for every mapper
 │   ├── code-highlighter.ts           # renderCode(Rows)Html (hljs), label + THE `<VK-xxx>` token syntax — VK_TOKEN_RE
 │   ├── scratch-files.ts              # THE temp edit files (extension storage, O-10) + slug for their names
-│   ├── scratch-editor.ts             # One temp file open beside a panel (first user: W5)
+│   ├── scratch-editor.ts             # One temp file open beside a panel (first user: BlockEditSession)
 │   ├── pane-width-controller.ts      # THE pane-resize rule — closed-loop widen, equal-and-opposite restore
+│   ├── html-part.ts                  # HtmlPart — a piece of markup a view takes by constructor
+│   ├── tags-field-view.ts · tags-field.clientJs.ts · reorder-buttons-view.ts · reorder.clientJs.ts  # shared form controls
 │   └── pane-layout.ts                # THE pane bounds — steps, variables height, varsHeightCss
-├── services/                         # UI-side logic only — every vault rule is the engine's
-│   └── preview-mode.service.ts
 ├── ui/
 │   ├── views/                        # The activity-bar surfaces (WebviewView-based, not TreeDataProvider)
 │   │   ├── mainView.provider.ts      # THE main pane — WebviewViewProvider, idle ⇄ preview modes
 │   │   ├── mainView.render.ts        # buildCreateItems · renderIdleHtml (pure)
-│   │   ├── mainView.preview.ts       # preview mode — reuses preview.render/preview.clientJs verbatim
+│   │   ├── mainView.preview.ts       # preview mode — picks one of the views of src/preview/
 │   │   ├── variablesView.provider.ts # Variables tree (file → sub-set → var)
 │   │   └── createIndexRunner.ts      # Batch write of a create-flow-generated index
 │   ├── panels/
 │   │   ├── artifactPicker.panel.ts   # Re-export shim (back-compat for insert.command.ts)
-│   │   ├── artifactPicker/           # Parts table under Architecture. navigator · codeBlock ·
-│   │   │                             # preview(.render/.clientJs/.helpers/.actions/.batch) ·
-│   │   │                             # blockEditor · varSetController · varSetDiff ·
+│   │   ├── artifactPicker/           # Parts table under Architecture. navigator ·
+│   │   │                             # preview(.clientJs/.helpers/.actions) ·
 │   │   │                             # multiIndex · webviewSnippets · shared
 │   │   │                             # (+ *.helpers.ts siblings)
 │   │   ├── artifactForm/             # panel(.helpers) · form.html · form.blocks ·
 │   │   │                             # form.clientJs · form.helpers · blockExpand · shared
-│   │   ├── shared/                   # Cross-editor UI pieces (markup + one client-script string each):
-│   │   │                             # tagsField.ts · reorderControls.ts — see "Reusable UI building blocks"
 │   │   ├── varsetForm/               # Variable Set editor: render · subsets (sub-set groups + edit script) · panel
 │   │   ├── infoPanel/                # View Info popup — infoPanel.ts (open/reuse) · infoPanel.render.ts (pure, no script)
 │   │   └── settings.panel.ts
@@ -135,14 +132,22 @@ back-compat with `commands/insert.command.ts`.
 | File | Owns |
 |---|---|
 | `navigator.ts` (+ `.helpers.ts`) | `ArtifactNavigator`, `openArtifactPicker`, parse cache, hierarchical browsing, accept/active routing |
-| `codeBlock.ts` | Editable code-area HTML (`buildCodeBlockHtml`) + `CODE_BLOCK_CLIENT_JS` (caret preservation, debounced re-render, paste/Enter intercept). Also carries `WEBVIEW_ESC_LBL_JS`. |
 | `preview.ts` | `PreviewPanelController` — popup lifecycle + message routing, **including the full-edit flow** (`handleFullEdit`, `'fullEdit'` message): the real `.md` opens in an editor tab, save → `fileUpdated`, change (500 ms) → `updateVars`. There is no `fullEditor.ts`; an earlier version of this table listed one. **Controller only.** |
-| `preview.render.ts` | `renderPreviewHtml`, `renderMultiBlockPreviewHtml`, `renderPopupEmptyHtml` |
 | `preview.clientJs.ts` | `PREVIEW_CLIENT_JS` — the popup's webview-side script |
-| `blockEditor.ts` | `BlockEditController` — one block to a temp file; languages come from the package's `LanguageCatalog` |
-| `varSetController.ts` · `varSetDiff.ts` | Variable-set apply/save routing and diff HTML |
 | `webviewSnippets.ts` | `WEBVIEW_ESC_LBL_JS` — shared client-JS `esc`/`lbl` |
-| `shared.ts` | Single `out` OutputChannel |
+| `shared.ts` | Single `out` OutputChannel, and `pickerLog`, the same channel as a `LogSink` |
+
+The classes the preview stands on are in `src/preview/`:
+
+| File | Owns |
+|---|---|
+| `preview-view.ts` · `multi-block-preview-view.ts` · `empty-preview-view.ts` | The three pages, over the frame of `read-only-page-view.ts` where there is no script |
+| `code-block-view.ts` · `code-block.clientJs.ts` | `CodeBlockView`, the editable code area, and `CODE_BLOCK_CLIENT_JS` (caret preservation, debounced re-render, paste/Enter intercept), which carries `WEBVIEW_ESC_LBL_JS` |
+| `block-writer.ts` | `BlockWriter` — the only write of a block's code, and the re-read after it |
+| `staged-edit.ts` · `block-edit-session.ts` | `StagedEdit`, code edited but not written, and Overwrite · `BlockEditSession`, one block in a temp file |
+| `var-set-panel.ts` · `var-set-diff-view.ts` | `VarSetPanel`, apply and save as a Variable Set · its diff |
+| `variable-sources.ts` · `preview-width.ts` · `batch-gate.ts` | The `from:` badges · the pane measures · the wait of a multi-block run |
+| `preview-target.ts` | Which open preview takes a Variable Set |
 
 `openArtifactPicker(dir, name)` validates the vault and artifact directory, then hands off to `ArtifactNavigator.run()`. There is no WebviewPanel — the entire picker is a `vscode.QuickPick`.
 
@@ -156,8 +161,8 @@ navigator; others write through `setCache`. Keep the rule (never reach inward), 
 new classes take their collaborators as **interfaces in the constructor**, built by
 the Composition Root (`AGENTS.md`, Design rules), not as a bag of callbacks.
 
-**Client-script assembly.** `renderPreviewHtml` injects
-`buildCodeBlockHtml(renderCodeRowsHtml(code, lang))` and concatenates the client
+**Client-script assembly.** `PreviewView` injects
+`CodeBlockView.html({ code, language })` and concatenates the client
 scripts inside **one** outer IIFE, so they share the single
 `acquireVsCodeApi()` — which may be called **once per webview**.
 
@@ -183,10 +188,9 @@ source rather than a second copy of it here):
   before highlighting, then restored as `.vk-var` spans after.
 - All colours use VS Code CSS variables, so light/dark work automatically.
 
-**Module-level helpers (`preview.helpers.ts` unless noted):** `blockAsArtifact`
-(ParsedBlock → ParsedArtifactFile; re-exported from `preview.ts` for one import
-site) · `labelForVar` (`CodeHighlighter.label`, **canonical** — the `WEBVIEW_ESC_LBL_JS` twin is
-test-pinned to it) · `popupShell` (`cssUri` takes one URI or an ordered array) ·
+**Small owners:** `NoteMapper.blockAsArtifact`
+(ParsedBlock → ParsedArtifactFile) · `labelForVar` (`CodeHighlighter.label`, **canonical** — the `WEBVIEW_ESC_LBL_JS` twin is
+test-pinned to it) ·
 `buildItem` / `relFsPath` (`navigator.helpers.ts`).
 
 **Two variable-name conventions — do not conflate:**
@@ -211,8 +215,7 @@ content across a mode switch instead of being torn down and rebuilt.
   target — a per-type fact the pane needs is a new `KindPresenter`
   method, never a branch in this file.
 - `preview` — `renderMainViewPreviewHtml()` (`mainView.preview.ts`) dispatches to
-  the **existing** `renderPreviewHtml` / `renderMultiBlockPreviewHtml` /
-  `renderPopupEmptyHtml` (`artifactPicker/preview.render.ts`) verbatim — no
+  `PreviewView` / `MultiBlockPreviewView` / `EmptyPreviewView` — no
   second renderer, no second client script. This pane is now the **sole**
   preview host: `createWebviewPanel` no longer appears anywhere under
   `src/ui/panels/artifactPicker/`.
@@ -325,9 +328,9 @@ reload / overwrite modal — nothing is written silently.
 
 **Preview edits are staged, never live.** Typing in the code area *and* saving
 in the expanded editor (`⤢`) both stage; only **Overwrite** writes, behind a
-`confirmModal`. `BlockEditController` used to patch and write the `.md` on every
+`confirmModal`. The block editor used to patch and write the `.md` on every
 save — two editing surfaces for one block with opposite durability — and no
-longer touches disk at all. `persistBlockCode` is the single write path.
+longer touches disk at all. `BlockWriter` is the single write path.
 
 ### Create form — three durable findings (`src/ui/panels/artifactForm/panel.ts`)
 

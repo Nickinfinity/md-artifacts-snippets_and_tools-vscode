@@ -1,7 +1,17 @@
 import * as assert from 'node:assert';
-import { getAllTypes, renderCodeRowsHtml } from '../src/app/bridge.services.js';
-import { renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
+import { Html, type PageParts } from 'md-artifacts-client-lib-ts/vscode';
+import { CodeBlockView } from '../src/preview/code-block-view.js';
+import { PreviewView } from '../src/preview/preview-view.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { CodeHighlighter } from '../src/shared/code-highlighter.js';
+import { ARTIFACTS } from '../src/types/constants.js';
 import type { ArtifactType, ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
+
+const escaper = new Html();
+const highlighter = new CodeHighlighter(escaper);
+const kinds = new KindPresenter(ARTIFACTS);
+const view = new PreviewView(escaper, kinds, highlighter, new CodeBlockView(escaper, highlighter));
+const PAGE: PageParts = { nonce: 'test-nonce', cspSource: 'https://csp', styles: escaper.styleLinks(['https://css']) };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -10,7 +20,7 @@ function countMatches(html: string, pattern: RegExp): number {
     return (html.match(new RegExp(pattern.source, `g${pattern.flags.replace('g', '')}`)) ?? []).length;
 }
 
-/** Builds a minimal single-block fixture of the given type for renderPreviewHtml. */
+/** Builds a minimal single-block fixture of the given type for PreviewView. */
 function fixture(artifactType: ArtifactType, overrides: Partial<ParsedArtifactFile['frontmatter']> = {}): ParsedArtifactFile {
     return {
         filePath:     `/vault/X/demo.md`,
@@ -24,17 +34,16 @@ function fixture(artifactType: ArtifactType, overrides: Partial<ParsedArtifactFi
 }
 
 function render(a: ParsedArtifactFile): string {
-    const rows = renderCodeRowsHtml(a.code, a.frontmatter.language);
-    return renderPreviewHtml(a, rows, 'test-nonce', 'https://css', 'https://csp', {});
+    return view.render({ artifact: a }, PAGE);
 }
 
 // ── T2: Copy control — every artifact type, no gating ─────────────────────────
 
-suite('renderPreviewHtml — Copy control', () => {
+suite('PreviewView — Copy control', () => {
 
     // Derived from ARTIFACTS (getAllTypes), never hand-copied — a 7th type must
     // not silently skip this no-gating assertion (CLAUDE.md: derive-or-guard).
-    const ALL_TYPES: ArtifactType[] = getAllTypes();
+    const ALL_TYPES: ArtifactType[] = kinds.getAllTypes();
 
     for (const type of ALL_TYPES) {
         test(`Copy control renders for artifactType "${type}" — no per-type gating`, () => {

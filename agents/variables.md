@@ -10,7 +10,7 @@ the engine's `spec/ARTIFACT_FILE_FORMAT.md` §6).
 
 **Apply flow:** **[Apply Variable Set]** → QuickPick of every sub-set (the
 `VariablesStore` cache over `vars.list`) → the engine's `varsets.apply` returns
-the changes, shown as a diff preview (`renderVarSetDiffHtml`) → **Apply**
+the changes, shown as a diff preview (`VarSetDiffView`) → **Apply**
 commits or **Cancel** reverts. Applied inputs gain a `from: <setName>` badge;
 editing an input clears it. Sets **stack** — later sets override overlapping
 vars, earlier non-overlapping ones persist. (The TS scorer and the ranked
@@ -23,13 +23,13 @@ a value) prompts for title and optional description, then calls the engine's
 copied from the active artifact. The `VariablesStore` cache is invalidated after
 the write.
 
-**Source tracking:** `PreviewModeController.varSources` holds
+**Source tracking:** `VariableSources` (`preview/variable-sources.ts`) holds
 `varName → setName` so the badge survives extension-side re-renders; the webview
 posts `clearVarSource` when the user edits an input.
 
 **Module map:** `variables/variables-store.ts` (`VariablesStore`) ·
-`variables/var-set-mapper.ts` (`VarSetMapper`: shape, sub-sets, the edit payload) · `artifactPicker/varSetDiff.ts` ·
-`artifactPicker/varSetController.ts` (`varsets.apply` / `varsets.save`, composed by
+`variables/var-set-mapper.ts` (`VarSetMapper`: shape, sub-sets, the edit payload) · `preview/var-set-diff-view.ts` ·
+`preview/var-set-panel.ts` (`varsets.apply` / `varsets.save`, composed by
 `PreviewPanelController`) · `types/varset.types.ts`.
 
 Messages are in the single protocol table above.

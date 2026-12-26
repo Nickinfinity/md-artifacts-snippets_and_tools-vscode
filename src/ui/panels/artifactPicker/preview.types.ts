@@ -7,7 +7,6 @@ import type { MainViewPreviewState } from '../../views/mainView.preview.js';
 /** Callback bag the controller uses to push state back to the navigator. */
 export interface PreviewCallbacks {
     extensionUri: vscode.Uri;
-    rootFs: string;
     targetEditor: vscode.TextEditor | undefined;
     /** Updates the navigator's parse cache after a save round-trip. */
     setCache: (uri: vscode.Uri, parsed: ParsedArtifactFile) => void;

@@ -6,11 +6,11 @@ import * as path from 'node:path';
  * W6 follow-up SEC guard: a `vscode.l10n.t(...)` result is a bundle value —
  * translator-supplied at runtime, not a developer literal — so it must never
  * land in webview HTML unescaped. Three sites did: two in
- * `settings.panel.ts`, one in `preview.render.ts`. All three escaped the
+ * `settings.panel.ts`, one in the preview page. All three escaped the
  * `{0}` *argument* but not the outer `l10n.t(...)` call itself.
  *
  * The fix shape (already correct elsewhere in this tree, e.g.
- * `preview.render.ts`'s `env`/`target` pills): keep markup OUT of the bundle
+ * `preview-view.ts`'s `env`/`target` pills): keep markup OUT of the bundle
  * string, pass only text through `l10n.t`, then wrap the escaped text in tags
  * at the call site — `` `<strong>${e(vscode.l10n.t('Obsidian vault'))}</strong>` ``,
  * never `l10n.t('...{0}...', '<strong>...</strong>')`.
@@ -87,10 +87,13 @@ suite('l10n — bundle values never reach webview HTML unescaped', () => {
                 offenders.map(o => `  line ${o.line}: ${o.snippet}`).join('\n')}`);
     });
 
-    test('preview.render.ts wraps every l10n.t interpolation in e(...)', () => {
-        const offenders = scan('ui/panels/artifactPicker/preview.render.ts');
+    for (const view of [
+        'preview/preview-view.ts', 'preview/multi-block-preview-view.ts', 'preview/empty-preview-view.ts', 'preview/code-block-view.ts',
+        'preview/var-set-diff-view.ts', 'shared/tags-field-view.ts', 'shared/reorder-buttons-view.ts',
+    ]) test(`${view} wraps every l10n.t interpolation in an escape`, () => {
+        const offenders = scan(view);
         assert.deepStrictEqual(offenders, [],
-            `unescaped vscode.l10n.t(...) interpolation(s) in preview.render.ts:\n${
+            `unescaped vscode.l10n.t(...) interpolation(s) in ${view}:\n${
                 offenders.map(o => `  line ${o.line}: ${o.snippet}`).join('\n')}`);
     });
 });

@@ -93,6 +93,9 @@ export class ScratchEditor {
             preview: false,
         });
 
+        // Disposed while the tab was opening: a save now belongs to no preview.
+        if (this.temp !== file) { return doc; }
+
         const key = file.toString();
         this.subs.push(this.workspace.onDidSaveTextDocument(saved => {
             if (saved.uri.toString() !== key) { return; }

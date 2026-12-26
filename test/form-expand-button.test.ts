@@ -3,8 +3,7 @@ import { buildBlockCard, buildSingleBlockContent, formCodeBlockHtml } from '../s
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
 import { buildFormHtml } from '../src/ui/panels/artifactForm/form.html.js';
 import { defaultModel } from '../src/ui/panels/artifactForm/form.helpers.js';
-import { buildCodeBlockHtml } from '../src/ui/panels/artifactPicker/codeBlock.js';
-import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
+import { codeBlockView } from '../src/app/bridge.services.js';
 import type { ArtifactFormBlock } from '../src/types/artifact-form.types.js';
 
 /**
@@ -115,8 +114,8 @@ suite('form-expand-button — one expand button per form block (formCodeBlockHtm
         assert.ok(!html.includes('id="expandCodeBtn"'));
     });
 
-    test('buildCodeBlockHtml (preview path) still carries the toolbar expandCodeBtn', () => {
-        const html = buildCodeBlockHtml(renderCodeRowsHtml('a', 'javascript'), 'javascript');
+    test('CodeBlockView (preview path) still carries the toolbar expandCodeBtn', () => {
+        const html = codeBlockView.html({ code: 'a', language: 'javascript' });
         assert.match(html, /id="expandCodeBtn"/);
     });
 });

@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import { BatchGate } from '../src/ui/panels/artifactPicker/preview.batch.js';
+import { BatchGate } from '../src/preview/batch-gate.js';
 
 /**
  * Unit tests for `BatchGate` — the one-shot promise gate that lets the

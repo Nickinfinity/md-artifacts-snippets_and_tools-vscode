@@ -1,8 +1,12 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
-import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
+import { Html, type PageParts } from 'md-artifacts-client-lib-ts/vscode';
+import { CodeBlockView } from '../src/preview/code-block-view.js';
+import { PreviewView } from '../src/preview/preview-view.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { CodeHighlighter } from '../src/shared/code-highlighter.js';
+import { ARTIFACTS } from '../src/types/constants.js';
 import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
@@ -23,16 +27,14 @@ function artifact(name: string): ParsedArtifactFile {
     return FakeArtifacts.parse(recordedRead(name), '/v');
 }
 
-function render(a: ParsedArtifactFile, insertAvailable: boolean): string {
-    return renderPreviewHtml(
-        a,
-        renderCodeRowsHtml(a.code, a.frontmatter.language ?? 'typescript'),
-        'test-nonce',
-        'https://css',
-        'https://csp',
-        {},
-        insertAvailable,
-    );
+const escaper = new Html();
+const highlighter = new CodeHighlighter(escaper);
+const kinds = new KindPresenter(ARTIFACTS);
+const view = new PreviewView(escaper, kinds, highlighter, new CodeBlockView(escaper, highlighter));
+const PAGE: PageParts = { nonce: 'test-nonce', cspSource: 'https://csp', styles: escaper.styleLinks(['https://css']) };
+
+function render(a: ParsedArtifactFile, insertAvailable?: boolean): string {
+    return view.render({ artifact: a, insertAvailable }, PAGE);
 }
 
 const SNIPPET = artifact('availability-1');
@@ -79,10 +81,7 @@ suite('preview — Insert is hidden with no editor to insert into', () => {
     });
 
     test('the default keeps Insert visible, so every existing call site is unchanged', () => {
-        const html = renderPreviewHtml(
-            SNIPPET, renderCodeRowsHtml(SNIPPET.code, 'typescript'),
-            'test-nonce', 'https://css', 'https://csp', {},
-        );
+        const html = render(SNIPPET);
         assert.strictEqual(insertHidden(html), false, 'omitting the parameter changed the default');
     });
 

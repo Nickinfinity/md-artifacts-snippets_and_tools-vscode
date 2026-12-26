@@ -160,17 +160,14 @@ suite('PaneLayout', () => {
  */
 suite('variables resize — wiring', () => {
 
-    const previewSource = ['preview.ts', 'preview.width.ts', 'preview.staged.ts', 'preview.actions.ts', 'preview.types.ts']
-        .map(f => fs.readFileSync(
-            path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', f),
-            'utf8',
-        )).join('\n');
+    const previewSource = ['ui/panels/artifactPicker/preview.ts', 'preview/preview-width.ts']
+        .map(f => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8')).join('\n');
     const clientSource = fs.readFileSync(
         path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'preview.clientJs.ts'),
         'utf8',
     );
     const renderSource = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'preview.render.ts'),
+        path.join(__dirname, '..', '..', 'src', 'preview', 'preview-view.ts'),
         'utf8',
     );
     const sheetSource = fs.readFileSync(

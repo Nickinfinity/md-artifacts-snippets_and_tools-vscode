@@ -88,6 +88,20 @@ suite('ScratchEditor', () => {
         assert.deepStrictEqual(frame.saved, []);
     });
 
+    test('dispose while the tab is still opening: saves are not reported', async () => {
+        let editor: ScratchEditor | undefined;
+        const frame = new Frame({
+            showTextDocument: async (doc: vscode.TextDocument | vscode.Uri) => {
+                await editor?.dispose();
+                return vscode.window.showTextDocument(doc as vscode.TextDocument);
+            },
+        } as Pick<typeof vscode.window, 'showTextDocument'>);
+        editor = frame.editor;
+        const doc = await frame.open('late');
+        await frame.type(doc!, 'b');
+        assert.deepStrictEqual(frame.saved, []);
+    });
+
     test('a second open removes the first file', async () => {
         const frame = new Frame();
         await frame.open('one');

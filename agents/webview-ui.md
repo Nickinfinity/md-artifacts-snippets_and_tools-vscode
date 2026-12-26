@@ -12,7 +12,7 @@ mode (see **The main pane**, above) and becomes the interaction surface: an
 editable code area (line numbers `contenteditable="false"`, hljs highlighting,
 `<VK-xxx>` spans), one `<input>` per token pre-filled from `vars:`, and
 **Insert** / **Edit .md** / **Cancel**. The rendering and client script are the
-same `renderPreviewHtml` / `renderMultiBlockPreviewHtml` / `PREVIEW_CLIENT_JS`
+same `PreviewView` / `MultiBlockPreviewView` / `PREVIEW_CLIENT_JS`
 this section always described — only the host changed.
 
 **CSP requirement:** the pane's webview is **always** created with
@@ -54,14 +54,13 @@ interpolated once per bundle (the `WEBVIEW_ESC_LBL_JS` pattern). Never paste a
 copy into a second script; extend the shared file.
 
 New markup goes into a **view class** that gets its parts injected (`AGENTS.md`,
-Design rules), not into another `build…` function. The builders below are functions
-until the plan `engine-3-oop` converts them. The script texts stay strings: they run
+Design rules), not into another `build…` function. The script texts stay strings: they run
 in the page. Their text, ids and message names do not change in a refactor.
 
 | Piece | Server half | Client half | Users today |
 |---|---|---|---|
-| Tags field | `buildTagsField(tags, labelClass)` | `TAGS_FIELD_CLIENT_JS` (expects `let tags` + `markDirty`) | artifact form, var-set form |
-| ↑/↓ reorder | `buildReorderButtons(itemClass, index, total, attrs)` | `REORDER_CLIENT_JS` — `reorderWire(container, onMoved)`, `reorderRefreshAll(root)`, `reorderButtonsHtml(item, attrs)` for script-built rows | artifact form block cards; var-set sub-sets and rows |
+| Tags field | `TagsFieldView.html({ tags, labelClass })` | `TAGS_FIELD_CLIENT_JS` (expects `let tags` + `markDirty`) | artifact form, var-set form |
+| ↑/↓ reorder | `ReorderButtonsView.html({ item, index, total, attrs })` | `REORDER_CLIENT_JS` — `reorderWire(container, onMoved)`, `reorderRefreshAll(root)`, `reorderButtonsHtml(item, attrs)` for script-built rows | artifact form block cards; var-set sub-sets and rows |
 | View Info popup | build an `InfoModel` (`types/info.types.ts`) | none — static page, CSP forbids script | Variables pane (`variables-info.command.ts`) |
 
 **Reorder rules:** an item is any element with a class; its buttons carry

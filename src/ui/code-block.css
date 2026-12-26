@@ -15,7 +15,7 @@
   background: var(--vscode-editor-background);
   /* A workable minimum editing area for a short snippet, instead of a
      two-line sliver. The line count comes from CODE_BLOCK_MIN_LINES via the
-     custom property `buildCodeBlockHtml` sets — the fallback here only applies
+     custom property `CodeBlockView` sets — the fallback here only applies
      if that property is ever missing. `min-height` beats `max-height` in CSS,
      so this wins on a small artifact and the max still caps a long one. */
   min-height: calc(var(--mda-code-min-lines, 8) * 1.5em);

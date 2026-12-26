@@ -1,6 +1,7 @@
-import * as vscode from 'vscode';
-import { createPaneWidth, getVariablesHeightFraction, type PaneMetrics, setVariablesHeightFraction, varsHeightCss } from '../../../app/bridge.services.js';
 import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
+import type { SettingsStore } from '../settings/settings-store.js';
+import type { PaneLayout } from '../shared/pane-layout.js';
+import type { PaneMeasurer, PaneMetrics, PaneWidthController } from '../shared/pane-width-controller.js';
 
 /** How long a pane measurement may take before the widen loop gives up on the view. */
 const MEASURE_TIMEOUT_MS = 600;
@@ -13,8 +14,11 @@ const MEASURE_TIMEOUT_MS = 600;
  * hook of its own: the controller's `dispose()` calls {@link restore} exactly
  * once behind its `open` guard.
  *
+ * Pattern: Adapter
+ *
  * @example
- * const width = new PreviewWidth(msg => host.post(msg));
+ * const width = new PreviewWidth(msg => host.post(msg), settings, layout,
+ *     measure => new PaneWidthController(commands, layout, settings.previewWidthSteps(), measure));
  */
 export class PreviewWidth {
     /**
@@ -26,19 +30,27 @@ export class PreviewWidth {
      * first and disposing it clears the handler outright.
      */
     private pendingMeasure: ((m: PaneMetrics | undefined) => void) | undefined;
-    /**
-     * Widens the pane for the session and narrows it back by the same count.
-     * Built per controller so the configured step count is re-read per insert.
-     */
-    private readonly paneWidth = createPaneWidth(() => this.measure());
+    /** Widens the pane for the session and narrows it back by the same count. */
+    private readonly paneWidth: PaneWidthController;
 
     /**
      * @param post - Posts a message to the pane's webview.
+     * @param settings - Holds the stored variables height.
+     * @param layout - Turns that height into a CSS value.
+     * @param paneWidth - Builds the controller over this object's measure, which
+     *                    does not exist before this object does.
      *
      * @example
-     * new PreviewWidth(msg => host.post(msg));
+     * new PreviewWidth(post, settings, layout, measure => new PaneWidthController(commands, layout, 3, measure));
      */
-    constructor(private readonly post: (msg: WebviewMessage) => void) {}
+    constructor(
+        private readonly post: (msg: WebviewMessage) => void,
+        private readonly settings: SettingsStore,
+        private readonly layout: PaneLayout,
+        paneWidth: (measure: PaneMeasurer) => PaneWidthController,
+    ) {
+        this.paneWidth = paneWidth(() => this.measure());
+    }
 
     /**
      * Widens the pane for a preview.
@@ -63,7 +75,7 @@ export class PreviewWidth {
     /**
      * Hands a `paneMetrics` reply to whatever measurement is in flight.
      *
-     * @param msg - Raw webview message; ignored unless both widths are numbers.
+     * @param msg - Raw webview message; ignored unless both widths are finite numbers.
      * @returns Nothing.
      *
      * @example
@@ -73,6 +85,7 @@ export class PreviewWidth {
         const paneWidth  = msg.paneWidth;
         const availWidth = msg.availWidth;
         if (typeof paneWidth !== 'number' || typeof availWidth !== 'number') { return; }
+        if (!Number.isFinite(paneWidth) || !Number.isFinite(availWidth)) { return; }
         this.pendingMeasure?.({ paneWidth, availWidth });
     }
 
@@ -102,7 +115,7 @@ export class PreviewWidth {
 
     /**
      * Pushes the stored variables-section height into the pane.
-     * `varsHeightCss` is the one place a fraction becomes a CSS value.
+     * `PaneLayout.varsHeightCss` is the one place a fraction becomes a CSS value.
      *
      * @returns Nothing.
      *
@@ -110,7 +123,7 @@ export class PreviewWidth {
      * width.postVarsHeight();
      */
     postVarsHeight(): void {
-        this.post({ command: 'setVarsHeight', value: varsHeightCss(getVariablesHeightFraction()) });
+        this.post({ command: 'setVarsHeight', value: this.layout.varsHeightCss(this.settings.variablesHeightFraction()) });
     }
 
     /**
@@ -123,7 +136,7 @@ export class PreviewWidth {
      * await width.handleVarsHeightChanged({ fraction: 0.4 });
      */
     async handleVarsHeightChanged(msg: Record<string, unknown>): Promise<void> {
-        await setVariablesHeightFraction(msg.fraction);
+        await this.settings.setVariablesHeightFraction(msg.fraction);
         this.postVarsHeight();
     }
 }

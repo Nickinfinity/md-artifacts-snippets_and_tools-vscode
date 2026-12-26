@@ -1,13 +1,27 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { renderCodeHtml, renderCodeRowsHtml } from '../src/app/bridge.services.js';
-import {
-    renderPreviewHtml,
-    renderMultiBlockPreviewHtml,
-    renderPopupEmptyHtml,
-} from '../src/ui/panels/artifactPicker/preview.render.js';
+import { Html, type PageParts } from 'md-artifacts-client-lib-ts/vscode';
+import { CodeBlockView } from '../src/preview/code-block-view.js';
+import { PreviewView } from '../src/preview/preview-view.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { CodeHighlighter } from '../src/shared/code-highlighter.js';
+import { ARTIFACTS } from '../src/types/constants.js';
+import { MultiBlockPreviewView } from '../src/preview/multi-block-preview-view.js';
+import { EmptyPreviewView } from '../src/preview/empty-preview-view.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
+
+const escaper = new Html();
+const highlighter = new CodeHighlighter(escaper);
+const kinds = new KindPresenter(ARTIFACTS);
+const view = new PreviewView(escaper, kinds, highlighter, new CodeBlockView(escaper, highlighter));
+const renderCodeHtml = highlighter.renderCodeHtml.bind(highlighter);
+const renderCodeRowsHtml = highlighter.renderCodeRowsHtml.bind(highlighter);
+
+function page(nonce: string, cspSource: string, styleUri: string): PageParts {
+    return { nonce, cspSource, styles: escaper.styleLinks([styleUri]) };
+}
+const GOLDEN_PAGE = page('test-nonce-abc123', 'https://test-csp-source', 'https://test-css-uri/styles.css');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -372,33 +386,49 @@ suite('renderPreviewHtml — Phase 6 render-level golden', () => {
     }
 
     test('output is byte-identical to the locked golden', () => {
-        const codeRowsHtml = renderCodeRowsHtml(FIXTURE.code, FIXTURE.frontmatter.language);
-        const html = renderPreviewHtml(FIXTURE, codeRowsHtml, 'test-nonce-abc123', 'https://test-css-uri/styles.css', 'https://test-csp-source', {});
+        const html = view.render({ artifact: FIXTURE }, GOLDEN_PAGE);
         snapshot('demo-snippet', html);
     });
 
     test('the shared esc/lbl function bodies appear exactly once in the generated document', () => {
-        const codeRowsHtml = renderCodeRowsHtml(FIXTURE.code, FIXTURE.frontmatter.language);
-        const html = renderPreviewHtml(FIXTURE, codeRowsHtml, 'test-nonce-abc123', 'https://test-css-uri/styles.css', 'https://test-csp-source', {});
+        const html = view.render({ artifact: FIXTURE }, GOLDEN_PAGE);
         assert.strictEqual(countMatches(html, /function esc\(/), 1);
         assert.strictEqual(countMatches(html, /function lbl\(/), 1);
     });
 
     test('renderMultiBlockPreviewHtml — read-only preview does not embed a <script> tag', () => {
-        const html = renderMultiBlockPreviewHtml(
-            FIXTURE,
-            [{ heading: 'Block A', codeHtml: renderCodeHtml('a();', 'javascript'), vars: [], description: '' }],
-            'https://test-css-uri/styles.css',
-            'https://test-csp-source',
-        );
+        const blocks = [{ heading: 'Block A', code: 'a();', fenceLang: 'javascript', vars: [], description: '' }];
+        const html = new MultiBlockPreviewView(escaper, highlighter).render({ artifact: { ...FIXTURE, blocks } }, GOLDEN_PAGE);
         assert.ok(!html.includes('<script'));
         assert.ok(html.includes('Block A'));
     });
 
     test('renderPopupEmptyHtml — no script tag, no esc/lbl duplication concern', () => {
-        const html = renderPopupEmptyHtml('https://test-css-uri/styles.css', 'https://test-csp-source');
+        const html = new EmptyPreviewView(escaper).render(undefined, GOLDEN_PAGE);
         assert.ok(!html.includes('<script'));
         assert.ok(html.includes('Select a file to preview'));
+    });
+});
+
+suite('preview pages — no vault text reaches the HTML unescaped', () => {
+    const hostile = `"'><img src=x>&`;
+    const blocks = [{ heading: hostile, code: hostile, fenceLang: hostile, description: hostile, vars: [{ name: hostile, defaultValue: hostile }] }];
+    const artifact: ParsedArtifactFile = {
+        filePath: hostile, fileName: hostile, relativePath: hostile,
+        frontmatter: { artifactType: 'Snippet', title: hostile, description: hostile, language: hostile, env: hostile, target: hostile, tags: [hostile] },
+        code: hostile, vars: blocks[0]!.vars, blocks,
+    };
+
+    test('one-block page, with a hostile Variable Set name', () => {
+        const html = view.render({ artifact, varSources: { [hostile]: hostile } }, GOLDEN_PAGE);
+        assert.ok(!html.includes('<img'), 'a tag from the vault reached the page');
+        assert.ok(!html.includes(`"'>`), 'a quote from the vault can end an attribute');
+    });
+
+    test('multi-block page', () => {
+        const html = new MultiBlockPreviewView(escaper, highlighter).render({ artifact }, GOLDEN_PAGE);
+        assert.ok(!html.includes('<img'), 'a tag from the vault reached the page');
+        assert.ok(!html.includes(`"'>`), 'a quote from the vault can end an attribute');
     });
 });
 
@@ -421,8 +451,7 @@ suite('renderPreviewHtml — Create File button for templates', () => {
             vars:         [],
             blocks:       [],
         };
-        const rows = renderCodeRowsHtml(artifact.code, artifact.frontmatter.language);
-        return renderPreviewHtml(artifact, rows, 'n', 'css', 'csp', {});
+        return view.render({ artifact }, page('n', 'csp', 'css'));
     }
 
     test('a template artifact labels the primary button "Create File"', () => {

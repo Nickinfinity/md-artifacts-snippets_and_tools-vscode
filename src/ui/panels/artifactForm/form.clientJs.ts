@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
-import { CODE_BLOCK_CLIENT_JS } from '../artifactPicker/codeBlock.js';
-import { TAGS_FIELD_CLIENT_JS } from '../shared/tagsField.js';
-import { REORDER_CLIENT_JS } from '../shared/reorderControls.js';
+import { CODE_BLOCK_CLIENT_JS } from '../../../preview/code-block.clientJs.js';
+import { TAGS_FIELD_CLIENT_JS } from '../../../shared/tags-field.clientJs.js';
+import { REORDER_CLIENT_JS } from '../../../shared/reorder.clientJs.js';
 import { FORM_BLOCK_TOOLS_JS } from './formBlockTools.clientJs.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 
@@ -14,7 +14,7 @@ const html = new Html();
 // the client script builds HTML by concatenation, so a bundle value crosses
 // two boundaries: script literal, then HTML sink. `Html.scriptString` alone only covers
 // the first. The tags field's own strings ('Remove {0}', 'Add tag…') live in
-// `shared/tagsField.ts` alongside the behaviour that uses them.
+// `shared/tags-field.clientJs.ts` alongside the behaviour that uses them.
 const BLOCK_HEADING_JS = html.scriptString(html.escape(vscode.l10n.t('Block heading')));
 const EXPAND_BLOCK_JS = html.scriptString(html.escape(vscode.l10n.t('Expand block in editor')));
 const CLEAR_BLOCK_JS = html.scriptString(html.escape(vscode.l10n.t('Clear code in this block')));

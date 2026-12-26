@@ -18,12 +18,12 @@ const WRITE_PATH_FILES = [
     'ui/panels/varsetForm/varsetForm.panel.ts',
     'ui/panels/artifactPicker/preview.ts',
     'ui/panels/artifactPicker/preview.actions.ts',
-    'ui/panels/artifactPicker/preview.staged.ts',
-    'ui/panels/artifactPicker/preview.helpers.ts',
-    'ui/panels/artifactPicker/preview.reread.ts',
+    'preview/staged-edit.ts',
+    'preview/block-edit-session.ts',
+    'preview/block-writer.ts',
     'delivery/create-file.ts',
     'ui/panels/artifactPicker/multiIndex.ts',
-    'ui/panels/artifactPicker/varSetController.ts',
+    'preview/var-set-panel.ts',
 ] as const;
 
 /**
@@ -39,7 +39,8 @@ export function writePathViolations(src: string): string[] {
     const bad: string[] = [];
     if (/\bworkspace\.fs\b/.test(src)) { bad.push('workspace.fs'); }
     if (/from\s+['"](node:)?fs(\/promises)?['"]/.test(src)) { bad.push('fs import'); }
-    if (/\bpatch[A-Z]\w*\(/.test(src)) { bad.push('patch*('); }
+    // `artifacts.patchCode(` is the engine's own patch, through the package's gateway.
+    if (/(?<!\bartifacts\.)\bpatch[A-Z]\w*\(/.test(src)) { bad.push('patch*('); }
     return bad;
 }
 
@@ -61,6 +62,8 @@ suite('write-path guard (W3)', () => {
         assert.deepStrictEqual(writePathViolations("import * as fs from 'node:fs'"), ['fs import']);
         assert.deepStrictEqual(writePathViolations("import { promises } from 'fs'"), ['fs import']);
         assert.deepStrictEqual(writePathViolations('patchBlockCode(text, ref, code)'), ['patch*(']);
+        assert.deepStrictEqual(writePathViolations('this.artifacts.patchCode(ref, code)'), []);
+        assert.deepStrictEqual(writePathViolations('patchCode(text, code)'), ['patch*(']);
         assert.deepStrictEqual(writePathViolations("import type { BlockRef } from '../../services/artifact-patcher.service.js'"), []);
         assert.deepStrictEqual(workspaceWriteViolations('await vscode.workspace.fs.stat(u)'), []);
         assert.deepStrictEqual(workspaceWriteViolations('await vscode.workspace.fs.delete(u)'), ['workspace.fs write']);

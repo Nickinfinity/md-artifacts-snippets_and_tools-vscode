@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { CODE_BLOCK_CLIENT_JS, INPUT_DEBOUNCE_MS } from './codeBlock.js';
+import { CODE_BLOCK_CLIENT_JS, INPUT_DEBOUNCE_MS } from '../../../preview/code-block.clientJs.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 
 const html = new Html();
@@ -12,7 +12,7 @@ const html = new Html();
  * these once, here, at whatever display language VS Code started with, and
  * splices the resulting JS-string-literal (via {@link Html.scriptString}) into the
  * template. `NO_VARS_DEFINED` shares its English source with
- * `preview.render.ts`'s copy (T6.2a) and `FROM_PREFIX` likewise, so the l10n
+ * `preview-view.ts`'s copy (T6.2a) and `FROM_PREFIX` likewise, so the l10n
  * extractor emits one bundle key for each rather than two near-duplicates.
  *
  * `NO_VARS_DEFINED_JS` lands in `innerHTML` (see `rebuildVarInputs` below), so
@@ -35,7 +35,7 @@ const FROM_PREFIX_JS = html.scriptString(vscode.l10n.t('from: '));
  *
  * Intended to be embedded inside one outer IIFE that provides
  * `const vscode = acquireVsCodeApi()` — call that exactly once per webview
- * (see `preview.render.ts:renderPreviewHtml`). Includes `CODE_BLOCK_CLIENT_JS`
+ * (see `PreviewView` in `preview-view.ts`). Includes `CODE_BLOCK_CLIENT_JS`
  * first (which also carries the shared `esc`/`lbl` helpers — see
  * `webviewSnippets.ts`), then layers in preview-panel-specific interactivity:
  * variable inputs, Insert/Edit/Cancel buttons, and the Variable-Set diff

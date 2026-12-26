@@ -8,8 +8,6 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		// Read by the manifest guards.
 		'types/constants.ts': ['VARIABLES_ROW_ACTIONS', 'VARIABLES_INLINE_WHEN'],
 		'ui/views/variablesView.provider.ts': ['VARIABLE_CONTEXT_VALUES'],
-		// Built before their first user, which is the task named.
-		'shared/scratch-editor.ts': ['ScratchEditor'],  // T5.2
 	},
 	'module-state': {
 		'app/bridge.ts': ['connected'],  // the bridge goes in H11.1
@@ -24,7 +22,6 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		'commands/create-from-surface.command.ts': ['CreateSurfaceEntry'],
 		'commands/variables-apply.command.ts': ['ApplyDeps'],
 		'commands/variables.command.helpers.ts': ['CommandIO', 'ResolvedTarget'],
-		'services/preview-mode.service.ts': ['PreviewModeController'],
 		'types/artifact-form.types.ts': ['ArtifactFormBlock', 'ArtifactFormModel', 'CaptureResult'],
 		'types/artifact.types.ts': ['ArtifactTypeFormConfig', 'Artifact'],
 		'types/engine.types.ts': ['VksRecord', 'EngineErrorData', 'EngineVar', 'RegionLayout', 'Layout', 'EngineBlock', 'EngineArtifact', 'TreeFile', 'SubsetRef', 'Subset', 'VarsFile', 'RenderWarning', 'Rendered', 'WriteResult', 'ModelBlock', 'EngineModel', 'Batch', 'EngineOps'],
@@ -36,18 +33,12 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		'ui/panels/artifactForm/form.html.ts': ['BuildFormHtmlArgs'],
 		'ui/panels/artifactForm/panel.helpers.ts': ['SaveIO'],
 		'ui/panels/artifactForm/panel.ts': ['OpenFormOpts', 'ArtifactFormController'],
-		'ui/panels/artifactPicker/blockEditor.ts': ['BlockEditCallbacks', 'BlockEditController'],
 		'ui/panels/artifactPicker/multiIndex.ts': ['MultiIndexCallbacks', 'MultiIndexRunner'],
 		'ui/panels/artifactPicker/navigator.helpers.ts': ['ArtifactItem'],
 		'ui/panels/artifactPicker/navigator.ts': ['ArtifactNavigator'],
 		'ui/panels/artifactPicker/preview.actions.ts': ['PreviewActionsCallbacks', 'PreviewActions'],
-		'ui/panels/artifactPicker/preview.batch.ts': ['BatchGate'],
-		'ui/panels/artifactPicker/preview.reread.ts': ['RereadBlock'],
-		'ui/panels/artifactPicker/preview.staged.ts': ['StagedEditCallbacks', 'StagedEdit'],
 		'ui/panels/artifactPicker/preview.ts': ['PreviewPanelController'],
 		'ui/panels/artifactPicker/preview.types.ts': ['PreviewCallbacks'],
-		'ui/panels/artifactPicker/preview.width.ts': ['PreviewWidth'],
-		'ui/panels/artifactPicker/varSetController.ts': ['VarSetControllerCallbacks', 'VarSetController'],
 		'ui/panels/settings.panel.ts': ['SettingsPanelLike'],
 		'ui/panels/varsetForm/varsetForm.panel.ts': ['VarSetFormCallbacks', 'OpenVarSetFormOpts'],
 		'ui/views/mainView.preview.ts': ['ViewTarget'],

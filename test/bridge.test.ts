@@ -51,10 +51,11 @@ suite('bridge', () => {
 		const places = new VaultPlaces(vault, { write: () => undefined });
 		return {
 			port, vault, watcher: { onChange }, catalog, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
-			artifacts, variables, rendering: new RenderingFeature().create(port), notes: new NoteMapper(places, variableMapper),
+			artifacts, rendering: new RenderingFeature().create(port), notes: new NoteMapper(places, variableMapper),
 			store: new VariablesStore(variables, { onChange }, places, vault, varSets),
 			contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
-			delivery: {} as BridgeParts['delivery'],  // no function of the bridge calls it
+			preview: {} as BridgeParts['preview'],
+			delivery: {} as BridgeParts['delivery'],  // no function of the bridge calls them
 		};
 	};
 	const connect = (given = parts()): vscode.Disposable => {
@@ -198,11 +199,11 @@ suite('bridge', () => {
 		assert.strictEqual(count('artifact.update'), 0);
 	});
 
-	test('exists on varsets.save: toast, zero follow-up requests', async () => {
-		engine.on('varsets.save', refuse('file.exists', { path: 'Variables/a.md', actual: 'z' }));
+	test('exists on vars.file.new: toast, zero follow-up requests', async () => {
+		engine.on('vars.file.new', refuse('file.exists', { path: 'Variables/a.md', actual: 'z' }));
 		connect();
-		await sendWrite('varsets.save', { title: 't' });
-		assert.strictEqual(count('varsets.save'), 1);
+		await sendWrite('vars.file.new', { title: 't' });
+		assert.strictEqual(count('vars.file.new'), 1);
 		assert.strictEqual(count('artifact.update'), 0);
 		assert.strictEqual(toasts.length, 1);
 		assert.strictEqual(questions.length, 0);

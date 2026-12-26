@@ -647,7 +647,7 @@ export function makePageDom(html: string, opts: Omit<WebviewDomOptions, 'seedHtm
     return makeWebviewDom({ ...opts, seedHtml, script: `const acquireVsCodeApi = () => vscode;\n${scripts.join('\n')}` });
 }
 
-/** Seed markup mirroring `preview.render.ts`'s `#varsSection` block plus every id
+/** Seed markup mirroring `preview-view.ts`'s `#varsSection` block plus every id
  * `PREVIEW_CLIENT_JS` dereferences unguarded at load (`#insertBtn`, `#copyBtn`, `#editBtn`,
  * `#cancelBtn`, `#codeWrapper`). One variable, `VK-host`, is enough to exercise the flow. */
 const PREVIEW_SEED_HTML = `

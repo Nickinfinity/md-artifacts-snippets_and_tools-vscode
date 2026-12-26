@@ -1,7 +1,10 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { buildReorderButtons, REORDER_CLIENT_JS } from '../src/ui/panels/shared/reorderControls.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { REORDER_CLIENT_JS } from '../src/shared/reorder.clientJs.js';
+import { ReorderButtonsView } from '../src/shared/reorder-buttons-view.js';
+import { TagsFieldView } from '../src/shared/tags-field-view.js';
 import { buildVarSetFormClientJs, renderVarSetFormHtml } from '../src/ui/panels/varsetForm/varsetForm.render.js';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
 import { editPayloadToModel } from '../src/app/bridge.services.js';
@@ -11,16 +14,33 @@ import { makeWebviewDom } from './webview-dom-harness.js';
 import type { VarsEditPayload } from '../src/types/varset.types.js';
 
 /**
- * THE ↑/↓ reorder control (`shared/reorderControls.ts`) and its three users:
+ * THE ↑/↓ reorder control (`shared/reorder-buttons-view.ts`) and its three users:
  * the artifact form's block cards, the var-set form's sub-sets and its
  * variable rows. Order is the DOM's, so each test moves an element and checks
  * what the form posts — the order that reaches the file.
  */
 
+const reorder = new ReorderButtonsView(new Html());
+const tagsField = new TagsFieldView(new Html());
+
+suite('tags field — markup', () => {
+    test('a hostile tag comes out escaped in the chip', () => {
+        const out = tagsField.html({ tags: ['"><img>'] });
+        assert.ok(!out.includes('<img'), 'raw tag reached the markup');
+        assert.ok(out.includes('<span class="tag-chip">&quot;&gt;&lt;img&gt;<button class="tag-remove" data-tag="&quot;&gt;&lt;img&gt;" aria-label="Remove &quot;&gt;&lt;img&gt;">×</button></span>'));
+    });
+
+    test('the field has its label, the add-tag input and, when asked, a label class', () => {
+        const bare = tagsField.html({ tags: [] });
+        assert.ok(bare.includes('<div>Tags</div>') && bare.includes('id="tag-input"') && !bare.includes('tag-chip'));
+        assert.ok(tagsField.html({ tags: [], labelClass: 'slabel' }).includes('<div class="slabel">Tags</div>'));
+    });
+});
+
 suite('reorder control — markup', () => {
     test('↑ disabled on the first item, ↓ on the last, labelled for screen readers', () => {
-        const first = buildReorderButtons('var-row', 0, 3);
-        const last  = buildReorderButtons('var-row', 2, 3);
+        const first = reorder.html({ item: 'var-row', index: 0, total: 3 });
+        const last  = reorder.html({ item: 'var-row', index: 2, total: 3 });
         assert.ok(/data-action="up"[^>]* disabled/.test(first) && !/data-action="down"[^>]* disabled/.test(first));
         assert.ok(/data-action="down"[^>]* disabled/.test(last));
         assert.ok(first.includes('aria-label="Move up"') && first.includes('data-reorder="var-row"'));
@@ -33,12 +53,12 @@ suite('reorder control — markup', () => {
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                 const full = path.join(dir, entry.name);
                 if (entry.isDirectory()) { walk(full); continue; }
-                if (!full.endsWith('.ts') || full.endsWith('reorderControls.ts')) { continue; }
+                if (!full.endsWith('.ts') || full.endsWith('reorder-buttons-view.ts')) { continue; }
                 if (/class="reorder-btn"|data-action="(?:up|down)"/.test(fs.readFileSync(full, 'utf8'))) { offenders.push(path.relative(srcRoot, full)); }
             }
         };
         walk(srcRoot);
-        assert.deepStrictEqual(offenders, [], 'reorder buttons re-spelled outside shared/reorderControls.ts');
+        assert.deepStrictEqual(offenders, [], 'reorder buttons re-spelled outside shared/reorder-buttons-view.ts');
     });
 
     test('each editor bundle carries the shared script exactly once', () => {
@@ -123,7 +143,7 @@ suite('reorder control — artifact form block cards', () => {
         const card = (i: number, total: number, heading: string) => `
           <div class="block-card" data-block-index="${i}"><div class="card-header">
             <input class="block-heading-input" id="block-${i}-heading" data-block="${i}" value="${heading}">
-            ${buildReorderButtons('block-card', i, total, ` data-block="${i}"`)}
+            ${reorder.html({ item: 'block-card', index: i, total, attrs: ` data-block="${i}"` })}
             <button class="remove-block-btn" data-block="${i}"></button>
           </div></div>`;
         const seedHtml = `<div id="blocks-area" class="multi-block">${card(0, 2, 'One')}${card(1, 2, 'Two')}</div>`;

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { buildReorderButtons, REORDER_CLIENT_JS } from '../shared/reorderControls.js';
+import { reorderButtonsView } from '../../../app/bridge.services.js';
+import { REORDER_CLIENT_JS } from '../../../shared/reorder.clientJs.js';
 
 const html = new Html();
 
@@ -63,7 +64,7 @@ export function renderSubSetGroup(
       <div class="subset-header">
         ${title}
         <input class="form-input subset-heading-input" data-role="heading" data-subset="${subSetIndex}" placeholder="${placeholder}" value="${html.escape(heading)}"${inputHidden}>
-        ${buildReorderButtons('subset-group', subSetIndex, total)}
+        ${reorderButtonsView.html({ item: 'subset-group', index: subSetIndex, total })}
         <button class="subset-delete" title="${html.escape(DELETE_LABEL)}" aria-label="${html.escape(DELETE_LABEL)}"><span class="codicon codicon-trash" aria-hidden="true"></span></button>
       </div>
       <textarea class="form-input form-textarea subset-desc" data-role="subset-desc" rows="2" placeholder="${html.escape(DESC_PLACEHOLDER)}"${descHidden}>${html.escape(description)}</textarea>

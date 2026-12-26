@@ -25,7 +25,7 @@ import { WebviewScripts } from 'md-artifacts-client-lib-ts/vscode';
  * `VK-`, replaces every `_` with a space, lowercases the result, then
  * capitalises the first character.
  *
- * Bundled inside `CODE_BLOCK_CLIENT_JS` (`codeBlock.ts`): every consumer of
+ * Bundled inside `CODE_BLOCK_CLIENT_JS` (`code-block.clientJs.ts`): every consumer of
  * that constant (`preview.clientJs.ts`, `form.clientJs.ts`) already
  * concatenates it first, so `esc`/`lbl` come along for free without a second
  * inclusion — which would print the function bodies twice into the same

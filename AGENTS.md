@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1288 passing after VSX-291)
+npm run test           # Compile + lint + run all tests (1291 passing after VSX-292)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -136,17 +136,17 @@ the regression this table exists to prevent.
 | Create-form payload shape | `artifactForm/form.clientJs.ts` — client `extractModel()` | `form-clientjs-model-shape.test.ts` |
 | Create-surface derivation | `kinds/kind-presenter.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
 | Webview transport (queue-while-hidden, dispose ≠ cancel) | package `WebviewChannel` | `main-view-integration.test.ts` |
-| Temp edit files | `shared/scratch-files.ts` — `ScratchFiles` (names, folders, sweep) · `shared/scratch-editor.ts` — `ScratchEditor` (first user: W5) | `scratch-file.service.test.ts` · `scratch-editor.test.ts` |
+| Temp edit files | `shared/scratch-files.ts` — `ScratchFiles` (names, folders, sweep) · `shared/scratch-editor.ts` — `ScratchEditor` (first user: `BlockEditSession`) | `scratch-file.service.test.ts` · `scratch-editor.test.ts` |
 | Capture shape | `types/artifact-form.types.ts` — `CaptureResult` | compiler |
 | Pane width / Variables height | `shared/pane-width-controller.ts` · `shared/pane-layout.ts` | `pane-width.service.test.ts` · `pane-layout.service.test.ts` |
 | Modal confirmation | package `VsConfirmPrompt` (`confirmModal` of the bridge) | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
-| Block-code writes | `preview.helpers.ts` — `persistBlockCode` (→ `artifact.patch`) | `preview-buttons.test.ts` |
+| Block-code writes | `preview/block-writer.ts` — `BlockWriter` (→ `artifact.patch`); `preview/staged-edit.ts` asks first | `preview-buttons.test.ts` · `preview-persist-engine.test.ts` · `staged-edit.test.ts` |
 | Max pane width / code-area min height | `constants.ts` — `MAX_PANE_WIDTH_PX`, `CODE_BLOCK_MIN_LINES` | `preview-buttons.test.ts` |
 | Insert target (editor vs terminal) | `KindPresenter.insertTarget` | `insert-target.test.ts` |
 | Which open preview takes a Variable Set | `preview/preview-target.ts` — `PreviewTarget` | `preview-target.service.test.ts` |
 | Variables file shape | `variables/var-set-mapper.ts` — `VarSetMapper.shapeOf` (adapter, equal to `vars.list`'s `shape`) | `varset-shape-engine.test.ts` · `variables-file-shapes.test.ts` |
 | Variables-pane row actions | `constants.ts` — `VARIABLES_ROW_ACTIONS` + friends | `package-variables-menus.test.ts` |
-| Reorder control · tags field · View Info | `ui/panels/shared/reorderControls.ts` · `tagsField.ts` · `infoPanel/` | `reorder-controls.test.ts` · `variables-info.test.ts` |
+| Reorder control · tags field · View Info | `shared/reorder-buttons-view.ts` · `shared/tags-field-view.ts` · `ui/panels/infoPanel/` | `reorder-controls.test.ts` · `variables-info.test.ts` |
 | `VK-` name prefix | form `renderVarNameCell` / client `vkName`; pane `withVkPrefix` (twins) | `varset-form-subset-controls.test.ts` · `variables-command.test.ts` |
 | i18n packaging · key naming | `.vscodeignore` + `"l10n": "./l10n"`; the English string **is** the key | `packaging-assets.test.ts` · `l10n-bundle.test.ts` |
 | No unused export · the removed migration and old settings stay gone | `test/unused-exports.ts` (its allowlist is in the test) | `unused-exports.test.ts` · `old-ways-guard.test.ts` |
@@ -226,7 +226,7 @@ already used — **controller** (`preview.ts`) · **renderers**
 change. Use that seam for a panel file before inventing another.
 
 **Reaching for a file that is already large?** Different concern → a new class in a
-sibling file. Service/cross-cutting → a class in `src/services/`, never the panel. Only if both are "no" with a reason does
+sibling file. Service/cross-cutting → a class in the feature folder that owns the concern (`src/preview/`, `src/delivery/`, …), never the panel. Only if both are "no" with a reason does
 it go in the existing file. Notice a file crossed 400 lines while finishing a
 feature → propose the split in that PR, not later.
 
@@ -270,7 +270,7 @@ interpolated into webview HTML. **So is engine output** (see the engine-client r
 
 ### File organisation
 Vault domain logic is the **engine's**; the client is the shared package (see above).
-UI-side logic in classes in `services/`; a shared helper is a
+UI-side logic in classes in the feature folders (`preview/`, `delivery/`, `variables/`, …); a shared helper is a
 class that is injected. Constants in
 `types/constants.ts`, types in `types/` (**no `vscode` imports there** — adapt at
 the edges), webview HTML + message handling in `ui/panels/`. Commands and panels

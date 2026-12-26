@@ -1,20 +1,28 @@
 import { EngineRequestError, VaultPath } from 'md-artifacts-client-lib-ts/core';
-import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { Html, type WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { DestinationPicker } from '../delivery/destination-picker.js';
 import { FolderBrowser } from '../delivery/folder-browser.js';
 import { KindPresenter } from '../kinds/kind-presenter.js';
 import { FormModelMapper } from '../notes/form-model-mapper.js';
+import { NoteMapper } from '../notes/note-mapper.js';
 import { VsChoicePrompt } from '../ports/choice-prompt.js';
 import { VsCommandRunner } from '../ports/command-runner.js';
 import { VsInputPrompt } from '../ports/input-prompt.js';
+import { CodeBlockView } from '../preview/code-block-view.js';
+import { EmptyPreviewView } from '../preview/empty-preview-view.js';
+import { MultiBlockPreviewView } from '../preview/multi-block-preview-view.js';
 import { PreviewTarget } from '../preview/preview-target.js';
+import { PreviewView } from '../preview/preview-view.js';
+import { PreviewWidth } from '../preview/preview-width.js';
 import { SettingsStore } from '../settings/settings-store.js';
 import { CodeHighlighter } from '../shared/code-highlighter.js';
 import { PaneLayout } from '../shared/pane-layout.js';
-import { PaneWidthController, type PaneMeasurer } from '../shared/pane-width-controller.js';
+import { PaneWidthController } from '../shared/pane-width-controller.js';
+import { ReorderButtonsView } from '../shared/reorder-buttons-view.js';
 import { ScratchFiles } from '../shared/scratch-files.js';
+import { TagsFieldView } from '../shared/tags-field-view.js';
 import { VariableMapper } from '../shared/variable-mapper.js';
 import { ARTIFACTS } from '../types/constants.js';
 import { VarSetMapper } from '../variables/var-set-mapper.js';
@@ -44,7 +52,16 @@ const folders = new FolderBrowser(vscode.window, new VsInputPrompt(vscode.window
 /** Where a workspace file goes; `SnippetsApp` hands the same object to `CreateFile`. */
 export const destinations = new DestinationPicker(folders, new VsChoicePrompt(vscode.window), vscode.workspace);
 
-const highlighter = new CodeHighlighter(new Html());
+const html = new Html();
+const highlighter = new CodeHighlighter(html);
+/** Parts of the forms and of the preview. */
+export const codeBlockView = new CodeBlockView(html, highlighter);
+export const tagsFieldView = new TagsFieldView(html);
+export const reorderButtonsView = new ReorderButtonsView(html);
+/** The three pages of the preview. */
+export const previewView = new PreviewView(html, kinds, highlighter, codeBlockView);
+export const multiBlockPreviewView = new MultiBlockPreviewView(html, highlighter);
+export const emptyPreviewView = new EmptyPreviewView(html);
 
 // ── Artifact types ──────────────────────────────────────────────────────────
 
@@ -73,35 +90,32 @@ export const extractSubSets = varSets.extractSubSets.bind(varSets);
 export const subSetLabel = varSets.subSetLabel.bind(varSets);
 export const variablesFileToEditPayload = varSets.variablesFileToEditPayload.bind(varSets);
 export const editPayloadToModel = varSets.editPayloadToModel.bind(varSets);
+export const blockAsArtifact = NoteMapper.blockAsArtifact;
 export const artifactToFormModel = forms.fromArtifact.bind(forms);
 
 // ── Code and pane ───────────────────────────────────────────────────────────
 
 export const extractVars = highlighter.extractVars.bind(highlighter);
-export const renderCodeHtml = highlighter.renderCodeHtml.bind(highlighter);
-export const renderCodeRowsHtml = highlighter.renderCodeRowsHtml.bind(highlighter);
 export const labelForVar = highlighter.label.bind(highlighter);
 export { MAX_VARS_HEIGHT_FRACTION, MIN_VARS_HEIGHT_FRACTION } from '../shared/pane-layout.js';
-export const varsHeightCss = layout.varsHeightCss.bind(layout);
-export type { PaneMetrics } from '../shared/pane-width-controller.js';
 
 /**
- * The width control of one preview, over the commands of VS Code and the setting of now.
+ * The pane measures of one preview.
  *
- * @param measure - Reads the size of the pane.
- * @returns The control.
+ * @param post - Sends a message to the page.
+ * @returns A new object.
  * @example
- * const paneWidth = createPaneWidth(() => this.measure());
+ * const width = createPreviewWidth(msg => { host.post(msg); });
  */
-export function createPaneWidth(measure: PaneMeasurer): PaneWidthController {
-	return new PaneWidthController(new VsCommandRunner(vscode.commands), layout, settings.previewWidthSteps(), measure);
+export function createPreviewWidth(post: (msg: WebviewMessage) => void): PreviewWidth {
+	return new PreviewWidth(post, settings, layout, measure =>
+		new PaneWidthController(new VsCommandRunner(vscode.commands), layout, settings.previewWidthSteps(), measure));
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────
 
 export const getPreviewWidthSteps = settings.previewWidthSteps.bind(settings);
 export const getVariablesHeightFraction = settings.variablesHeightFraction.bind(settings);
-export const setVariablesHeightFraction = settings.setVariablesHeightFraction.bind(settings);
 export const setMainPaneSetting = settings.set.bind(settings);
 export const resetMainPaneSettings = settings.reset.bind(settings);
 

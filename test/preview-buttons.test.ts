@@ -3,8 +3,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CODE_BLOCK_MIN_LINES } from '../src/types/constants.js';
 import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
-import { renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
-import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { previewView } from '../src/app/bridge.services.js';
 import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 
@@ -23,27 +23,13 @@ import { recordedRead } from './recorded.js';
 /** The rendered preview document for a minimal single-block artifact. */
 function renderedHtml(): string {
     const parsed = FakeArtifacts.parse(recordedRead('buttons-1'), '/v');
-    return renderPreviewHtml(
-        parsed,
-        renderCodeRowsHtml(parsed.code, 'typescript'),
-        'test-nonce',
-        'https://css',
-        'https://csp',
-        {},
-    );
+    return previewView.render({ artifact: parsed }, { nonce: 'test-nonce', cspSource: 'https://csp', styles: new Html().styleLinks(['https://css']) });
 }
 
 /** The rendered preview document for a minimal single-block artifact carrying one `<VK-xxx>` var. */
 function renderedHtmlWithVars(): string {
     const parsed = FakeArtifacts.parse(recordedRead('buttons-2'), '/v');
-    return renderPreviewHtml(
-        parsed,
-        renderCodeRowsHtml(parsed.code, 'typescript'),
-        'test-nonce',
-        'https://css',
-        'https://csp',
-        {},
-    );
+    return previewView.render({ artifact: parsed }, { nonce: 'test-nonce', cspSource: 'https://csp', styles: new Html().styleLinks(['https://css']) });
 }
 
 
@@ -165,55 +151,15 @@ suite('preview markup no longer carries the var-set buttons (T1.1)', () => {
  */
 suite('staged edits and Overwrite', () => {
 
-    const blockEditorSource = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'blockEditor.ts'),
-        'utf8',
-    );
-    const previewSource = ['preview.ts', 'preview.width.ts', 'preview.staged.ts', 'preview.actions.ts', 'preview.types.ts']
-        .map(f => fs.readFileSync(
-            path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', f),
-            'utf8',
-        )).join('\n');
-
-    test('the expanded editor never writes to the vault itself', () => {
-        // It used to patch and write the .md on every save, which made one of
-        // the two editing surfaces permanent and the other not.
-        assert.strictEqual(
-            /fs\.writeFile/.exec(blockEditorSource),
-            null,
-            'the expanded block editor writes to disk — edits there would not be "temporary"',
-        );
-        assert.ok(
-            blockEditorSource.includes('onCodeStaged'),
-            'the expanded editor does not report its save back as a staged edit',
-        );
-    });
-
-    test('Overwrite confirms before writing', () => {
-        const at = previewSource.indexOf('async handleOverwrite(');
-        assert.ok(at > 0, 'handleOverwrite missing');
-        const body = previewSource.slice(at, at + 1600);
-        assert.ok(body.includes('confirmModal('), 'Overwrite does not confirm');
-        assert.ok(
-            body.indexOf('confirmModal(') < body.indexOf('persistBlockCode('),
-            'Overwrite writes before it confirms',
-        );
-        assert.ok(body.includes('if (!ok) { return; }'), 'a declined confirmation still writes');
-    });
-
+    // That the block editor never writes to the vault, and that Overwrite asks first, are cases of
+    // `staged-edit.test.ts`, which runs the classes.
     test('block code is written in exactly one place', () => {
-        // persistBlockCode is THE write path; a second patch+write pair is the
-        // drift that leaves one route confirming and the other not.
-        const helperSource = fs.readFileSync(
-            path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'preview.helpers.ts'),
-            'utf8',
-        );
-        assert.ok(helperSource.includes('export async function persistBlockCode'), 'persistBlockCode missing');
-        assert.strictEqual(
-            /patchBlockCode\(/.exec(previewSource),
-            null,
-            'preview.ts patches block code directly instead of going through persistBlockCode',
-        );
+        // BlockWriter is THE write path; a second patch is the drift that leaves one route
+        // confirming and the other not.
+        const root = path.join(__dirname, '..', '..', 'src');
+        const writers = fs.readdirSync(root, { recursive: true, encoding: 'utf8' })
+            .filter(f => f.endsWith('.ts') && !f.startsWith('types') && /\bpatchCode\(|field:\s*'code'/.test(fs.readFileSync(path.join(root, f), 'utf8')));
+        assert.deepStrictEqual(writers, [path.join('preview', 'block-writer.ts')]);
     });
 
     test('both editing surfaces route through one staged-state function', () => {

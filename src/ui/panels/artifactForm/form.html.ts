@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
-import { canMultiBlock, getDefaultLanguage, getLanguageMode, getTypeSingular } from '../../../app/bridge.services.js';
+import { canMultiBlock, getDefaultLanguage, getLanguageMode, getTypeSingular, tagsFieldView } from '../../../app/bridge.services.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { buildTagsField } from '../shared/tagsField.js';
 import { labelForAddBlock, labelForDeleteEntire } from './form.helpers.js';
 import { buildSingleBlockContent, buildMultiBlockArea } from './form.blocks.js';
 
@@ -150,7 +149,7 @@ function buildFrontmatterSection(model: ArtifactFormModel): string {
   <label class="slabel" for="description">${html.escape(vscode.l10n.t('Description'))}</label>
   <textarea id="description" class="form-input form-textarea" rows="2" placeholder="${html.escape(vscode.l10n.t('Optional description'))}">${descVal}</textarea>
 </div>
-${buildExtensionField(model)}${buildAgentFieldsSection(model)}${buildTagsField(model.tags, 'slabel')}`;
+${buildExtensionField(model)}${buildAgentFieldsSection(model)}${tagsFieldView.html({ tags: model.tags, labelClass: 'slabel' })}`;
 }
 
 /**

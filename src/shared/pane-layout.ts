@@ -86,7 +86,7 @@ export class PaneLayout {
      * custom property.
      *
      * `vh`, not `%`: the section's ancestor chain (`body` → `.popup-body` →
-     * `#varsSection`, see `preview.render.ts`) declares no definite height on
+     * `#varsSection`, see `preview-view.ts`) declares no definite height on
      * any linked sheet, and a percentage `max-height` against an indefinite
      * containing block computes to `none` (CSS 2.1 §10.7) — the configured
      * value would silently vanish. `vh` is relative to the viewport instead, so

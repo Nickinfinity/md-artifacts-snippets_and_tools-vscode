@@ -2,9 +2,8 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
-import { buildCodeBlockHtml } from '../src/ui/panels/artifactPicker/codeBlock.js';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
-import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
+import { codeBlockView } from '../src/app/bridge.services.js';
 import { makeWebviewDom } from './webview-dom-harness.js';
 
 /**
@@ -57,16 +56,16 @@ suite('code block — Enter and paste', () => {
         }
     });
 
-    test('no execCommand insertText left in codeBlock.ts or form.clientJs.ts', () => {
-        const root = path.join(__dirname, '../../src/ui/panels');
-        for (const f of ['artifactPicker/codeBlock.ts', 'artifactForm/form.clientJs.ts']) {
+    test('no execCommand insertText left in code-block.clientJs.ts or form.clientJs.ts', () => {
+        const root = path.join(__dirname, '../../src');
+        for (const f of ['preview/code-block-view.ts', 'preview/code-block.clientJs.ts', 'ui/panels/artifactForm/form.clientJs.ts']) {
             const src = strip(fs.readFileSync(path.join(root, f), 'utf8'));
             assert.ok(!src.includes("execCommand('insertText'"), f);
         }
     });
 
     test('form: every card (both id="codeWrapper") gains exactly one line on Enter', () => {
-        const card = (i: number, code: string): string => `<div class="block-card" data-block-index="${i}">${buildCodeBlockHtml(renderCodeRowsHtml(code, 'text'), 'text')}</div>`;
+        const card = (i: number, code: string): string => `<div class="block-card" data-block-index="${i}">${codeBlockView.html({ code: code, language: 'text' })}</div>`;
         const d = makeWebviewDom({ seedHtml: `<div id="blocks-area" class="multi-block">${card(0, 'a')}${card(1, 'b')}</div>`, script: FORM_CLIENT_JS });
         const texts = (): string[] => d.all('.block-card').map(c => c.querySelectorAll('.code-content').map(x => x.textContent).join('\n'));
         for (const w of d.all('.code-block-wrapper')) { d.fire(w, 'keydown', { key: 'Enter' }); }

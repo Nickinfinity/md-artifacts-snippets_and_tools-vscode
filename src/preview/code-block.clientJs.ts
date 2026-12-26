@@ -1,9 +1,4 @@
-import * as vscode from 'vscode';
-import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { WEBVIEW_ESC_LBL_JS } from './webviewSnippets.js';
-import { CODE_BLOCK_MIN_LINES } from '../../../types/constants.js';
-
-const html = new Html();
+import { WEBVIEW_ESC_LBL_JS } from '../ui/panels/artifactPicker/webviewSnippets.js';
 
 /**
  * Debounce window (ms) shared by the code area's local re-render and the
@@ -14,35 +9,6 @@ const html = new Html();
  * setTimeout(fn, INPUT_DEBOUNCE_MS);
  */
 export const INPUT_DEBOUNCE_MS = 150;
-
-/**
- * Builds the contenteditable code-block HTML fragment.
- *
- * The wrapper carries the `editable` modifier so it gets the editor border /
- * caret colour from `code-block.css`.  Line numbers are server-rendered (passed in
- * via `rowsHtml`) and refreshed in-place on every keystroke by the client-side
- * script.
- *
- * @param rowsHtml - Pre-rendered row HTML produced by `renderCodeRowsHtml`.
- * @param lang     - Highlight.js language id (echoed into `data-lang` for inspection).
- * @param opts     - `toolbar: false` drops the preview's expand toolbar (the form has its own button).
- * @returns The slabel + wrapper HTML.
- *
- * @example
- * buildCodeBlockHtml(renderCodeRowsHtml(code, 'javascript'), 'javascript')
- * buildCodeBlockHtml(renderCodeRowsHtml(code, 'javascript'), 'javascript', { toolbar: false })
- */
-export function buildCodeBlockHtml(rowsHtml: string, lang: string, opts: { toolbar?: boolean } = {}): string {
-    const expandLabel = html.escape(vscode.l10n.t('Open this block in the editor'));
-    const toolbar = opts.toolbar === false ? '' : `
-  <div class="code-toolbar">
-    <button class="expand-editor-btn" id="expandCodeBtn" title="${expandLabel}"
-            aria-label="${expandLabel}">⤢</button>
-  </div>`;
-    return /* html */`${toolbar}
-  <div id="codeWrapper" class="code-block-wrapper editable" contenteditable="true" spellcheck="false"
-       style="--mda-code-min-lines: ${CODE_BLOCK_MIN_LINES}" data-lang="${html.escape(lang)}">${rowsHtml || ''}</div>`;
-}
 
 /**
  * Client-side JavaScript that powers the editable code area.

@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { CodeHighlighter, VK_TOKEN_RE } from '../src/shared/code-highlighter.js';
 import { stripComments } from './read-path-guard.test.js';
-import { CODE_BLOCK_CLIENT_JS } from '../src/ui/panels/artifactPicker/codeBlock.js';
+import { CODE_BLOCK_CLIENT_JS } from '../src/preview/code-block.clientJs.js';
 
 /**
  * `</VK-x>` is the render-safe spelling of `<VK-x>`.

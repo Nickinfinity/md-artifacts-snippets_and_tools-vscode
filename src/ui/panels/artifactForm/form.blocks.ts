@@ -1,8 +1,6 @@
 import * as vscode from 'vscode';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { buildReorderButtons } from '../shared/reorderControls.js';
-import { labelForVar, renderCodeRowsHtml } from '../../../app/bridge.services.js';
-import { buildCodeBlockHtml } from '../artifactPicker/codeBlock.js';
+import { codeBlockView, labelForVar, reorderButtonsView } from '../../../app/bridge.services.js';
 import { FREE_LANGUAGE_OPTIONS } from './form.helpers.js';
 import type { ArtifactFormBlock, ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import type { ParsedVar } from '../../../types/parsed-artifact.types.js';
@@ -123,7 +121,7 @@ ${rows}
  * formCodeBlockHtml('const a = 1;', 'javascript')
  */
 export const formCodeBlockHtml = (code: string, lang: string): string =>
-    buildCodeBlockHtml(renderCodeRowsHtml(code, lang), lang, { toolbar: false });
+    codeBlockView.html({ code, language: lang, toolbar: false });
 
 // ── Single block (inline, no card chrome) ─────────────────────────────────────
 
@@ -277,7 +275,7 @@ export function buildBlockCard(
   <div class="card-header">
     <input type="text" id="block-${blockIndex}-heading" class="block-heading-input" value="${headingVal}" data-block="${blockIndex}" placeholder="${html.escape(vscode.l10n.t('Block heading'))}">
     ${langSelector}
-    ${buildReorderButtons('block-card', blockIndex, total, ' data-block="' + blockIndex + '"')}
+    ${reorderButtonsView.html({ item: 'block-card', index: blockIndex, total, attrs: ' data-block="' + blockIndex + '"' })}
     <button class="remove-block-btn" data-block="${blockIndex}">×</button>
     ${expandButtonHtml(blockIndex)}
     <button class="expand-btn" data-block="${blockIndex}" aria-label="${html.escape(vscode.l10n.t('Toggle block'))}">⌄</button>

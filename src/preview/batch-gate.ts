@@ -1,5 +1,5 @@
 import type { Uri } from 'vscode';
-import type { BatchOutcome } from '../../../types/multi-index.types.js';
+import type { BatchOutcome } from '../types/multi-index.types.js';
 
 /**
  * One-shot promise gate that lets the (future) multi-index runner `await` a
@@ -12,6 +12,8 @@ import type { BatchOutcome } from '../../../types/multi-index.types.js';
  * Exactly one slot is armed at a time. `settle` is idempotent: a successful
  * write, a user cancel, and panel disposal can all race to decide the same
  * step, and only the first call may win — the rest are no-ops.
+ *
+ * Pattern: Future (one-shot)
  *
  * @example
  * const gate = new BatchGate();

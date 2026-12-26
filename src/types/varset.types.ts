@@ -31,9 +31,9 @@ export interface ApplyChange {
     /** Full var name (e.g. `'VK-host'`). */
     name: string;
     /** Value before apply (`''` when the var was not set). */
-    oldValue: string;
+    before: string;
     /** Value after apply (`''` when no incoming value was provided). */
-    newValue: string;
+    after: string;
     /**
      * - `'filled'`     — old value was empty; set provided a value (incl. empty string).
      * - `'overridden'` — old value was non-empty; set replaced it.
@@ -50,6 +50,19 @@ export interface ApplyResult {
     values: Record<string, string>;
     /** One entry per var in the union of `current` and `set` keys. */
     changes: ApplyChange[];
+}
+
+/**
+ * What the apply diff shows: the rows and the heading of the set.
+ *
+ * DTO.
+ *
+ * @example
+ * const diff: VarSetDiff = { changes: [], subSetName: 'Dev' };
+ */
+export interface VarSetDiff {
+    readonly changes: readonly ApplyChange[];
+    readonly subSetName: string;
 }
 
 /**

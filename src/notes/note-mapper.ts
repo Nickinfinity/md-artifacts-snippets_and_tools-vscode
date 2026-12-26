@@ -45,6 +45,30 @@ export class NoteMapper {
     }
 
     /**
+     * One block as a file of its own, for the preview and the delivery.
+     *
+     * @param block - The block.
+     * @param parent - The file it belongs to.
+     * @returns The parent with the block's title, description, language, code and variables; no blocks.
+     * @example
+     * NoteMapper.blockAsArtifact(file.blocks[0], file).frontmatter.title; // the heading
+     */
+    static blockAsArtifact(block: ParsedBlock, parent: ParsedArtifactFile): ParsedArtifactFile {
+        return {
+            ...parent,
+            frontmatter: {
+                ...parent.frontmatter,
+                title:       block.heading,
+                description: block.description || undefined,
+                language:    block.fenceLang ?? parent.frontmatter.language,
+            },
+            code:   block.code,
+            vars:   block.vars,
+            blocks: [],
+        };
+    }
+
+    /**
      * The frontmatter of a note; its `language` is that of the first block.
      *
      * @param note - The note.

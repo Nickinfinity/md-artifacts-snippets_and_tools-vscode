@@ -2,12 +2,12 @@ import * as path from 'node:path';
 import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
 import { getEngine, getVaultRootUri, onVaultChanged, readNote, requestOrNotify } from '../../../app/bridge.js';
-import { chooseStepDestination, forcesSingleBlock, getTypeForDir, opensForEdit, resolveDestination, toVaultPath } from '../../../app/bridge.services.js';
+import { blockAsArtifact, chooseStepDestination, forcesSingleBlock, getTypeForDir, opensForEdit, resolveDestination, toVaultPath } from '../../../app/bridge.services.js';
 import type { BlockRef, InvocationSurface } from '../../../types/delivery.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
 import { ArtifactItem, buildItem, isIndexArtifact, PREVIEW_DEBOUNCE_MS, treeToItems } from './navigator.helpers.js';
-import { PreviewPanelController, blockAsArtifact } from './preview.js';
+import { PreviewPanelController } from './preview.js';
 import { getMainViewProvider, type MainViewProvider } from '../../views/mainView.provider.js';
 import { ensureView } from '../../views/mainView.preview.js';
 import { MultiIndexRunner } from './multiIndex.js';
@@ -142,7 +142,6 @@ class ArtifactNavigator {
 
         this.preview = new PreviewPanelController({
             extensionUri,
-            rootFs:       rootUri.fsPath,
             targetEditor,
             setCache:     (uri, parsed) => { const rel = toVaultPath(uri.fsPath, this.vaultRoot); if (rel) { this.parseCache.set(rel, parsed); } },
             onDispose:    () => { /* preview self-cleans; navigator has no extra work */ },
@@ -411,7 +410,7 @@ class ArtifactNavigator {
      * Routes an `opensForEdit` type (`Variables`) to the var-set edit form
      * instead of the insert preview (T7.3).
      *
-     * Guards the vault root before opening — mirrors `varSetController.ts`'s
+     * Guards the vault root before opening — mirrors `var-set-panel.ts`'s
      * `handleSaveAsVarSet` guard verbatim. A throw inside `writeEdit` would
      * surface as an unhandled rejection in the webview message loop, not as
      * an error the user sees, so the root is checked up front instead.

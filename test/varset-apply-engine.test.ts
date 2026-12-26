@@ -1,11 +1,13 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as vscode from 'vscode';
-import { applySet } from '../src/app/bridge.js';
-import { FakeEngine, RecordingNotifier } from './fake-engine.js';
-import type { VarSetRef } from '../src/types/varset.types.js';
-import { VarSetController } from '../src/ui/panels/artifactPicker/varSetController.js';
+import { GuardedWrite, type EngineRequestError } from 'md-artifacts-client-lib-ts/core';
+import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { FakeEngine } from './fake-engine.js';
+import type { ApplyChange, VarSetRef } from '../src/types/varset.types.js';
+import { VarSetDiffView } from '../src/preview/var-set-diff-view.js';
+import { VarSetPanel } from '../src/preview/var-set-panel.js';
 import type { EngineResult } from '../src/types/engine.types.js';
 
 /**
@@ -24,24 +26,29 @@ const TYPED = { 'VK-host': 'x', 'VK-zzz': 'o' };
 
 suite('varsets.apply → diff step', () => {
     let fake: FakeEngine;
-    let dispose: () => void;
     let toasts: string[];
     let posts: Record<string, unknown>[];
-    let ctrl: VarSetController;
+    let shown: readonly ApplyChange[];
+    let ctrl: VarSetPanel;
 
     const applies = (): { params: Record<string, unknown> }[] => fake.received.filter(r => r.method === 'varsets.apply') as { params: Record<string, unknown> }[];
     const named = (c: string): Record<string, unknown>[] => posts.filter(p => p.command === c);
 
     setup(() => {
-        toasts = []; posts = [];
+        toasts = []; posts = []; shown = [];
         fake = new FakeEngine();
-        const h = fake.connect({ notifier: new RecordingNotifier(toasts) });
-        dispose = () => { h.dispose(); };
-        ctrl = new VarSetController(vscode.Uri.file('/ext'), {
-            getCurrentArtifact: () => undefined, postMessage: m => { posts.push(m); }, rememberAppliedSet: () => undefined,
+        const errors = { report: (e: EngineRequestError) => { toasts.push(e.data.code); } };
+        const view = new VarSetDiffView(new Html());
+        ctrl = new VarSetPanel({
+            variables: new VariablesFeature().create(fake), errors,
+            writes: new GuardedWrite({ askReload: async () => false, askOverwrite: async () => false }, errors),
+            store: { invalidate: () => undefined }, vault: { path: '/v' },
+            notifier: { error: async () => undefined, info: async () => undefined },
+            diff: { html: m => { shown = m.changes; return view.html(m); } },
+            form: { open: () => undefined },
+            preview: { getCurrentArtifact: () => undefined, postMessage: m => { posts.push(m); }, rememberAppliedSet: () => undefined },
         });
     });
-    teardown(() => { dispose(); });
 
     test('flat ref: one varsets.apply, no subset key, three diff rows from the reply', async () => {
         fake.on('varsets.apply', () => ({ result: expectOf('mixed_actions') }));
@@ -115,10 +122,20 @@ suite('varsets.apply → diff step', () => {
             values: { ...mixed.values, ...structured.values, 'VK-odd': 'n' },
         } as unknown as EngineResult<'varsets.apply'>;
         fake.on('varsets.apply', () => ({ result: merged }));
-        const out = await applySet(FLAT, {});
-        assert.ok(out);
-        assert.deepStrictEqual(out.changes, [...mixed.changes, { action: 'kept', name: 'VK-odd', newValue: 'n', oldValue: '' }]);
-        assert.deepStrictEqual(out.values, { ...mixed.values, 'VK-odd': 'n' });
-        assert.ok(!('VK-db' in out.values));
+        await ctrl.showDiffFor(FLAT, {});
+        const rows = mixed.changes.map(({ name, action, oldValue, newValue }) => ({ name, action, after: newValue, before: oldValue }));
+        assert.deepStrictEqual(shown, [...rows, { name: 'VK-odd', action: 'kept', after: 'n', before: '' }]);
+        ctrl.handleConfirmApply();
+        assert.deepStrictEqual(named('varSetApplied')[0].values, { ...mixed.values, 'VK-odd': 'n' });
+        assert.ok(!('VK-db' in (named('varSetApplied')[0].values as object)));
+    });
+
+    test('SEC: a value with markup shows escaped in the diff', async () => {
+        const evil = '<script>alert("x")</script>';
+        fake.on('varsets.apply', () => ({ result: { values: { [evil]: evil }, changes: [{ name: evil, oldValue: evil, newValue: evil, action: 'overridden' }] } }));
+        await ctrl.showDiffFor({ label: evil, path: 'Variables/flat.md' }, {});
+        const out = String(named('showVarSetDiff')[0].html);
+        assert.ok(!out.includes('<script'), out);
+        assert.strictEqual(out.split('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;').length - 1, 4);
     });
 });

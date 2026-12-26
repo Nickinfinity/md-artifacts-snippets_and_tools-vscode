@@ -1,9 +1,5 @@
-import { renderCodeHtml, renderCodeRowsHtml } from '../../app/bridge.services.js';
-import {
-    renderPreviewHtml,
-    renderMultiBlockPreviewHtml,
-    renderPopupEmptyHtml,
-} from '../panels/artifactPicker/preview.render.js';
+import { Html, type PageParts } from 'md-artifacts-client-lib-ts/vscode';
+import { emptyPreviewView, multiBlockPreviewView, previewView } from '../../app/bridge.services.js';
 import type { ParsedArtifactFile } from '../../types/parsed-artifact.types.js';
 
 /**
@@ -95,12 +91,9 @@ export type MainViewPreviewState =
 /**
  * Renders the main pane's `preview` mode HTML.
  *
- * Dispatches to the **existing** renderers verbatim — `renderPreviewHtml`,
- * `renderMultiBlockPreviewHtml`, `renderPopupEmptyHtml` — the same three the
- * popup (`preview.ts`) already uses, built from the same
- * `renderCodeRowsHtml` / `renderCodeHtml` calls `preview.ts` makes. No second
- * renderer and no second client script: `renderPreviewHtml` already
- * concatenates `PREVIEW_CLIENT_JS` inside one outer IIFE with its own single
+ * Picks the view for the state: `PreviewView`, `MultiBlockPreviewView` or
+ * `EmptyPreviewView`. `PreviewView` already concatenates `PREVIEW_CLIENT_JS`
+ * inside one outer IIFE with its own single
  * `acquireVsCodeApi()` call, so this function contributes no script of its
  * own — swapping `webview.html` to this string is a full document reload,
  * so it never collides with `idle` mode's script from the previous render.
@@ -117,7 +110,7 @@ export type MainViewPreviewState =
  * @param state     - What to show — `empty`, a single-block artifact, or a multi-block artifact.
  * @param cssUri    - Webview URIs for the shared stylesheets (`base.css` first).
  * @param cspSource - Webview CSP source token (`webview.cspSource`).
- * @param nonce     - CSP nonce for `renderPreviewHtml`'s `<script>` tag; unused by the other two states.
+ * @param nonce     - CSP nonce for `PreviewView`'s `<script>` tag; unused by the other two states.
  * @returns Complete HTML document string, ready for `webview.html`.
  *
  * @example
@@ -129,21 +122,7 @@ export function renderMainViewPreviewHtml(
     cspSource: string,
     nonce: string,
 ): string {
-    if (state.kind === 'empty') {
-        return renderPopupEmptyHtml(cssUri, cspSource);
-    }
-    if (state.kind === 'multi') {
-        const highlightedBlocks = state.artifact.blocks.map(b => ({
-            heading:     b.heading,
-            codeHtml:    renderCodeHtml(b.code, b.fenceLang ?? state.artifact.frontmatter.language),
-            vars:        b.vars,
-            description: b.description,
-        }));
-        return renderMultiBlockPreviewHtml(state.artifact, highlightedBlocks, cssUri, cspSource);
-    }
-    const codeRowsHtml = renderCodeRowsHtml(state.artifact.code, state.artifact.frontmatter.language);
-    return renderPreviewHtml(
-        state.artifact, codeRowsHtml, nonce, cssUri, cspSource,
-        state.varSources ?? {}, state.insertAvailable ?? true,
-    );
+    const page: PageParts = { nonce, cspSource, styles: new Html().styleLinks([cssUri].flat()) };
+    if (state.kind === 'empty') { return emptyPreviewView.render(undefined, page); }
+    return state.kind === 'multi' ? multiBlockPreviewView.render(state, page) : previewView.render(state, page);
 }

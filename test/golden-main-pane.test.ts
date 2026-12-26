@@ -1,5 +1,9 @@
 import type { MainViewPreviewState } from '../src/ui/views/mainView.preview.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
+import { Html, type PageParts } from 'md-artifacts-client-lib-ts/vscode';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { CodeHighlighter } from '../src/shared/code-highlighter.js';
+import { ARTIFACTS } from '../src/types/constants.js';
 import { Golden } from './golden.js';
 import { SpanishTexts } from './spanish-texts.js';
 
@@ -51,12 +55,22 @@ const STATES: Readonly<Record<string, MainViewPreviewState>> = {
 /** Renders every screen with modules loaded now, so that Spanish texts reach them. */
 function renderPages(): Record<string, string> {
     const idle = require('../src/ui/views/mainView.render.js') as typeof import('../src/ui/views/mainView.render.js');
-    const preview = require('../src/ui/views/mainView.preview.js') as typeof import('../src/ui/views/mainView.preview.js');
+    const { PreviewView } = require('../src/preview/preview-view.js') as typeof import('../src/preview/preview-view.js');
+    const { CodeBlockView } = require('../src/preview/code-block-view.js') as typeof import('../src/preview/code-block-view.js');
+    const { MultiBlockPreviewView } = require('../src/preview/multi-block-preview-view.js') as typeof import('../src/preview/multi-block-preview-view.js');
+    const { EmptyPreviewView } = require('../src/preview/empty-preview-view.js') as typeof import('../src/preview/empty-preview-view.js');
+    const html = new Html();
+    const highlighter = new CodeHighlighter(html);
+    const single = new PreviewView(html, new KindPresenter(ARTIFACTS), highlighter, new CodeBlockView(html, highlighter));
+    const multi = new MultiBlockPreviewView(html, highlighter);
+    const empty = new EmptyPreviewView(html);
+    const parts: PageParts = { nonce: NONCE, cspSource: CSP, styles: html.styleLinks(CSS) };
     const pages: Record<string, string> = {
         idle: idle.renderIdleHtml(idle.buildCreateItems(), CSS, CSP, NONCE, idle.buildBrowseItems()),
     };
     for (const [name, state] of Object.entries(STATES)) {
-        pages[name] = preview.renderMainViewPreviewHtml(state, CSS, CSP, NONCE);
+        if (state.kind === 'empty') { pages[name] = empty.render(undefined, parts); }
+        else { pages[name] = state.kind === 'multi' ? multi.render(state, parts) : single.render(state, parts); }
     }
     return pages;
 }

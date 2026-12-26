@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { WEBVIEW_ESC_LBL_JS } from '../artifactPicker/webviewSnippets.js';
-import { buildTagsField, TAGS_FIELD_CLIENT_JS } from '../shared/tagsField.js';
-import { buildReorderButtons } from '../shared/reorderControls.js';
+import { reorderButtonsView, tagsFieldView } from '../../../app/bridge.services.js';
+import { TAGS_FIELD_CLIENT_JS } from '../../../shared/tags-field.clientJs.js';
 import { renderSubSetGroup, SUBSET_EDIT_CLIENT_JS } from './varsetForm.subsets.js';
 import type { VarSetFormPayload, VarsEditPayload, VarsEditWirePayload } from '../../../types/varset.types.js';
 
@@ -62,7 +62,7 @@ export function renderVarPairRows(pairs: [string, string][], subSetIndex?: numbe
     // Edit-mode actions: the shared ↑/↓ (row order = order in the file) + remove.
     const actionsCell = (i: number): string => isEdit
         ? `
-        <td class="var-actions">${buildReorderButtons('var-row', i, pairs.length)}<button class="row-remove" title="${html.escape(vscode.l10n.t('Remove variable'))}" aria-label="${html.escape(vscode.l10n.t('Remove variable'))}"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>`
+        <td class="var-actions">${reorderButtonsView.html({ item: 'var-row', index: i, total: pairs.length })}<button class="row-remove" title="${html.escape(vscode.l10n.t('Remove variable'))}" aria-label="${html.escape(vscode.l10n.t('Remove variable'))}"><span class="codicon codicon-trash" aria-hidden="true"></span></button></td>`
         : '';
     const rowsHtml = pairs.map(([name, value], i) => {
         const nameAttrs = ' data-index="' + i + '"' + subsetAttr;
@@ -170,7 +170,7 @@ ${html.styleLinks([cssUris].flat())}
       <label for="vsfDescription">${html.escape(vscode.l10n.t('Description'))}</label>
       <textarea class="form-input form-textarea" id="vsfDescription">${html.escape(payload.description)}</textarea>
     </div>
-    ${buildTagsField(payload.tags)}
+    ${tagsFieldView.html({ tags: payload.tags })}
     <div class="form-section">
       <label>${html.escape(vscode.l10n.t('Variables'))}</label>
       ${rowsHtml}

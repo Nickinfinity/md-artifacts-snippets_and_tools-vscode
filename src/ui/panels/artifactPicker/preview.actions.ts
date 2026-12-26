@@ -2,26 +2,19 @@ import * as vscode from 'vscode';
 import { getDelivery, type DeliveryParts } from '../../../app/bridge.js';
 import { insertTarget, VariablesSnapshot, writesWholeFile } from '../../../app/bridge.services.js';
 import type { BlockRef, InvocationSurface } from '../../../types/delivery.types.js';
-import type { PreviewModeController } from '../../../services/preview-mode.service.js';
 import { isIndexArtifact } from './navigator.helpers.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
-import type { BatchGate } from './preview.batch.js';
+import type { BatchGate } from '../../../preview/batch-gate.js';
 import { out } from './shared.js';
-import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 
 /** Callback bag for {@link PreviewActions}; state stays on the controller. */
 export interface PreviewActionsCallbacks {
-    rootFs: string;
     targetEditor: vscode.TextEditor | undefined;
     invocationSurface: InvocationSurface;
     destUri?: vscode.Uri;
     batch: BatchGate;
     getCurrentArtifact: () => ParsedArtifactFile | undefined;
-    setCurrentArtifact: (a: ParsedArtifactFile) => void;
     getBlockRef: () => BlockRef;
-    getModeController: () => PreviewModeController | undefined;
-    setCache: (uri: vscode.Uri, parsed: ParsedArtifactFile) => void;
-    post: (msg: WebviewMessage) => void;
     /** Ends the preview session (the controller's `dispose`). */
     dispose: () => void;
     closePicker: () => void;
