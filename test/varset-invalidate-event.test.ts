@@ -1,51 +1,56 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import { VarSetScanner } from '../src/services/varset.service.js';
-import { setSessionVault } from '../src/app/bridge.js';
+import { SessionVault } from 'md-artifacts-client-lib-ts/core';
+import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
+import { VaultPlaces } from '../src/shared/vault-places.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
+import { VariablesStore } from '../src/variables/variables-store.js';
 import { FakeEngine } from './fake-engine.js';
 
 /**
- * Covers T0.2 — `VarSetScanner.invalidate()` must announce itself via
- * `onDidInvalidate` so subscribers (the Variables tree view) can re-render
- * instead of going stale until a window reload.
+ * `VariablesStore` must announce `invalidate()` through `onChange`, so the Variables pane re-renders
+ * instead of going stale; a change of the vault's files invalidates it.
  */
-
-suite('VarSetScanner.onDidInvalidate', () => {
-
-    let handle: vscode.Disposable;
+suite('VariablesStore.onChange', () => {
+    let changes: vscode.EventEmitter<void>;
+    let store: VariablesStore;
+    let fired: number;
 
     setup(() => {
         const fake = new FakeEngine();
         fake.on('vars.list', () => ({ result: { files: [{ path: 'Variables/dev.md', name: 'dev', shape: 'blank', subsets: [] }] } }));
-        handle = fake.connect();
-        setSessionVault('/v');
+        const vault = new SessionVault();
+        vault.select('/v');
+        changes = new vscode.EventEmitter<void>();
+        store = new VariablesStore(
+            new VariablesFeature().create(fake), { onChange: changes.event },
+            new VaultPlaces(vault, { write: () => undefined }), vault, new VarSetMapper(new VariableMapper()),
+        );
+        fired = 0;
+        store.onChange(() => { fired++; });
     });
-    teardown(() => { setSessionVault(undefined); handle.dispose(); });
+    teardown(() => { store.dispose(); changes.dispose(); });
 
-    test('invalidate() fires onDidInvalidate exactly once', () => {
-        const scanner = new VarSetScanner();
-        let fired = 0;
-        scanner.onDidInvalidate(() => { fired++; });
-
-        scanner.invalidate();
-
-        assert.strictEqual(fired, 1, 'invalidate() cleared the cache without telling anyone');
-    });
-
-    test('invalidate() both re-reads from disk and fires the event — the two facts cannot drift apart', async () => {
-        const scanner = new VarSetScanner();
-        let fired = 0;
-        scanner.onDidInvalidate(() => { fired++; });
-
-        const first = await scanner.scan(vscode.Uri.file('/v/Variables'));
-
-        scanner.invalidate();
-        assert.strictEqual(fired, 1, 'event must fire on invalidate()');
-
-        const second = await scanner.scan(vscode.Uri.file('/v/Variables'));
-
-        assert.strictEqual(second.length, first.length);
-        assert.notStrictEqual(second[0], first[0], 'invalidate should force a re-read — references must differ');
+    test('invalidate() fires once and re-reads', async () => {
+        const first = await store.files();
+        store.invalidate();
+        assert.strictEqual(fired, 1);
+        const second = await store.files();
+        assert.strictEqual(second.length, 1);
+        assert.notStrictEqual(second[0], first[0]);
     });
 
+    test('a change of the vault files invalidates', async () => {
+        const first = await store.files();
+        changes.fire();
+        assert.strictEqual(fired, 1);
+        assert.notStrictEqual((await store.files())[0], first[0]);
+    });
+
+    test('dispose() ends the subscription to the watcher', () => {
+        store.dispose();
+        changes.fire();
+        assert.strictEqual(fired, 0);
+    });
 });

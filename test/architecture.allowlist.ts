@@ -9,8 +9,7 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		'types/constants.ts': ['VARIABLES_ROW_ACTIONS', 'VARIABLES_INLINE_WHEN'],
 		'ui/views/variablesView.provider.ts': ['VARIABLE_CONTEXT_VALUES'],
 		// Built before their first user, which is the task named.
-		'shared/vault-places.ts': ['VaultPlaces'],  // T3.2
-		'ports/command-runner.ts': ['VsCommandRunner'],  // T3.7
+		'shared/scratch-editor.ts': ['ScratchEditor'],  // T5.2
 		'ports/clipboard.ts': ['VsClipboard'],  // T4.1
 		'ports/terminals.ts': ['VsTerminals'],  // T4.2
 		'ports/input-prompt.ts': ['VsInputPrompt'],  // T4.3
@@ -18,7 +17,6 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 	},
 	'module-state': {
 		'app/bridge.ts': ['connected'],  // the bridge goes in H11.1
-		'services/preview-target.service.ts': ['activeTarget', 'changeListeners'],
 		'ui/panels/artifactForm/panel.ts': ['currentController'],
 		'ui/panels/artifactPicker/preview.helpers.ts': ['UNSAFE_SNAPSHOT_KEYS'],
 		'ui/panels/infoPanel/infoPanel.ts': ['current'],
@@ -31,12 +29,8 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		'commands/create-from-surface.command.ts': ['CreateSurfaceEntry'],
 		'commands/variables-apply.command.ts': ['ApplyDeps'],
 		'commands/variables.command.helpers.ts': ['CommandIO', 'ResolvedTarget'],
-		'services/pane-width.service.ts': ['PaneMetrics', 'PaneWidthController'],
 		'services/preview-mode.service.ts': ['PreviewModeController'],
-		'services/preview-target.service.ts': ['VarSetRef', 'PreviewVarTarget'],
-		'services/scratch-file.service.ts': ['ScratchFileArgs'],
 		'services/template.service.ts': ['TemplateFileNameArgs'],
-		'services/varset.service.ts': ['VarSetScanner'],
 		'types/artifact-form.types.ts': ['ArtifactFormBlock', 'ArtifactFormModel', 'CaptureResult'],
 		'types/artifact.types.ts': ['ArtifactTypeFormConfig', 'Artifact'],
 		'types/engine.types.ts': ['VksRecord', 'EngineErrorData', 'EngineVar', 'RegionLayout', 'Layout', 'EngineBlock', 'EngineArtifact', 'TreeFile', 'SubsetRef', 'Subset', 'VarsFile', 'RenderWarning', 'Rendered', 'WriteResult', 'ModelBlock', 'EngineModel', 'Batch', 'EngineOps'],

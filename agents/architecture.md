@@ -17,7 +17,6 @@ src/
 │   ├── create.command.ts             # Create-artifact flow + editor-selection capture
 │   ├── capture/                      # One capture function per surface, vscode-free
 │   │   └── editor.capture.ts · terminal.capture.ts · explorer.capture.ts
-│   ├── create-prefill.helpers.ts     # artifactToFormModel (pure)
 │   ├── create-from-surface.command.ts   # Derived create-command registration (mirrors insert.command.ts)
 │   ├── variables.command.ts (+ .command.helpers · .confirm.helpers)  # Variables CRUD commands + confirmations
 │   ├── variables-add-blank.command.ts  # Blank set's "Add…" (Variable or Sub-set)
@@ -28,22 +27,30 @@ src/
 ├── app/
 │   ├── snippets-app.ts               # THE Composition Root — builds the package's client, registers everything, starts
 │   ├── bridge.ts                     # Scaffolding: old function names over the app's objects (no new users)
+│   ├── bridge.services.ts            # Scaffolding: the same for the objects that need no connection
 │   └── snippets-messages.ts          # Texts of the error codes this extension raises itself
 ├── ports/                            # What a feature class takes instead of vscode: input · choice · clipboard · terminals · commands
-├── shared/vault-places.ts            # Paths the engine sends → checked places in the vault
-├── engine/                           # Shapes only; the client is the package md-artifacts-client-lib-ts
-│   ├── adapt.ts                      # THE engine → extension shape + path conversion (VaultPath.isWithin)
-│   └── model.ts                      # THE extension ↔ engine write model (copies read layout / paths)
+├── kinds/
+│   ├── kind-presenter.ts             # THE ARTIFACTS reader — getEntry, getAllTypes, getFormConfig…
+│   └── context-keys.ts               # THE `md-artifacts.*` context keys
+├── notes/
+│   ├── note-mapper.ts                # The package's Note → ParsedArtifactFile (path checked by VaultPlaces)
+│   └── form-model-mapper.ts          # Form values ↔ NoteDraft (hands back the read's layout / paths)
+├── variables/
+│   ├── variables-store.ts            # The one cache over vars.list
+│   └── var-set-mapper.ts             # Variables row → parsed file, its shape, sub-sets, edit payload
+├── preview/preview-target.ts         # Which open preview takes a Variable Set, and who hears of it
+├── settings/settings-store.ts        # THE settings reader and writer
+├── shared/
+│   ├── vault-places.ts               # Paths the engine sends → checked places in the vault
+│   ├── variable-mapper.ts            # Structured default value → empty text, for every mapper
+│   ├── code-highlighter.ts           # renderCode(Rows)Html (hljs), label + THE `<VK-xxx>` token syntax — VK_TOKEN_RE
+│   ├── scratch-files.ts              # THE temp edit files (extension storage, O-10) + slug for their names
+│   ├── scratch-editor.ts             # One temp file open beside a panel (first user: W5)
+│   ├── pane-width-controller.ts      # THE pane-resize rule — closed-loop widen, equal-and-opposite restore
+│   └── pane-layout.ts                # THE pane bounds — steps, variables height, varsHeightCss
 ├── services/                         # UI-side logic only — every vault rule is the engine's
-│   ├── artifact-type-config.service.ts   # THE ARTIFACTS reader — getEntry, getAllTypes, getFormConfig…
-│   ├── config.service.ts                 # THE settings reader — CONFIG_SECTION, getVaultPath(RootUri)
-│   ├── render.service.ts                 # renderCode(Rows)Html (hljs) + THE `<VK-xxx>` token syntax — VK_TOKEN_RE, extractVars
 │   ├── template.service(.helpers).ts     # resolveOutputFileName — the Create File prompt's default name (W5 R2; ER-5 would retire it)
-│   ├── varset.service.ts                 # VarSetScanner (cache over vars.list), getVarsFileShape, extractSubSets, edit-payload adapters
-│   ├── scratch-file.service.ts           # THE temp edit-file lifecycle (extension storage, O-10) + slugify for scratch names
-│   ├── context.service.ts · preview-target.service.ts
-│   ├── pane-width.service.ts         # THE pane-resize rule — closed-loop widen, equal-and-opposite restore (vscode-free)
-│   ├── pane-layout.service.ts        # THE variables-height bounds — clamp + varsHeightCss (vscode-free)
 │   └── preview-mode.service.ts
 ├── ui/
 │   ├── views/                        # The activity-bar surfaces (WebviewView-based, not TreeDataProvider)
@@ -65,7 +72,7 @@ src/
 │   │   │                             # tagsField.ts · reorderControls.ts — see "Reusable UI building blocks"
 │   │   ├── varsetForm/               # Variable Set editor: render · subsets (sub-set groups + edit script) · panel
 │   │   ├── infoPanel/                # View Info popup — infoPanel.ts (open/reuse) · infoPanel.render.ts (pure, no script)
-│   │   └── settings.panel.ts · varsetPicker.panel.ts · destFolderPicker.panel.ts
+│   │   └── settings.panel.ts · destFolderPicker.panel.ts
 │   ├── base.css                      # Global reset + bare h1/hr/button — EVERY panel links this
 │   ├── main-view.css                 # Narrow-pane layout overrides for the sidebar preview
 │   ├── codicon.css · codicon.ttf     # Vendored @vscode/codicons — see "Two runtime dependencies" in packaging.md
@@ -110,8 +117,8 @@ vault, which type directories exist) → `vault.select { createDefaults: true }`
 **its own** machine config — Settings Sync no longer carries it, E-8). Type
 toggles are `types.set_enabled` (stored in `<vault>/.mda/config.toml`); toggling
 off only disables — the engine never deletes a directory (V-11). The panel's own
-`mdArtifacts.*` writes are the `mainPane.*` numbers (`isMainPaneKey`-gated);
-the other programmatic writer is `config.service.ts`'s
+`mdArtifacts.*` writes are the `mainPane.*` numbers (`SettingsStore.set` refuses
+any other key); the other programmatic writer is its
 `setVariablesHeightFraction`, beside its reader. Those two are the whole set;
 nothing else may call `update()` on the section.
 
@@ -160,7 +167,7 @@ source rather than a second copy of it here):
 - `FullEditController.teardown()` **must** run before `panel.dispose()`, or the
   watchers post into a disposed webview.
 
-**Code preview rendering (`src/services/render.service.ts`):**
+**Code preview rendering (`src/shared/code-highlighter.ts`):**
 - `renderCodeHtml(code, fenceLang?)` returns a full `.code-block-wrapper` block;
   `renderCodeRowsHtml` returns only the inner rows — use it when the caller
   supplies its own wrapper (the editable code area) to avoid double-nesting.
@@ -174,7 +181,7 @@ source rather than a second copy of it here):
 **Module-level helpers (`preview.helpers.ts` unless noted):** `blockAsArtifact`
 (ParsedBlock → ParsedArtifactFile; re-exported from `preview.ts` for one import
 site) · `performInsert` (cursor, terminal for `command` type, clipboard
-fallback) · `labelForVar` (**canonical** — the `WEBVIEW_ESC_LBL_JS` twin is
+fallback) · `labelForVar` (`CodeHighlighter.label`, **canonical** — the `WEBVIEW_ESC_LBL_JS` twin is
 test-pinned to it) · `popupShell` (`cssUri` takes one URI or an ordered array) ·
 `buildItem` / `relFsPath` (`navigator.helpers.ts`).
 
@@ -197,8 +204,8 @@ content across a mode switch instead of being torn down and rebuilt.
   `getCreateFormTypes()`. A row click posts `{ command: 'createType', type }`;
   `resolveCreateCommandId` gates it against the same list the rows were built
   from, so a type can never be clickable here without also being a valid
-  target — a per-type fact the pane needs is a new `artifact-type-config.service.ts`
-  field, never a branch in this file.
+  target — a per-type fact the pane needs is a new `KindPresenter`
+  method, never a branch in this file.
 - `preview` — `renderMainViewPreviewHtml()` (`mainView.preview.ts`) dispatches to
   the **existing** `renderPreviewHtml` / `renderMultiBlockPreviewHtml` /
   `renderPopupEmptyHtml` (`artifactPicker/preview.render.ts`) verbatim — no
@@ -301,15 +308,15 @@ after showPreview".
 `Edit` in the preview opens the **artifact form**, not the raw `.md`: same
 panel, same column as create (`editArtifact.command.ts` exists because the form
 needs the `ExtensionContext` the preview does not carry).
-`artifactToFormModel` (`create-prefill.helpers.ts`) is the inverse of the
+`artifactToFormModel` (`FormModelMapper.fromArtifact`) is the inverse of the
 engine's read — **anything it drops is deleted from the vault on the next Save**,
 which is why `test/edit-artifact.test.ts` asserts it field by field (the byte
 round trip itself is the engine's: conformance `serialize/form-*`, `rs-idem-*`).
 
 Edit-mode save goes back to the same file through `artifact.update`: no folder
 picker, no filename prompt. It sends the read's `expectedHash` and copies its
-`layout` / `frontmatter.paths` (`engine/model.ts`); if the file changed since
-the read, the engine answers `file.conflict` and the package's `GuardedWrite` shows the
+`layout` / `frontmatter.paths` (`FormModelMapper.toDraft`); if the file changed since
+the read, the engine answers `file.conflict` and the package's `GuardedCreate` shows the
 reload / overwrite modal — nothing is written silently.
 
 **Preview edits are staged, never live.** Typing in the code area *and* saving
@@ -342,21 +349,20 @@ longer touches disk at all. `persistBlockCode` is the single write path.
 
 ### Known file-size debt
 
-Measured with `wc -l` at the close of W5 (2026-10-28) — **re-measure before
+Measured with `wc -l` at the close of wave 3 of the class refactor (2026-12-26) — **re-measure before
 trusting these on a later read**. `preview.ts` was split in W2 (699 → 390); the
 653-line parser and 505-line migration service were deleted in W5.
 
-**Over the guideline:** `artifactForm/form.clientJs.ts` (**559** — one `const`
+**Over the guideline:** `artifactForm/form.clientJs.ts` (**555** — one `const`
 per localised string, deferred split) · `artifactPicker/navigator.ts` (**463**) ·
-`varsetForm/varsetForm.render.ts` (447) · `commands/variables.command.ts` (447) ·
-`ui/panels/settings.panel.ts` (440) · `artifactForm/panel.ts` (439) ·
-`ui/views/variablesView.provider.ts` (424) · `commands/variables.command.helpers.ts` (405).
+`varsetForm/varsetForm.render.ts` (449) · `commands/variables.command.ts` (445) ·
+`artifactForm/panel.ts` (429) · `ui/panels/settings.panel.ts` (421) ·
+`ui/views/variablesView.provider.ts` (411).
 
-**Approaching it:** `ui/views/mainView.provider.ts` (395 — R10: anything further
-must split it first) · `services/artifact-type-config.service.ts` (394) ·
-`artifactPicker/preview.ts` (390) · `types/constants.ts` (363) ·
-`types/engine.types.ts` (362) · `ui/panels/destFolderPicker.panel.ts` (341) ·
-`services/pane-width.service.ts` (340).
+**Approaching it:** `artifactPicker/preview.ts` (388) · `app/bridge.ts` (385 — goes
+away with its users) · `commands/variables.command.helpers.ts` (379) ·
+`kinds/kind-presenter.ts` (376) · `ui/views/mainView.provider.ts` (375 — R10:
+anything further must split it first).
 
 A marker for whoever touches one next, not a todo. The seam for a panel file is
 the one `artifactForm/` and `preview.ts` were split on: controller · renderers

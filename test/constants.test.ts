@@ -1,7 +1,9 @@
 import * as assert from 'node:assert';
 import { ARTIFACTS } from '../src/types/constants.js';
-import { getAllTypes } from '../src/services/artifact-type-config.service.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
 import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
+
+const kinds = new KindPresenter(ARTIFACTS);
 
 /**
  * Unit tests for the per-type form configuration carried on ARTIFACTS entries.
@@ -175,6 +177,6 @@ suite('ARTIFACTS per-type form config', () => {
 suite('ARTIFACTS ↔ type-config agreement', () => {
 
     test('getAllTypes covers ARTIFACTS exactly — no extras, no omissions', () => {
-        assert.deepStrictEqual([...getAllTypes()].sort(), ARTIFACTS.map(e => e.type).sort());
+        assert.deepStrictEqual([...kinds.getAllTypes()].sort(), ARTIFACTS.map(e => e.type).sort());
     });
 });

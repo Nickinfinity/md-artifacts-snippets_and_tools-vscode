@@ -16,8 +16,9 @@ const DELETED = [
 
 /** E-1 Done: the only `src` files that may touch the file system (§11). */
 const FS_ALLOWED = [
+    'app/bridge.services.ts', // hands `workspace.fs` to `ScratchFiles`
     'commands/create-from-surface.command.ts',
-    'services/scratch-file.service.ts',
+    'shared/scratch-files.ts',
     'ui/panels/destFolderPicker.panel.ts',
 ];
 
@@ -79,8 +80,8 @@ suite('W5 cleanup guard', () => {
         assert.deepStrictEqual(hits, []);
     });
 
-    test('(c) E-1: file-system access is exactly the three recorded files', () => {
-        const fsRe = /workspace\.fs|from 'fs'|fs\/promises|from 'node:fs'/;
+    test('(c) E-1: file-system access is exactly the recorded files', () => {
+        const fsRe = /workspace\.fs|vscode\.FileSystem|from 'fs'|fs\/promises|from 'node:fs'/;
         const found = tsFiles(srcRoot).filter(f => fsRe.test(fs.readFileSync(f, 'utf-8'))).map(rel).sort();
         assert.deepStrictEqual(found, [...FS_ALLOWED].sort());
     });

@@ -9,7 +9,7 @@ stored in the vault's `Variables/` directory as ```` ```yaml VKs ```` fences (sh
 the engine's `spec/ARTIFACT_FILE_FORMAT.md` §6).
 
 **Apply flow:** **[Apply Variable Set]** → QuickPick of every sub-set (the
-`VarSetScanner` cache over `vars.list`) → the engine's `varsets.apply` returns
+`VariablesStore` cache over `vars.list`) → the engine's `varsets.apply` returns
 the changes, shown as a diff preview (`renderVarSetDiffHtml`) → **Apply**
 commits or **Cancel** reverts. Applied inputs gain a `from: <setName>` badge;
 editing an input clears it. Sets **stack** — later sets override overlapping
@@ -20,16 +20,15 @@ picker are gone — `varsets.match` exists engine-side, unused.)
 a value) prompts for title and optional description, then calls the engine's
 `varsets.save` — the engine names the file, refuses a bad title / name
 (`vars.bad_title` / `vars.bad_name`) and writes ```` ```yaml VKs ````; tags are
-copied from the active artifact. The `VarSetScanner` cache is invalidated after
+copied from the active artifact. The `VariablesStore` cache is invalidated after
 the write.
 
 **Source tracking:** `PreviewModeController.varSources` holds
 `varName → setName` so the badge survives extension-side re-renders; the webview
 posts `clearVarSource` when the user edits an input.
 
-**Module map:** `services/varset.service.ts` (`VarSetScanner`, `getVarsFileShape`,
-`extractSubSets`, the edit-payload adapters) · `panels/varsetPicker.panel.ts`
-(`pickVarSet`, `getVarSetScanner`) · `artifactPicker/varSetDiff.ts` ·
+**Module map:** `variables/variables-store.ts` (`VariablesStore`) ·
+`variables/var-set-mapper.ts` (`VarSetMapper`: shape, sub-sets, the edit payload) · `artifactPicker/varSetDiff.ts` ·
 `artifactPicker/varSetController.ts` (`varsets.apply` / `varsets.save`, composed by
 `PreviewPanelController`) · `types/varset.types.ts`.
 
@@ -47,7 +46,7 @@ through the **engine** (`vars.*` ops / `artifact.update` with the read's
 
 ### File shapes — everything derives from these
 
-`getVarsFileShape(parsed)` (`varset.service.ts`) is the one classifier — an adapter
+`getVarsFileShape(parsed)` (`VarSetMapper.shapeOf`) is the one classifier — an adapter
 over the engine read, pinned equal to `vars.list`'s own `shape` by
 `varset-shape-engine.test.ts`:
 

@@ -5,9 +5,9 @@ import type { ArtifactsArray } from './artifact.types.js';
  *
  * Each entry drives four things simultaneously:
  *  1. Which vault directories are created / detected (the engine's `types.list` / `vault.inspect`)
- *  2. Which VS Code context keys are set (context.service.ts)
+ *  2. Which VS Code context keys are set (ContextKeys)
  *  3. Which insert commands are registered and where they appear (insert.command.ts + package.json)
- *  4. Per-type create-form behaviour — language mode, label, multi-block (artifact-type-config.service.ts)
+ *  4. Per-type create-form behaviour — language mode, label, multi-block (KindPresenter)
  *
  * Context key and command ID are derived from `dir.toLowerCase()`:
  *   context key — `md-artifacts.<dir.toLowerCase()>Active`

@@ -7,10 +7,9 @@ import { pruneVarsForSave, confirmDiscardDraft, deleteWithConfirm, saveToEngine,
 import { EDIT_ARTIFACT_COMMAND_ID } from '../../../commands/editArtifact.command.js';
 import { FormBlockExpandController, handleClearBlock, handleExpandMessage } from './blockExpand.js';
 import { formCodeBlockHtml } from './form.blocks.js';
-import { extractVars } from '../../../services/render.service.js';
+import type { ReadNote } from '../../../app/bridge.js';
+import { extractVars, getEntry, getTypeSingular } from '../../../app/bridge.services.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { getEntry, getTypeSingular } from '../../../services/artifact-type-config.service.js';
-import type { EngineRead } from '../../../engine/model.js';
 import type { ArtifactType } from '../../../types/parsed-artifact.types.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 
@@ -36,7 +35,7 @@ export interface OpenFormOpts {
     /** Edit-mode seam — source file URI. Not used in create mode. */
     sourceUri?: vscode.Uri;
     /** Edit mode: the engine read that opened the form (path, hash, layout) — the write is made against its hash. */
-    read?: EngineRead;
+    read?: ReadNote;
 }
 
 // ── Singleton ─────────────────────────────────────────────────────────────────

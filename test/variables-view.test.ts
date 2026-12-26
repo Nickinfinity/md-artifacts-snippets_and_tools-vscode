@@ -1,12 +1,13 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
+import { getVariablesStore } from '../src/app/bridge.js';
+import { FakeEngine } from './fake-engine.js';
 import type { ParsedArtifactFile, ParsedVar } from '../src/types/parsed-artifact.types.js';
 import {
     VALUE_TRUNCATE_LIMIT,
     VariablesViewProvider,
     buildVariableNodes,
 } from '../src/ui/views/variablesView.provider.js';
-import { getVarSetScanner } from '../src/ui/panels/varsetPicker.panel.js';
 
 /**
  * Unit tests for the Variables tree's pure data layer (T13, VSX-2xx).
@@ -15,7 +16,7 @@ import { getVarSetScanner } from '../src/ui/panels/varsetPicker.panel.js';
  * Variables view: given already-parsed `artifactType: Variables` files, it
  * returns a flat, parent-linked node list — file → sub-set → `name = value`
  * — with no `vscode` import in its signature. `VariablesViewProvider` is the
- * thin adapter that scans (via `VarSetScanner`, reused — not reimplemented)
+ * thin adapter that scans (via `VariablesStore`, reused — not reimplemented)
  * and maps nodes to `vscode.TreeItem`s; only `getTreeItem`'s mapping is
  * covered here since it needs no vault or extension-host state.
  *
@@ -199,6 +200,9 @@ suite('buildVariableNodes', () => {
 // ── VariablesViewProvider.getTreeItem — the vscode-adapter seam ────────────────
 
 suite('VariablesViewProvider.getTreeItem', () => {
+    let handle: vscode.Disposable;
+    setup(() => { handle = new FakeEngine().connect(); });
+    teardown(() => handle.dispose());
 
     test('file and subset nodes are collapsible; var nodes are leaves', () => {
         const provider = new VariablesViewProvider();
@@ -230,24 +234,27 @@ suite('VariablesViewProvider.getTreeItem', () => {
 });
 
 /**
- * H0.1 — a scanner invalidation must reach the tree.
+ * H0.1 — an invalidation of the store must reach the tree.
  *
- * `VarSetScanner` is a process-wide singleton (`varsetPicker.panel.ts`), and
+ * The app has one `VariablesStore`, and
  * the tree caches its flattened rows on `this.nodes`, re-scanning only on a
  * root `getChildren` call — which only `onDidChangeTreeData` triggers. Before
  * this hunk, `handleSaveAsVarSet` cleared the cache and stopped there: the
  * view stayed stale until a window reload (defect D-B).
  */
-suite('VariablesViewProvider — scanner invalidation reaches the tree (H0.1)', () => {
+suite('VariablesViewProvider — store invalidation reaches the tree (H0.1)', () => {
+    let handle: vscode.Disposable;
+    setup(() => { handle = new FakeEngine().connect(); });
+    teardown(() => handle.dispose());
 
-    test('an invalidation on the shared scanner fires onDidChangeTreeData', () => {
+    test('an invalidation on the shared store fires onDidChangeTreeData', () => {
         const provider = new VariablesViewProvider();
         let fired = 0;
         const sub = provider.onDidChangeTreeData(() => { fired++; });
 
-        getVarSetScanner().invalidate();
+        getVariablesStore().invalidate();
 
-        assert.strictEqual(fired, 1, 'a scanner invalidation did not reach the tree');
+        assert.strictEqual(fired, 1, 'an invalidation did not reach the tree');
         sub.dispose();
         provider.dispose();
     });

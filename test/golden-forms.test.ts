@@ -49,7 +49,7 @@ function editModel(base: ArtifactFormModel, multi: boolean): ArtifactFormModel {
 
 /** The artifact form of every create-form type, built as `artifactForm/panel.ts` builds it. */
 function artifactScreens(suffix: string): Screen[] {
-    const config = require('../src/services/artifact-type-config.service.js') as typeof import('../src/services/artifact-type-config.service.js');
+    const config = require('../src/app/bridge.services.js') as typeof import('../src/app/bridge.services.js');
     const { buildFormHtml } = require('../src/ui/panels/artifactForm/form.html.js') as typeof import('../src/ui/panels/artifactForm/form.html.js');
     const { formCodeBlockHtml } = require('../src/ui/panels/artifactForm/form.blocks.js') as typeof import('../src/ui/panels/artifactForm/form.blocks.js');
     const { defaultModel } = require('../src/ui/panels/artifactForm/form.helpers.js') as typeof import('../src/ui/panels/artifactForm/form.helpers.js');

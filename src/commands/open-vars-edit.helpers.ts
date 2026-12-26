@@ -1,8 +1,6 @@
 import * as vscode from 'vscode';
-import { getVaultRootUri } from '../services/config.service.js';
-import { engineMeta, toEngineModel } from '../engine/model.js';
-import { sendWrite } from '../app/bridge.js';
-import { variablesFileToEditPayload, editPayloadToModel } from '../services/varset.service.js';
+import { getVaultRootUri, updateNote } from '../app/bridge.js';
+import { editPayloadToModel, variablesFileToEditPayload } from '../app/bridge.services.js';
 import { openVarSetFormPanel } from '../ui/panels/varsetForm/varsetForm.panel.js';
 import type { VarsEditPayload } from '../types/varset.types.js';
 import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
@@ -76,11 +74,10 @@ export async function openVarsEditForm(
  * if (await saveVarsEdit(parsed, payload)) { refresh(); }
  */
 export async function saveVarsEdit(artifact: ParsedArtifactFile, payload: VarsEditPayload, onReload?: () => unknown): Promise<boolean> {
-    const meta = engineMeta(artifact);
-    if (!meta) {
+    const { ref, layout } = artifact;
+    if (!ref) {
         void vscode.window.showErrorMessage(vscode.l10n.t('MD Artifacts: could not read "{0}".', artifact.filePath));
         return false;
     }
-    const model = toEngineModel(editPayloadToModel(payload, artifact), artifact);
-    return (await sendWrite('artifact.update', { path: meta.relPath, expectedHash: meta.hash, model }, { onReload })) !== undefined;
+    return updateNote({ ref, layout }, editPayloadToModel(payload, artifact), { onReload });
 }

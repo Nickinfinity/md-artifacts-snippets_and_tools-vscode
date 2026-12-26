@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getLanguageMode, getDefaultLanguage, canMultiBlock, getTypeSingular } from '../../../services/artifact-type-config.service.js';
+import { canMultiBlock, getDefaultLanguage, getLanguageMode, getTypeSingular } from '../../../app/bridge.services.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildTagsField } from '../shared/tagsField.js';
@@ -40,7 +40,7 @@ export interface BuildFormHtmlArgs {
  * Pure function — no VS Code API calls. The webview lifecycle lives in
  * `panel.ts` (Phase 6c); this module only produces the HTML string.
  * All per-type behaviour (language mode, labels) flows through
- * `artifact-type-config.service` helpers — no type-string comparisons.
+ * `KindPresenter` — no type-string comparisons.
  *
  * @param args - See `BuildFormHtmlArgs`.
  * @returns Complete HTML document string.

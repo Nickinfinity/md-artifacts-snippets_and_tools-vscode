@@ -1,7 +1,6 @@
 import * as assert from 'node:assert';
 import { captureEditor, type PrefillFn } from '../src/commands/capture/editor.capture.js';
-import { loadOpCases } from './fake-engine.js';
-import type { EngineModel } from '../src/types/engine.types.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { buildFormHtml } from '../src/ui/panels/artifactForm/form.html.js';
 import { defaultModel } from '../src/ui/panels/artifactForm/form.helpers.js';
 import { formCodeBlockHtml } from '../src/ui/panels/artifactForm/form.blocks.js';
@@ -11,8 +10,7 @@ import { formCodeBlockHtml } from '../src/ui/panels/artifactForm/form.blocks.js'
  * the hidden-language rule are engine-owned (op cases `selection_tsx`, `selection_hidden`).
  */
 
-const reply = (name: string): EngineModel =>
-    loadOpCases().find(c => c.method === 'artifact.prefill' && c.name === name)!.expect as EngineModel;
+const reply = FakeArtifacts.prefill('selection_tsx');
 
 suite('captureEditor', () => {
     test('empty selection yields undefined and sends no request', async () => {
@@ -24,9 +22,9 @@ suite('captureEditor', () => {
 
     test('sends exactly the selection params; prefill comes from the reply', async () => {
         const sent: unknown[] = [];
-        const prefill: PrefillFn = async p => { sent.push(p); return reply('selection_tsx'); };
+        const prefill: PrefillFn = async p => { sent.push(p); return reply(p); };
         const result = await captureEditor({ text: 'const x = 1;', languageId: 'typescriptreact' }, 'Snippet', prefill);
-        assert.deepStrictEqual(sent, [{ source: 'selection', type: 'Snippet', text: 'const x = 1;', languageId: 'typescriptreact' }]);
+        assert.deepStrictEqual(sent, [{ from: 'selection', type: 'Snippet', text: 'const x = 1;', languageId: 'typescriptreact' }]);
         assert.strictEqual(result?.source, 'selection');
         assert.strictEqual(result?.prefill.blocks?.[0]?.language, 'tsx');
         assert.strictEqual(result?.prefill.blocks?.[0]?.code, 'const x = 1;');
@@ -34,8 +32,10 @@ suite('captureEditor', () => {
 
     // W8b T8b.4: a captured language outside the hand list still reaches the form's language select.
     test('captured scss block: the form select selects scss, and exactly one option is selected', async () => {
-        const base = reply('selection_tsx');
-        const scss: PrefillFn = async () => ({ ...base, blocks: base.blocks?.map(b => ({ ...b, language: 'scss' })) });
+        const scss: PrefillFn = async p => {
+            const base = await reply(p);
+            return { ...base, blocks: base?.blocks?.map(b => ({ ...b, language: 'scss' })) };
+        };
         const result = await captureEditor({ text: 'a{}', languageId: 'scss' }, 'Snippet', scss);
         const model = { ...defaultModel('Snippet'), ...result?.prefill };
         const html = buildFormHtml({ nonce: 'n', cspSource: 'x', cssUri: [], model, codeBlockHtml: formCodeBlockHtml });

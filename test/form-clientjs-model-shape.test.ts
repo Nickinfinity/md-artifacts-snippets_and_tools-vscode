@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
-import { getAllTypes } from '../src/services/artifact-type-config.service.js';
+import { getAllTypes } from '../src/app/bridge.services.js';
 import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
 
 /**

@@ -1,8 +1,8 @@
+import { scratchFiles } from '../../../app/bridge.services.js';
 import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { blockAsArtifact } from './preview.helpers.js';
-import { openScratchFile, disposeScratchFile } from '../../../services/scratch-file.service.js';
 import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import { out } from './shared.js';
 
@@ -100,10 +100,9 @@ export class BlockEditController {
 
         // ── Write + open the temp file, through THE scratch-file authority ────
         // Previously this hand-rolled joinPath + createDirectory + writeFile with
-        // no containment check at all. `openScratchFile` slugs, contains and
+        // no containment check at all. `ScratchFiles` slugs, contains and
         // writes in one place; `undefined` means the name was rejected.
-        const tempUri = await openScratchFile({
-            storageUri: this.cb.storageUri,
+        const tempUri = await scratchFiles(this.cb.storageUri).create({
             subdir:     BLOCK_EDIT_SUBDIR,
             baseName:   base,
             ext,
@@ -154,7 +153,7 @@ export class BlockEditController {
         this.tempUri   = undefined;
         this.sourceUri = undefined;
         this.blockRef  = undefined;
-        if (temp) { await disposeScratchFile(temp); }
+        if (temp) { await scratchFiles(this.cb.storageUri).remove(temp); }
     }
 
     /**

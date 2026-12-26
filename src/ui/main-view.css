@@ -58,7 +58,7 @@
  * Drag handle for the variables section. The pane cannot report its own height
  * to the extension, so the drag converts a pointer position into a *fraction*
  * of the pane and writes `--mda-vars-height` locally; the extension only ever
- * sees that fraction (clamped by `pane-layout.service`).
+ * sees that fraction (clamped by `PaneLayout`).
  */
 .vars-resize-handle {
   height: 6px;

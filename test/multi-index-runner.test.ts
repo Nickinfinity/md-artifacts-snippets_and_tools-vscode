@@ -1,13 +1,12 @@
 import * as assert from 'node:assert';
+import { NoteRef } from 'md-artifacts-client-lib-ts/core';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { FakeEngine } from './fake-engine.js';
+import { FakeArtifacts, FakeEngine } from './fake-engine.js';
 import { engineErrorMessage, setSessionVault } from '../src/app/bridge.js';
 import { out } from '../src/ui/panels/artifactPicker/shared.js';
-import { engineMeta } from '../src/engine/model.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
 import { recordedRead } from './recorded.js';
 import { MultiIndexRunner, summariseRun } from '../src/ui/panels/artifactPicker/multiIndex.js';
 import type { MultiIndexCallbacks } from '../src/ui/panels/artifactPicker/multiIndex.js';
@@ -30,11 +29,11 @@ import type { EngineArtifact } from '../src/types/engine.types.js';
 /** Synthetic vault path — the runner reads through the fake engine, never this directory. */
 const FIXTURE_DIR = path.join(os.tmpdir(), 'multi-index-fixture-vault');
 
-/** The index as the navigator hands it over: the recorded engine read, with the test's `relPath` / `hash`. */
+/** The index as the navigator hands it over: the recorded engine read, with the test's `ref`. */
 function readIndexArtifact(fileName: string): ParsedArtifactFile {
     const rec = fileName === 'index.md' ? 'mi-index' : 'mi-hostile-index';
-    const parsed = toParsedArtifactFile(recordedRead(rec), FIXTURE_DIR);
-    return { ...parsed, relPath: `Templates/${fileName}`, hash: 'h-index' } as ParsedArtifactFile;
+    const parsed = FakeArtifacts.parse(recordedRead(rec), FIXTURE_DIR);
+    return { ...parsed, ref: new NoteRef(`Templates/${fileName}`, 'h-index') };
 }
 
 const STEPS = [
@@ -131,7 +130,7 @@ suite('MultiIndexRunner — index.plan', () => {
 
         await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
 
-        assert.deepStrictEqual(recorder.calls.map(c => engineMeta(c.artifact)?.relPath), ['Templates/edit.md', 'Templates/sub/widget.md', 'Templates/edit.md']);
+        assert.deepStrictEqual(recorder.calls.map(c => c.artifact.ref?.path), ['Templates/edit.md', 'Templates/sub/widget.md', 'Templates/edit.md']);
         const reads = eng().fake.received.filter(r => r.method === 'artifact.read').map(r => (r.params as { path: string }).path);
         assert.ok(!reads.some(r => r.includes('snip') || r.includes('nested-index')), 'skipped steps are never read');
         const plan = eng().fake.received.find(r => r.method === 'index.plan');

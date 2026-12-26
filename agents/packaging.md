@@ -4,7 +4,7 @@ The runtime dependency rule, key config files, `.vscodeignore` and the VS Code n
 
 ### Two runtime dependencies
 
-`highlight.js` — imported by `render.service.ts` for code-preview highlighting — and
+`highlight.js` — imported by `shared/code-highlighter.ts` for code-preview highlighting — and
 `md-artifacts-client-lib-ts`, our own shared client, installed from its git tag. pnpm
 builds it at install, which `pnpm-workspace.yaml` allows for the commit of that tag
 (`allowBuilds`): a new tag needs a new key there. Everything else is the VS Code API and

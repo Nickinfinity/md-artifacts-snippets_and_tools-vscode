@@ -5,87 +5,98 @@ import {
     DEFAULT_VARS_HEIGHT_FRACTION,
     MIN_VARS_HEIGHT_FRACTION,
     MAX_VARS_HEIGHT_FRACTION,
-    clampVarsHeightFraction,
-    varsHeightCss,
-} from '../src/services/pane-layout.service.js';
+    PaneLayout,
+} from '../src/shared/pane-layout.js';
 
 /**
  * Unit tests for the variables-section height rules.
  *
- * Pure service — no VS Code API. `clampVarsHeightFraction` is the untrusted-
+ * Pure class — no VS Code API. `heightFraction` is the untrusted-
  * input validation boundary for persisted config and webview messages: it
  * must never throw and must never return a value outside
  * `[MIN_VARS_HEIGHT_FRACTION, MAX_VARS_HEIGHT_FRACTION]`.
  */
-suite('pane-layout.service', () => {
+const layout = new PaneLayout();
 
-    // ── clampVarsHeightFraction ──────────────────────────────────────────────
+suite('PaneLayout', () => {
 
-    suite('clampVarsHeightFraction', () => {
+    test('steps: clamps negative to 0, truncates fractional, non-finite and non-numbers to 0', () => {
+        assert.strictEqual(layout.steps(3.7), 3);
+        assert.strictEqual(layout.steps(-2), 0);
+        assert.strictEqual(layout.steps(NaN), 0);
+        assert.strictEqual(layout.steps(Infinity), 0);
+        assert.strictEqual(layout.steps(0), 0);
+        assert.strictEqual(layout.steps('3'), 0);
+        assert.strictEqual(layout.steps(undefined), 0);
+    });
+
+    // ── heightFraction ──────────────────────────────────────────────
+
+    suite('heightFraction', () => {
         test('zero → default (would collapse the section to nothing)', () => {
-            assert.strictEqual(clampVarsHeightFraction(0), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(0), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('in-bounds value → returned unchanged', () => {
-            assert.strictEqual(clampVarsHeightFraction(0.25), 0.25);
+            assert.strictEqual(layout.heightFraction(0.25), 0.25);
         });
 
         test('min bound value → accepted as-is', () => {
-            assert.strictEqual(clampVarsHeightFraction(MIN_VARS_HEIGHT_FRACTION), MIN_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(MIN_VARS_HEIGHT_FRACTION), MIN_VARS_HEIGHT_FRACTION);
         });
 
         test('max bound value → accepted as-is', () => {
-            assert.strictEqual(clampVarsHeightFraction(MAX_VARS_HEIGHT_FRACTION), MAX_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(MAX_VARS_HEIGHT_FRACTION), MAX_VARS_HEIGHT_FRACTION);
         });
 
         test('just below min bound → rejected to default', () => {
             assert.strictEqual(
-                clampVarsHeightFraction(MIN_VARS_HEIGHT_FRACTION - 0.001),
+                layout.heightFraction(MIN_VARS_HEIGHT_FRACTION - 0.001),
                 DEFAULT_VARS_HEIGHT_FRACTION,
             );
         });
 
         test('just above max bound → rejected to default', () => {
             assert.strictEqual(
-                clampVarsHeightFraction(MAX_VARS_HEIGHT_FRACTION + 0.001),
+                layout.heightFraction(MAX_VARS_HEIGHT_FRACTION + 0.001),
                 DEFAULT_VARS_HEIGHT_FRACTION,
             );
         });
 
         test('negative number → default', () => {
-            assert.strictEqual(clampVarsHeightFraction(-1), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(-1), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('NaN → default', () => {
-            assert.strictEqual(clampVarsHeightFraction(NaN), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(NaN), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('Infinity → default', () => {
-            assert.strictEqual(clampVarsHeightFraction(Infinity), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(Infinity), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('-Infinity → default', () => {
-            assert.strictEqual(clampVarsHeightFraction(-Infinity), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(-Infinity), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('string → default (untrusted persisted state)', () => {
-            assert.strictEqual(clampVarsHeightFraction('0.3'), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction('0.3'), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('null → default', () => {
-            assert.strictEqual(clampVarsHeightFraction(null), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(null), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('undefined → default', () => {
-            assert.strictEqual(clampVarsHeightFraction(undefined), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction(undefined), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('object → default (hostile webview message payload)', () => {
-            assert.strictEqual(clampVarsHeightFraction({ fraction: 0.3 }), DEFAULT_VARS_HEIGHT_FRACTION);
+            assert.strictEqual(layout.heightFraction({ fraction: 0.3 }), DEFAULT_VARS_HEIGHT_FRACTION);
         });
 
         test('never throws on hostile input', () => {
-            assert.doesNotThrow(() => clampVarsHeightFraction(Symbol('x')));
+            assert.doesNotThrow(() => layout.heightFraction(Symbol('x')));
         });
     });
 
@@ -93,14 +104,14 @@ suite('pane-layout.service', () => {
 
     suite('varsHeightCss', () => {
         test('renders a clamped fraction as a vh CSS value (not %, which computes to none here)', () => {
-            assert.strictEqual(varsHeightCss(0.25), '25vh');
+            assert.strictEqual(layout.varsHeightCss(0.25), '25vh');
         });
 
         test('renders the default fraction as a literal vh string', () => {
-            // Literal, not varsHeightCss(1 / 6) — comparing the function against
+            // Literal, not layout.varsHeightCss(1 / 6) — comparing the function against
             // itself is a tautology that survives a wrong unit, a dropped `* 100`,
             // or a swapped return value entirely.
-            assert.strictEqual(varsHeightCss(DEFAULT_VARS_HEIGHT_FRACTION), '16.666666666666664vh');
+            assert.strictEqual(layout.varsHeightCss(DEFAULT_VARS_HEIGHT_FRACTION), '16.666666666666664vh');
         });
     });
 
@@ -191,7 +202,7 @@ suite('variables resize — wiring', () => {
         assert.strictEqual(
             /MIN_VARS_HEIGHT|MAX_VARS_HEIGHT|0\.05|0\.5\b/.exec(clientSource),
             null,
-            'the client script hard-codes bounds that pane-layout.service owns',
+            'the client script hard-codes bounds that PaneLayout owns',
         );
     });
 });

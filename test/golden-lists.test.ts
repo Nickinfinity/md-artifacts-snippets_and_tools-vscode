@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import type * as Bridge from '../src/app/bridge.js';
 import type * as Navigator from '../src/ui/panels/artifactPicker/navigator.helpers.js';
 import type * as Dest from '../src/ui/panels/artifactPicker/multiIndex.dest.js';
 import type * as Variables from '../src/ui/views/variablesView.provider.js';
@@ -112,11 +113,15 @@ const variableFiles: ParsedArtifactFile[] = [
 /** Flat node list, then what the provider renders for each node. */
 function variableRows(view: typeof Variables): unknown {
     const nodes = view.buildVariableNodes(variableFiles);
+    // Loaded here: `SpanishTexts` gives the provider a bridge of its own. The provider only listens to the store.
+    const { connectBridge } = require('../src/app/bridge.js') as typeof Bridge;
+    const handle = connectBridge({ store: { onChange: () => new vscode.Disposable(() => undefined) } } as unknown as Bridge.BridgeParts);
     const provider = new view.VariablesViewProvider();
     try {
         return { nodes, treeItems: nodes.map(n => provider.getTreeItem(n)) };
     } finally {
         provider.dispose();
+        handle.dispose();
     }
 }
 

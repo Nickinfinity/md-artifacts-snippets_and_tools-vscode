@@ -17,11 +17,8 @@
  */
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { getVaultPath } from '../../../services/config.service.js';
+import { engineErrorMessage, getEngine, readNote } from '../../../app/bridge.js';
 import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
-import { engineErrorMessage, getEngine } from '../../../app/bridge.js';
-import { toParsedArtifactFile } from '../../../engine/adapt.js';
-import { engineMeta } from '../../../engine/model.js';
 import { isWithinRoot } from '../destFolderPicker.panel.js';
 import { out } from './shared.js';
 import type { EngineResult } from '../../../types/engine.types.js';
@@ -84,7 +81,7 @@ export class MultiIndexRunner {
      * await runner.run(indexArtifact);
      */
     async run(indexArtifact: ParsedArtifactFile): Promise<void> {
-        const indexRel = engineMeta(indexArtifact)?.relPath;
+        const indexRel = indexArtifact.ref?.path;
         const carry: Record<string, string> = {};
         let written = 0;
         let skipped = 0;
@@ -127,8 +124,7 @@ export class MultiIndexRunner {
     /** The ordered body of one step: engine skip, read, destination, containment, preview. */
     private async runStepUnsafe(step: PlanStep, indexRel: string, carry: Record<string, string>): Promise<StepResult> {
         if (step.skip) { warn(`"${step.raw}" skipped: ${engineErrorMessage(step.skip)}`); return 'skipped'; }
-        const read = await getEngine().request('artifact.read', { path: path.posix.join(path.posix.dirname(indexRel), step.relPath) });
-        const artifact = toParsedArtifactFile(read, getVaultPath());
+        const artifact = await readNote(path.posix.join(path.posix.dirname(indexRel), step.relPath));
 
         // Candidate destinations — engine order: mirrored folder first, then the index's `paths:`.
         const candidates: DestCandidate[] = step.candidates.map((relPath, i) => ({

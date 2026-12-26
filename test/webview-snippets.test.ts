@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { labelForVar } from '../src/ui/panels/artifactPicker/preview.helpers.js';
+import { labelForVar } from '../src/app/bridge.services.js';
 import { WEBVIEW_ESC_LBL_JS } from '../src/ui/panels/artifactPicker/webviewSnippets.js';
 import { CODE_BLOCK_CLIENT_JS } from '../src/ui/panels/artifactPicker/codeBlock.js';
 import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
@@ -189,7 +189,7 @@ suite('escaping has no own implementation', () => {
     test('src/ spells no HTML or script-context escape', () => {
         // Raw source, comments included: a comment stripper that is no lexer takes a regex literal
         // with `/*` in it for a comment, which is what an escaper line looks like.
-        // `VK_TOKEN_RE` of `render.service.ts` holds `<\/` in a longer pattern: no match here.
+        // `VK_TOKEN_RE` of `code-highlighter.ts` holds `<\/` in a longer pattern: no match here.
         const spellers = collectSrcTsFiles(path.resolve(__dirname, '../../src'))
             .filter(f => OWN_ESCAPER.some(own => own.test(fs.readFileSync(f, 'utf8'))));
         assert.deepStrictEqual(spellers, [], 'use Html.escape and Html.scriptString of the shared package');

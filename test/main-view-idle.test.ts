@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { buildCreateItems, renderIdleHtml, resolveCreateCommandId, IDLE_CLIENT_JS } from '../src/ui/views/mainView.render.js';
-import { getCreateFormTypes } from '../src/services/artifact-type-config.service.js';
+import { getCreateFormTypes } from '../src/app/bridge.services.js';
 
 /**
  * Unit tests for the main pane's idle-mode data and HTML (T4, VSX-206).

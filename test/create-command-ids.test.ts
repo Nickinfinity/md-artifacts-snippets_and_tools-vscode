@@ -7,7 +7,7 @@ import {
     createIndexCommandId,
     deriveCreateSurfaceEntries,
 } from '../src/commands/create-from-surface.command.js';
-import { getCreateTypesForSurface, getIndexCapableTypes, getEntry } from '../src/services/artifact-type-config.service.js';
+import { getCreateTypesForSurface, getEntry, getIndexCapableTypes } from '../src/app/bridge.services.js';
 import type { ArtifactContext } from '../src/types/artifact.types.js';
 import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
 
@@ -15,7 +15,7 @@ import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
  * T6 — create command id drift guard.
  *
  * Independently re-derives the §2 rule (createForm === true && isInContext)
- * over `ARTIFACTS`, via the same `artifact-type-config.service.ts` helpers
+ * over `ARTIFACTS`, via the same `KindPresenter` methods
  * `package-create-menus.test.ts` uses for its own `package.json` guard — so
  * this test and that one can never quietly agree on a shared wrong answer
  * without both reflecting a real change to `ARTIFACTS`.

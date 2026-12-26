@@ -1,11 +1,11 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { ContextKeys } from '../src/kinds/context-keys.js';
 import { ARTIFACTS } from '../src/types/constants.js';
 import type { Artifact, ArtifactContext } from '../src/types/artifact.types.js';
 import { artifactCommandId, artifactTerminalCommandId } from '../src/commands/insert.command.js';
 import { resolveNls } from './nls.helpers.js';
-import { artifactContextKey } from '../src/services/context.service.js';
 
 /**
  * Drift guard: `package.json` menu contributions ↔ `ARTIFACTS`.
@@ -152,7 +152,7 @@ suite('package.json menus ↔ ARTIFACTS drift guard', () => {
 				for (const e of (pkg.contributes.menus[menu] ?? []).filter(x => x.command)) {
 					const dir = dirOf(e.command!);
 					assert.ok(dir, `${menu}: ${e.command} maps to no ARTIFACTS dir`);
-					const key = artifactContextKey(dir);
+					const key = ContextKeys.typeKey(dir);
 					assert.ok(e.when?.includes(key), `${menu}: ${e.command} must be gated on ${key}, got "${e.when}"`);
 					checked++;
 				}

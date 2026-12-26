@@ -2,10 +2,10 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { applySet } from '../src/app/bridge.js';
 import { FakeEngine, RecordingNotifier } from './fake-engine.js';
-import { toApplyResult } from '../src/engine/adapt.js';
+import type { VarSetRef } from '../src/types/varset.types.js';
 import { VarSetController } from '../src/ui/panels/artifactPicker/varSetController.js';
-import type { VarSetRef } from '../src/services/preview-target.service.js';
 import type { EngineResult } from '../src/types/engine.types.js';
 
 /**
@@ -81,17 +81,18 @@ suite('varsets.apply → diff step', () => {
         assert.strictEqual(named('varSetApplied').length, 0);
     });
 
-    test('SEC: hostile action / non-string name rows are dropped, never rendered', async () => {
+    test('SEC: a reply with a hostile action or a non-string name is refused whole: one toast, nothing rendered', async () => {
         const good = expectOf('mixed_actions').changes[1];
-        const bad = [
+        for (const bad of [
             { action: '"><img src=x onerror=alert(1)>', name: 'VK-evil', oldValue: '', newValue: 'n' },
             { action: 'filled', name: 42, oldValue: '', newValue: 'n' },
-        ];
-        fake.on('varsets.apply', () => ({ result: { changes: [bad[0], bad[1], good], values: { 'VK-port': '3000' } } }));
-        await ctrl.showDiffFor(FLAT, {});
-        const html = String(named('showVarSetDiff')[0].html);
-        assert.ok(!html.includes('onerror') && !html.includes('VK-evil'), html);
-        assert.ok(html.includes('diff-filled') && html.includes('VK-port'));
+        ]) {
+            toasts.length = 0;
+            fake.on('varsets.apply', () => ({ result: { changes: [bad, good], values: { 'VK-port': '3000' } } }));
+            await ctrl.showDiffFor(FLAT, {});
+            assert.deepStrictEqual(posts, []);
+            assert.strictEqual(toasts.length, 1);
+        }
     });
 
     test('SEC: a malformed reply posts nothing, leaves nothing confirmable, one toast', async () => {
@@ -105,7 +106,7 @@ suite('varsets.apply → diff step', () => {
         assert.strictEqual(named('varSetApplied').length, 0);
     });
 
-    test('toApplyResult drops structured rows and values, blanks a structured oldValue', () => {
+    test('applySet drops structured rows and values, blanks a structured oldValue', async () => {
         const mixed = expectOf('mixed_actions');
         const structured = expectOf('structured');
         const odd = { action: 'kept' as const, name: 'VK-odd', newValue: 'n', oldValue: { a: '1' } };
@@ -113,7 +114,9 @@ suite('varsets.apply → diff step', () => {
             changes: [...mixed.changes, ...structured.changes, odd],
             values: { ...mixed.values, ...structured.values, 'VK-odd': 'n' },
         } as unknown as EngineResult<'varsets.apply'>;
-        const out = toApplyResult(merged);
+        fake.on('varsets.apply', () => ({ result: merged }));
+        const out = await applySet(FLAT, {});
+        assert.ok(out);
         assert.deepStrictEqual(out.changes, [...mixed.changes, { action: 'kept', name: 'VK-odd', newValue: 'n', oldValue: '' }]);
         assert.deepStrictEqual(out.values, { ...mixed.values, 'VK-odd': 'n' });
         assert.ok(!('VK-db' in out.values));

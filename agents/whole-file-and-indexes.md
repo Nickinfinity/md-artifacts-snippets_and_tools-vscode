@@ -23,7 +23,7 @@ literal as a bug.
 
 - `types/constants.ts` — `writesFile` and `form.multiBlock` are the *only*
   declarations of this behaviour. Both flags are read through
-  `artifact-type-config.service.ts` (`writesWholeFile`, `forcesSingleBlock`,
+  `kinds/kind-presenter.ts` (`writesWholeFile`, `forcesSingleBlock`,
   `canMultiBlock`), never re-derived. `getEntry` stays the sole `ARTIFACTS`
   traversal — the new accessors go through it too.
 - `services/template.service.ts` — the **default name** the Create File prompt
@@ -106,7 +106,7 @@ bare body (whole-file types only) are the **engine's** (`spec/ARTIFACT_FILE_FORM
 
 What the extension must know:
 - A read returns `layout` (and `frontmatter.paths` for an index); **every save
-  copies them into the model** (`engine/model.ts`), or the engine refuses a
+  copies them into the model** (`FormModelMapper.toDraft`), or the engine refuses a
   flagged / index file (`artifact.not_serializable`).
 - The form edits flagged and index files (W-UI a). A lossy multi-region change
   (add / delete a block, a per-block default, a block description) is refused
@@ -116,4 +116,4 @@ What the extension must know:
 - **Render-safe token spelling** in unfenced payloads: `<VK-repo>` is a legal
   HTML tag name, so Obsidian renders it as an unclosed element that swallows
   what follows. `<VK-repo></VK-repo>`, a lone `</VK-repo>`, or a name with `_`
-  all render fine and mean the **same variable** (`VK_TOKEN_RE`, `render.service.ts`).
+  all render fine and mean the **same variable** (`VK_TOKEN_RE`, `shared/code-highlighter.ts`).

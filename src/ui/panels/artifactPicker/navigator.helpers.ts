@@ -1,8 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { resolveInVault } from '../../../engine/adapt.js';
+import { resolveInVault, writesWholeFile } from '../../../app/bridge.services.js';
 import type { TreeFile } from '../../../types/engine.types.js';
-import { writesWholeFile } from '../../../services/artifact-type-config.service.js';
 import type { ParsedArtifactFile, ParsedBlock, ParsedFrontmatter } from '../../../types/parsed-artifact.types.js';
 
 /** Debounce window for QuickPick `onDidChangeActive` → preview render. */

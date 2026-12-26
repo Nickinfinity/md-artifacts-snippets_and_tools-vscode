@@ -1,7 +1,5 @@
 import type { BlockRef } from './preview.types.js';
-import { getEngine } from '../../../app/bridge.js';
-import { toParsedArtifactFile } from '../../../engine/adapt.js';
-import { getVaultPath } from '../../../services/config.service.js';
+import { readNote } from '../../../app/bridge.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 // Import cycle with preview.helpers.ts (it imports `rereadBlock` from here): safe — both sides use only functions, at call time.
 import { blockAsArtifact } from './preview.helpers.js';
@@ -26,9 +24,8 @@ export interface RereadBlock {
  * const r = await rereadBlock('Snippets/a.md', { kind: 'single' });
  */
 export async function rereadBlock(relPath: string, ref: BlockRef): Promise<RereadBlock | undefined> {
-    const read = await getEngine().request('artifact.read', { path: relPath });
-    const file = toParsedArtifactFile(read, getVaultPath());
+    const file = await readNote(relPath);
     if (ref.kind === 'single') { return { file, index: 0, current: file }; }
-    const index = read.blocks.findIndex(b => b.heading === ref.heading), block = file.blocks[index];
+    const index = file.blocks.findIndex(b => b.heading === ref.heading), block = file.blocks[index];
     return block ? { file, index, current: blockAsArtifact(block, file) } : undefined;
 }

@@ -11,7 +11,7 @@ import { FakeEngine } from './fake-engine.js';
  * `blockExpand.ts` (T5, VSX-207) — form block expand → editor → back.
  *
  * The controller must slug a heading before anything reaches
- * `scratch-file.service`'s own containment checks, so a hostile heading never
+ * `ScratchFiles`'s own containment checks, so a hostile heading never
  * arrives there unslugged (that service rejects
  * hostile input rather than sanitising it — this is the layer that keeps it
  * from ever seeing one).

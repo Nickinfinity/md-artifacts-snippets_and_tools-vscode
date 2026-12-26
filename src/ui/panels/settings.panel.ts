@@ -1,16 +1,12 @@
 import * as vscode from 'vscode';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { confirmModal, getEngine, getSessionVault, requestOrNotify, setSessionVault } from '../../app/bridge.js';
+import { confirmModal, getEngine, getSessionVault, refreshVaultContext, requestOrNotify, setSessionVault } from '../../app/bridge.js';
+import { getAllTypes, getEntry, getPreviewWidthSteps, getTypeForDir, getVariablesHeightFraction, resetMainPaneSettings, setMainPaneSetting } from '../../app/bridge.services.js';
 import type { EngineResult } from '../../types/engine.types.js';
-import { getAllTypes, getEntry, getTypeForDir } from '../../services/artifact-type-config.service.js';
-import { refreshVaultContext } from '../../services/context.service.js';
-import { CONFIG_SECTION, getPreviewWidthSteps, getVariablesHeightFraction } from '../../services/config.service.js';
 import {
-	MAIN_PANE_KEYS,
 	MAIN_PANE_SECTION_HTML,
 	MAIN_PANE_SECTION_CSS,
 	MAIN_PANE_CLIENT_JS,
-	isMainPaneKey,
 } from './settings.panel.helpers.js';
 
 const html = new Html();
@@ -80,10 +76,8 @@ export function openSettingsPanel(context: vscode.ExtensionContext) {
 /**
  * Persists a Preview Pane setting from the webview.
  *
- * The key is narrowed against `MAIN_PANE_KEYS` before it reaches
- * `update()` — a webview message is untrusted input, and this panel is the
- * only writer of the config section, so an unchecked key here would let the
- * webview write anywhere in it.
+ * A webview message is untrusted input: `SettingsStore.set` writes only its own
+ * keys and finite numbers, and a refused message gets no echo.
  *
  * @param panel   - The settings panel, echoed back the stored values.
  * @param message - Raw webview message carrying `key` and numeric `value`.
@@ -93,15 +87,7 @@ export function openSettingsPanel(context: vscode.ExtensionContext) {
  * await handleSetMainPane(panel, { key: 'mainPane.previewWidthSteps', value: 5 });
  */
 async function handleSetMainPane(panel: vscode.WebviewPanel, message: Record<string, unknown>): Promise<void> {
-	const key = message.key;
-	const value = message.value;
-	if (!isMainPaneKey(key) || typeof value !== 'number' || !Number.isFinite(value)) { return; }
-
-	await vscode.workspace
-		.getConfiguration(CONFIG_SECTION)
-		.update(key, value, vscode.ConfigurationTarget.Global);
-
-	postMainPaneConfig(panel);
+	if (await setMainPaneSetting(message.key, message.value)) { postMainPaneConfig(panel); }
 }
 
 /**
@@ -118,10 +104,7 @@ async function handleSetMainPane(panel: vscode.WebviewPanel, message: Record<str
  * await handleResetMainPane(panel);
  */
 async function handleResetMainPane(panel: vscode.WebviewPanel): Promise<void> {
-	const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
-	for (const key of MAIN_PANE_KEYS) {
-		await config.update(key, undefined, vscode.ConfigurationTarget.Global);
-	}
+	await resetMainPaneSettings();
 	postMainPaneConfig(panel);
 	vscode.window.showInformationMessage(vscode.l10n.t('Preview pane settings reset to defaults.'));
 }
@@ -129,7 +112,7 @@ async function handleResetMainPane(panel: vscode.WebviewPanel): Promise<void> {
 /**
  * Sends the effective Preview Pane values to the webview.
  *
- * Read through `config.service`'s accessors, so what the panel displays is
+ * Read through `SettingsStore`'s accessors, so what the panel displays is
  * the value the extension will actually use — already normalised and
  * bounds-checked, not the raw stored text.
  *

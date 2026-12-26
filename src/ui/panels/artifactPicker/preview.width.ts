@@ -1,7 +1,5 @@
 import * as vscode from 'vscode';
-import { PaneWidthController, type PaneMetrics } from '../../../services/pane-width.service.js';
-import { getPreviewWidthSteps, getVariablesHeightFraction, setVariablesHeightFraction } from '../../../services/config.service.js';
-import { varsHeightCss } from '../../../services/pane-layout.service.js';
+import { createPaneWidth, getVariablesHeightFraction, type PaneMetrics, setVariablesHeightFraction, varsHeightCss } from '../../../app/bridge.services.js';
 import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 
 /** How long a pane measurement may take before the widen loop gives up on the view. */
@@ -32,11 +30,7 @@ export class PreviewWidth {
      * Widens the pane for the session and narrows it back by the same count.
      * Built per controller so the configured step count is re-read per insert.
      */
-    private readonly paneWidth = new PaneWidthController(
-        async id => { await vscode.commands.executeCommand(id); },
-        getPreviewWidthSteps(),
-        () => this.measure(),
-    );
+    private readonly paneWidth = createPaneWidth(() => this.measure());
 
     /**
      * @param post - Posts a message to the pane's webview.

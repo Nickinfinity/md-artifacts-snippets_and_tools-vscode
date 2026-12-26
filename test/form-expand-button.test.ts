@@ -4,7 +4,7 @@ import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
 import { buildFormHtml } from '../src/ui/panels/artifactForm/form.html.js';
 import { defaultModel } from '../src/ui/panels/artifactForm/form.helpers.js';
 import { buildCodeBlockHtml } from '../src/ui/panels/artifactPicker/codeBlock.js';
-import { renderCodeRowsHtml } from '../src/services/render.service.js';
+import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
 import type { ArtifactFormBlock } from '../src/types/artifact-form.types.js';
 
 /**

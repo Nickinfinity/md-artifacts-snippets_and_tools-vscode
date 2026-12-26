@@ -1,65 +1,73 @@
 import * as assert from 'node:assert';
-import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { EngineArtifact, VarsFile } from '../src/types/engine.types.js';
-import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
-import { toParsedArtifactFile, toVaultPath, varsFileToParsed } from '../src/engine/adapt.js';
+import { EngineRequestError, NoteRef, SessionVault, type Note, type NoteBlock } from 'md-artifacts-client-lib-ts/core';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
+import { NoteMapper } from '../src/notes/note-mapper.js';
+import { VaultPlaces } from '../src/shared/vault-places.js';
+import { FakeArtifacts, FakeEngine } from './fake-engine.js';
+import { recordedRead } from './recorded.js';
 
-const read = (n: string): EngineArtifact =>
-    // sanctioned test-only cast: fixture JSON is untyped
-    (JSON.parse(fs.readFileSync(path.join(__dirname, '../../test/fixtures/engine/op-cases/artifact.read', n), 'utf8')) as { expect: EngineArtifact }).expect;
+const ROOT = path.resolve('/v');
+const vault = new SessionVault();
+vault.select(ROOT);
+const mapper = new NoteMapper(new VaultPlaces(vault, { write: () => undefined }), new VariableMapper());
 
-const throwsProtocol = (fn: () => unknown): void =>
-    assert.throws(fn, (e: unknown) => e instanceof EngineRequestError && e.data.code === 'client.protocol');
+const block = (over: Partial<NoteBlock> = {}): NoteBlock =>
+    ({ heading: '', description: '', language: 'bash', code: 'x', variables: [], ...over });
+const note = (over: Partial<Note> = {}): Note => ({
+    ref: new NoteRef('Snippets/sub/a.md', 'h1'), name: 'a', isIndex: false, type: 'Snippet', title: 'A',
+    description: '', tags: [], properties: {}, blocks: [block()], layout: {}, ...over,
+});
+const recorded = async (name: string): Promise<Note> =>
+    new FakeArtifacts(new FakeEngine().on('artifact.read', () => ({ result: recordedRead(name) }))).gateway().read('a.md');
 
 suite('engine adapt', () => {
-    test('toVaultPath rejects escapes, siblings and the root', () => {
-        assert.strictEqual(toVaultPath('/v/../etc/passwd', '/v'), undefined);
-        assert.strictEqual(toVaultPath('/vault2/Snippets/a.md', '/vault'), undefined);
-        assert.strictEqual(toVaultPath('/v', '/v'), undefined);
-        assert.strictEqual(toVaultPath('/v/Snippets/a.md', '/v'), 'Snippets/a.md');
-    });
-
     test('escaped or empty paths throw, nothing returned', () => {
-        const ok = read('ok.json');
-        for (const filePath of ['../../etc/x.md', '', '/etc/x.md', 'a/../b.md']) {
-            throwsProtocol(() => toParsedArtifactFile({ ...ok, filePath }, '/v'));
-        }
-        for (const p of ['../x.md', '', '/etc/x.md', 'a/../b.md']) {
-            throwsProtocol(() => varsFileToParsed({ path: p, name: 'x.md', subsets: [] }, '/v'));
+        for (const p of ['../x.md', '../../etc/x.md', '', '/etc/x.md', 'a/../b.md']) {
+            let parsed: unknown;
+            assert.throws(() => { parsed = mapper.toParsed(note({ ref: new NoteRef(p, 'h') })); },
+                (e: unknown) => e instanceof EngineRequestError && e.data.code === 'client.protocol', p);
+            assert.strictEqual(parsed, undefined);
         }
     });
 
-    test('read maps paths, hash, layout', () => {
-        const ok = read('ok.json');
-        const r = toParsedArtifactFile(ok, '/v');
-        assert.strictEqual(r.filePath, '/v/Snippets/hello.md');
-        assert.strictEqual(r.relPath, 'Snippets/hello.md');
-        assert.strictEqual(r.relativePath, 'hello.md');
-        assert.strictEqual(r.hash, ok.hash);
-        const flagged = read('flagged.json');
-        assert.strictEqual(toParsedArtifactFile(flagged, '/v').layout?.payload, 'flags');
+    test('read maps paths, ref, layout', () => {
+        const source = note({ layout: { layout: { payload: 'flags' } } });
+        const r = mapper.toParsed(source);
+        assert.strictEqual(r.filePath, path.join(ROOT, 'Snippets', 'sub', 'a.md'));
+        assert.strictEqual(r.relativePath, 'sub/a.md');
+        assert.strictEqual(r.fileName, 'a');
+        assert.strictEqual(r.ref, source.ref);
+        assert.strictEqual(r.layout, source.layout);
+    });
+
+    test('empty texts leave their keys out', () => {
+        const r = mapper.toParsed(note({ title: '', blocks: [block({ language: '' })] }));
+        assert.deepStrictEqual(r.frontmatter, { artifactType: 'Snippet' });
+        const headed = mapper.toParsed(note({ blocks: [block({ heading: 'H', language: '' })] }));
+        assert.ok(!('fenceLang' in headed.blocks[0]));
+    });
+
+    test('one block without a heading is a note without blocks; headings give the first block on top', () => {
+        const one = mapper.toParsed(note({ isIndex: true, properties: { target: 'CLAUDE.md' } }));
+        assert.deepStrictEqual([one.code, one.blocks], ['x', []]);
+        assert.deepStrictEqual(one.frontmatter,
+            { artifactType: 'Snippet', title: 'A', language: 'bash', target: 'CLAUDE.md', index: true });
+        const two = mapper.toParsed(note({ blocks: [block({ heading: 'One', code: '1' }), block({ heading: 'Two', code: '2' })] }));
+        assert.deepStrictEqual([two.code, two.blocks.map(b => b.heading)], ['1', ['One', 'Two']]);
     });
 
     test('vars carry only name + defaultValue', () => {
-        const r = toParsedArtifactFile(read('ok_structured.json'), '/v');
-        assert.deepStrictEqual(Object.keys(r.vars[0]), ['name', 'defaultValue']);
+        const variables = [{ name: 'VK-a', value: '1' }, { name: 'VK-l', value: ['x'] }, { name: 'VK-r', value: { k: 'v' } }];
+        const r = mapper.toParsed(note({ blocks: [block({ variables })] }));
+        assert.deepStrictEqual(r.vars, [
+            { name: 'VK-a', defaultValue: '1' }, { name: 'VK-l', defaultValue: '' }, { name: 'VK-r', defaultValue: '' },
+        ]);
     });
 
-    test('varsFileToParsed shapes and error', () => {
-        const vars = [{ name: 'VK-a', defaultValue: '1' }];
-        const sub = { index: 0, heading: 'Dev', description: 'd', vars };
-        const flat: VarsFile = { path: 'Variables/e.md', name: 'e.md', title: 'E', shape: 'flat', subsets: [{ ...sub, heading: '' }] };
-        const f = varsFileToParsed(flat, '/v');
-        assert.deepStrictEqual(f.vars, vars);
-        assert.deepStrictEqual(f.blocks, []);
-        assert.strictEqual(f.relativePath, 'e.md');
-        assert.strictEqual(f.frontmatter.artifactType, 'Variables');
-        const sets = varsFileToParsed({ ...flat, shape: 'sets', subsets: [sub] }, '/v');
-        assert.deepStrictEqual(sets.vars, []);
-        assert.strictEqual(sets.blocks[0].fenceLang, 'yaml VKs');
-        assert.strictEqual(sets.blocks[0].heading, 'Dev');
-        assert.strictEqual(varsFileToParsed({ ...flat, shape: 'blank', subsets: [] }, '/v').vars.length, 0);
-        assert.strictEqual(varsFileToParsed({ ...flat, error: { code: 'io.failed' } }, '/v').error, 'io.failed');
+    test('a recorded read maps like the engine reply', async () => {
+        const r = mapper.toParsed(await recorded('edit-3'));
+        assert.strictEqual(r.relativePath, 'edit-3.md');
+        assert.deepStrictEqual(r.blocks.map(b => b.heading), ['Development', 'Production']);
     });
 });

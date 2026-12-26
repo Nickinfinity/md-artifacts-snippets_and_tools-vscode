@@ -1,7 +1,8 @@
 import * as assert from 'node:assert';
 import type * as vscode from 'vscode';
 import { handleApplyToPreview, handleSaveCurrentValues, type ApplyDeps } from '../src/commands/variables-apply.command.js';
-import { setPreviewTarget, type PreviewVarTarget } from '../src/services/preview-target.service.js';
+import { setPreviewTarget } from '../src/app/bridge.services.js';
+import type { PreviewVarTarget } from '../src/types/varset.types.js';
 import { resolveTarget, type CommandIO } from '../src/commands/variables.command.helpers.js';
 import type { VariableNode } from '../src/ui/views/variablesView.provider.js';
 import { useVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';

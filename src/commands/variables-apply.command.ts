@@ -1,8 +1,6 @@
 import * as vscode from 'vscode';
-import { getVaultRootUri } from '../services/config.service.js';
-import { getPreviewTarget } from '../services/preview-target.service.js';
-import { requestOrNotify } from '../app/bridge.js';
-import { subSetLabel } from '../services/varset.service.js';
+import { getVaultRootUri, requestOrNotify } from '../app/bridge.js';
+import { getPreviewTarget, subSetLabel } from '../app/bridge.services.js';
 import { at, defaultIO, resolveTarget, type CommandIO } from './variables.command.helpers.js';
 import type { VariableNode } from '../ui/views/variablesView.provider.js';
 

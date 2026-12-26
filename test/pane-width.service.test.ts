@@ -1,9 +1,6 @@
 import * as assert from 'node:assert';
-import {
-    PaneWidthController,
-    PANE_WIDTH_COMMANDS,
-    normalizeStepCount,
-} from '../src/services/pane-width.service.js';
+import { PaneLayout } from '../src/shared/pane-layout.js';
+import { PaneWidthController, PANE_WIDTH_COMMANDS } from '../src/shared/pane-width-controller.js';
 
 /**
  * Unit tests for `PaneWidthController` (VSX-237, plan §1).
@@ -24,7 +21,7 @@ suite('PaneWidthController', () => {
 
     test('widenForPreview then restoreAfterPreview: N widen ids followed by exactly N narrow ids', async () => {
         const { run, calls } = fakeRunner();
-        const controller = new PaneWidthController(run, 3);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), 3);
 
         await controller.widenForPreview();
         await controller.restoreAfterPreview();
@@ -41,7 +38,7 @@ suite('PaneWidthController', () => {
 
     test('idempotent widen: widening twice for one preview widens once', async () => {
         const { run, calls } = fakeRunner();
-        const controller = new PaneWidthController(run, 3);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), 3);
 
         await controller.widenForPreview();
         await controller.widenForPreview();
@@ -52,7 +49,7 @@ suite('PaneWidthController', () => {
 
     test('idempotent restore: restoring when nothing was widened does nothing', async () => {
         const { run, calls } = fakeRunner();
-        const controller = new PaneWidthController(run, 3);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), 3);
 
         await controller.restoreAfterPreview();
 
@@ -61,7 +58,7 @@ suite('PaneWidthController', () => {
 
     test('idempotent restore: a second restore after one widen runs no extra narrow commands', async () => {
         const { run, calls } = fakeRunner();
-        const controller = new PaneWidthController(run, 3);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), 3);
 
         await controller.widenForPreview();
         await controller.restoreAfterPreview();
@@ -72,7 +69,7 @@ suite('PaneWidthController', () => {
 
     test('zero configured steps: widen and restore run no commands at all', async () => {
         const { run, calls } = fakeRunner();
-        const controller = new PaneWidthController(run, 0);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), 0);
 
         await controller.widenForPreview();
         await controller.restoreAfterPreview();
@@ -81,22 +78,14 @@ suite('PaneWidthController', () => {
     });
 
     test('a rejected run is swallowed — a cosmetic resize must never throw out of widenForPreview', async () => {
-        const controller = new PaneWidthController(async () => { throw new Error('boom'); }, 2);
+        const controller = new PaneWidthController({ run: async () => { throw new Error('boom'); } }, new PaneLayout(), 2);
         await assert.doesNotReject(async () => controller.widenForPreview());
     });
 
     test('a rejected run is swallowed — restoreAfterPreview never throws either', async () => {
-        const controller = new PaneWidthController(async () => { throw new Error('boom'); }, 2);
+        const controller = new PaneWidthController({ run: async () => { throw new Error('boom'); } }, new PaneLayout(), 2);
         await controller.widenForPreview().catch(() => { /* first call must not throw, asserted above */ });
         await assert.doesNotReject(async () => controller.restoreAfterPreview());
-    });
-
-    test('normalizeStepCount: clamps negative to 0, truncates fractional, NaN/non-finite to 0', () => {
-        assert.strictEqual(normalizeStepCount(3.7), 3);
-        assert.strictEqual(normalizeStepCount(-2), 0);
-        assert.strictEqual(normalizeStepCount(NaN), 0);
-        assert.strictEqual(normalizeStepCount(Infinity), 0);
-        assert.strictEqual(normalizeStepCount(0), 0);
     });
 
     /**
@@ -127,7 +116,7 @@ suite('PaneWidthController', () => {
 
         test('an inverted view still ends up wider, not narrower', async () => {
             const pane = fakePane({ start: 300, avail: 1500, step: 50, inverted: true });
-            const controller = new PaneWidthController(pane.run, 3, pane.measure);
+            const controller = new PaneWidthController({ run: pane.run }, new PaneLayout(), 3, pane.measure);
 
             await controller.widenForPreview();
 
@@ -137,7 +126,7 @@ suite('PaneWidthController', () => {
 
         test('an inverted view restores to the exact original width', async () => {
             const pane = fakePane({ start: 300, avail: 1500, step: 50, inverted: true });
-            const controller = new PaneWidthController(pane.run, 3, pane.measure);
+            const controller = new PaneWidthController({ run: pane.run }, new PaneLayout(), 3, pane.measure);
 
             await controller.widenForPreview();
             await controller.restoreAfterPreview();
@@ -148,7 +137,7 @@ suite('PaneWidthController', () => {
 
         test('a normal view widens to the target and restores exactly', async () => {
             const pane = fakePane({ start: 300, avail: 1500, step: 50, inverted: false });
-            const controller = new PaneWidthController(pane.run, 3, pane.measure);
+            const controller = new PaneWidthController({ run: pane.run }, new PaneLayout(), 3, pane.measure);
 
             await controller.widenForPreview();
             assert.ok(pane.width() >= 500, `stopped at ${pane.width()}px, short of target`);
@@ -159,7 +148,7 @@ suite('PaneWidthController', () => {
 
         test('target is capped at 700px on a very wide screen', async () => {
             const pane = fakePane({ start: 300, avail: 6000, step: 50, inverted: false });
-            const controller = new PaneWidthController(pane.run, 3, pane.measure);
+            const controller = new PaneWidthController({ run: pane.run }, new PaneLayout(), 3, pane.measure);
 
             await controller.widenForPreview();
 
@@ -170,7 +159,7 @@ suite('PaneWidthController', () => {
 
         test('already at target: no commands run at all', async () => {
             const pane = fakePane({ start: 900, avail: 1500, step: 50, inverted: false });
-            const controller = new PaneWidthController(pane.run, 3, pane.measure);
+            const controller = new PaneWidthController({ run: pane.run }, new PaneLayout(), 3, pane.measure);
 
             await controller.widenForPreview();
 
@@ -180,7 +169,7 @@ suite('PaneWidthController', () => {
         test('a view that stops answering aborts without stepping forever', async () => {
             const calls: string[] = [];
             const controller = new PaneWidthController(
-                async id => { calls.push(id); },
+                { run: async id => { calls.push(id); } }, new PaneLayout(),
                 3,
                 async () => undefined,
             );
@@ -193,7 +182,7 @@ suite('PaneWidthController', () => {
 
     test('a negative configured step count behaves as 0 steps, not a thrown error or negative loop', async () => {
         const { run, calls } = fakeRunner();
-        const controller = new PaneWidthController(run, -5);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), -5);
 
         await controller.widenForPreview();
 
@@ -220,7 +209,7 @@ suite('PaneWidthController — concurrent widen', () => {
             width += id === PANE_WIDTH_COMMANDS.widen ? 50 : -50;
         };
         const measure = async () => ({ paneWidth: width, availWidth: 1500 });
-        const controller = new PaneWidthController(run, 3, measure);
+        const controller = new PaneWidthController({ run }, new PaneLayout(), 3, measure);
 
         // Not awaited in sequence — this is the overlap the latch exists for.
         await Promise.all([controller.widenForPreview(), controller.widenForPreview()]);

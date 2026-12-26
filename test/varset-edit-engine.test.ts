@@ -1,7 +1,8 @@
 import * as assert from 'node:assert';
+import { NoteRef } from 'md-artifacts-client-lib-ts/core';
 import { saveVarsEdit } from '../src/commands/open-vars-edit.helpers.js';
 import { writeVarSetFromForm } from '../src/ui/panels/artifactPicker/varSetController.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { handleVarSetFormMessage, type VarSetFormCallbacks } from '../src/ui/panels/varsetForm/varsetForm.panel.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import type { EngineParams } from '../src/types/engine.types.js';
@@ -12,7 +13,7 @@ import { recordedRead } from './recorded.js';
 // T3.6: the Variable Set editor saves through artifact.update with the read's hash.
 /** The file as the engine read it (recorded `ve-flat`); served at `Variables/flat.md` with a known hash. */
 const engineFile = (hash: string): ParsedArtifactFile =>
-    Object.assign(toParsedArtifactFile(recordedRead('ve-flat'), '/v'), { relPath: 'Variables/flat.md', hash });
+    ({ ...FakeArtifacts.parse(recordedRead('ve-flat'), '/v'), ref: new NoteRef('Variables/flat.md', hash) });
 
 const payload = (subSets: VarsEditPayload['subSets']): VarsEditPayload =>
     ({ title: 'Flat', description: '', tags: [], subSets });
@@ -68,7 +69,7 @@ suite('saveVarsEdit — artifact.update through the engine', () => {
     });
 
     test('file without engine meta: false, zero requests', async () => {
-        const { relPath: _r, hash: _h, ...bare } = engineFile('h1') as ParsedArtifactFile & { relPath: string; hash: string };
+        const { ref: _ref, ...bare } = engineFile('h1');
         const ok = await saveVarsEdit(bare, payload([{ heading: '', pairs: [] }]));
         assert.strictEqual(ok, false);
         assert.strictEqual(eng().fake.received.length, 0);

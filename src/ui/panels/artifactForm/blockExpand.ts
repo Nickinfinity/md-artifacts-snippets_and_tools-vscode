@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
-import { openScratchFile, disposeScratchFile } from '../../../services/scratch-file.service.js';
-import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import { confirmModal } from '../../../app/bridge.js';
-import { slugify } from '../../../services/scratch-file.service.js';
+import { scratchFiles, slugify } from '../../../app/bridge.services.js';
+import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import type { ArtifactFormBlock } from '../../../types/artifact-form.types.js';
 import { out } from './shared.js';
 
@@ -22,7 +21,7 @@ const MAX_SLUG_LEN = 64;
  * touches a vault `.md` file: there is nothing to patch, only the block the
  * caller hands back through `onSaved`.
  *
- * Every write routes through `scratch-file.service` (T2) — the single
+ * Every write routes through `ScratchFiles` (T2) — the single
  * authority for scratch files — instead of a second copy of the containment
  * dance `blockEditor.ts` used to own alone.
  */
@@ -40,8 +39,8 @@ export const SCRATCH_SUBDIR = 'formBlockEdit';
 /**
  * Resolves the safe `baseName` + cosmetic `ext` for a form block's scratch
  * file. The heading is slugified **before** either value reaches
- * `openScratchFile` — a hostile heading (`'../../etc/passwd'`) collapses to a
- * plain, separator-free slug (`'etc-passwd'`) here, so `scratch-file.service`'s
+ * `ScratchFiles.create` — a hostile heading (`'../../etc/passwd'`) collapses to a
+ * plain, separator-free slug (`'etc-passwd'`) here, so `ScratchFiles`'s
  * own reject-not-sanitise containment check is a second, independent gate,
  * never the only one standing between a hostile heading and a write.
  *
@@ -51,7 +50,7 @@ export const SCRATCH_SUBDIR = 'formBlockEdit';
  *
  * @param block - The block's `heading` and `language` fields.
  * @param index - The block's position in `ArtifactFormModel.blocks`.
- * @returns `{ baseName, ext }` — both safe to pass straight to `openScratchFile`.
+ * @returns `{ baseName, ext }` — both safe to pass straight to `ScratchFiles.create`.
  *
  * @example
  * blockNameParts({ heading: '', language: 'typescript' }, 2);
@@ -136,8 +135,7 @@ export class FormBlockExpandController {
 
         // ── Resolve safe name + write through the one scratch-file authority ──
         const { baseName, ext } = blockNameParts(block, index);
-        const uri = await openScratchFile({
-            storageUri: this.cb.storageUri,
+        const uri = await scratchFiles(this.cb.storageUri).create({
             subdir: SCRATCH_SUBDIR,
             baseName,
             ext,
@@ -197,7 +195,7 @@ export class FormBlockExpandController {
         this.tempUri = undefined;
         this.active = undefined;
         if (temp) {
-            await disposeScratchFile(temp);
+            await scratchFiles(this.cb.storageUri).remove(temp);
         }
     }
 }

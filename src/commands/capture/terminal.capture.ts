@@ -1,4 +1,3 @@
-import { fromEngineModel } from '../../engine/model.js';
 import type { PrefillFn } from './editor.capture.js';
 import type { ArtifactType } from '../../types/parsed-artifact.types.js';
 import type { CaptureResult } from '../../types/artifact-form.types.js';
@@ -73,8 +72,8 @@ export async function captureTerminal(
             return undefined;
         }
 
-        const m = await prefill({ source: 'terminal', type, text });
-        return m && { prefill: fromEngineModel(m), source };
+        const m = await prefill({ from: 'terminal', type, text });
+        return m && { prefill: m, source };
     } finally {
         await bag.writeClipboard(saved);
     }

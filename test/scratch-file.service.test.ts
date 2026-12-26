@@ -3,17 +3,13 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { openScratchFile, disposeScratchFile, sweepOrphans, slugify } from '../src/services/scratch-file.service.js';
+import { ScratchFiles } from '../src/shared/scratch-files.js';
 
 /**
- * `scratch-file.service.ts` is the one authority for real temp-edit files
- * written into extension storage (`<storageUri>/<subdir>/<slug>.<ext>`),
- * generalised from `blockEditor.ts`'s `<storageUri>/blockEdit/` behaviour.
+ * `ScratchFiles` is the one authority for temp-edit files in extension storage.
  *
- * Security focus: a hostile `baseName` must be **rejected**, never slugged
- * into an accepted write — `slugify('../../evil')` is `'evil'`, an innocuous
- * filename, so containment must be checked against the *raw* name too, not
- * only the post-slug one. Both hostile shapes are asserted below.
+ * A hostile `baseName` must be **rejected**, never slugged into an accepted write:
+ * the slug of `../../evil` is an innocent `evil`.
  */
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -37,17 +33,21 @@ async function exists(uri: vscode.Uri): Promise<boolean> {
     }
 }
 
+class Scratch {
+    static files(storageUri: vscode.Uri): ScratchFiles {
+        return new ScratchFiles(storageUri, vscode.workspace.fs);
+    }
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
-suite('scratch-file.service', () => {
+suite('ScratchFiles', () => {
 
     // ── Happy path ───────────────────────────────────────────────────────────
 
-    test('openScratchFile writes content at <storageUri>/<subdir>/<slug>.<ext>', async () => {
+    test('create writes content at <storageUri>/<subdir>/<slug>.<ext>', async () => {
         const storageUri = makeTmpDir();
-        const uri = await openScratchFile({
-            storageUri,
-            subdir: 'blockEdit',
+        const uri = await Scratch.files(storageUri).create({ subdir: 'blockEdit',
             baseName: 'My Block Title',
             ext: 'ts',
             content: 'const x = 1;',
@@ -57,11 +57,9 @@ suite('scratch-file.service', () => {
         assert.strictEqual(await readFile(uri!), 'const x = 1;');
     });
 
-    test('openScratchFile creates the subdir when absent', async () => {
+    test('create creates the subdir when absent', async () => {
         const storageUri = makeTmpDir();
-        const uri = await openScratchFile({
-            storageUri,
-            subdir: 'blockEdit',
+        const uri = await Scratch.files(storageUri).create({ subdir: 'blockEdit',
             baseName: 'fresh',
             ext: 'js',
             content: 'x',
@@ -75,15 +73,14 @@ suite('scratch-file.service', () => {
 
     test('a parent-directory traversal base name is rejected', async () => {
         const storageUri = makeTmpDir();
-        const result = await openScratchFile({
-            storageUri, subdir: 'x', baseName: '../../evil', ext: 'ts', content: '',
+        const result = await Scratch.files(storageUri).create({ subdir: 'x', baseName: '../../evil', ext: 'ts', content: '',
         });
         assert.strictEqual(result, undefined);
     });
 
     test('a traversal base name never even creates the subdir — rejected before any write', async () => {
         const storageUri = makeTmpDir();
-        await openScratchFile({ storageUri, subdir: 'x', baseName: '../../evil', ext: 'ts', content: 'x' });
+        await Scratch.files(storageUri).create({ subdir: 'x', baseName: '../../evil', ext: 'ts', content: 'x' });
         // Rejection happens before mkdir+write, and it must not have been
         // slugged into an accepted "evil.ts" write inside storageUri/x either.
         assert.strictEqual(await exists(vscode.Uri.joinPath(storageUri, 'x')), false);
@@ -92,24 +89,47 @@ suite('scratch-file.service', () => {
 
     test('an absolute-path base name is rejected', async () => {
         const storageUri = makeTmpDir();
-        const result = await openScratchFile({
-            storageUri, subdir: 'x', baseName: '/etc/passwd', ext: 'ts', content: '',
+        const result = await Scratch.files(storageUri).create({ subdir: 'x', baseName: '/etc/passwd', ext: 'ts', content: '',
         });
         assert.strictEqual(result, undefined);
     });
 
     test('an absolute-path base name never writes to that absolute location', async () => {
         const storageUri = makeTmpDir();
-        await openScratchFile({ storageUri, subdir: 'x', baseName: '/etc/passwd', ext: 'ts', content: 'x' });
+        await Scratch.files(storageUri).create({ subdir: 'x', baseName: '/etc/passwd', ext: 'ts', content: 'x' });
         assert.strictEqual(await exists(vscode.Uri.file('/etc/passwd.ts')), false);
     });
 
     test('a base name that slugifies to empty is rejected', async () => {
         const storageUri = makeTmpDir();
-        const result = await openScratchFile({
-            storageUri, subdir: 'x', baseName: '!!!', ext: 'ts', content: '',
+        const result = await Scratch.files(storageUri).create({ subdir: 'x', baseName: '!!!', ext: 'ts', content: '',
         });
         assert.strictEqual(result, undefined);
+    });
+
+    test('`../../x` is refused and nothing exists outside storage', async () => {
+        const outer = makeTmpDir();
+        const storageUri = vscode.Uri.joinPath(outer, 'storage');
+        for (const baseName of ['../../x', '../../../x', '/x']) {
+            assert.strictEqual(await Scratch.files(storageUri).create({ subdir: 'x', baseName, ext: 'ts', content: 'x' }), undefined);
+        }
+        assert.deepStrictEqual(fs.readdirSync(outer.fsPath), []);
+    });
+
+    test('a traversal extension is refused and nothing is written', async () => {
+        const outer = makeTmpDir();
+        const storageUri = vscode.Uri.joinPath(outer, 'storage');
+        const request = { subdir: 'x', baseName: 'fine', ext: 'ts/../../../../out', content: 'x' };
+        assert.strictEqual(await Scratch.files(storageUri).create(request), undefined);
+        assert.deepStrictEqual(fs.readdirSync(outer.fsPath), []);
+    });
+
+    test('the storage root itself is refused as a subfolder, nothing is written', async () => {
+        const storageUri = makeTmpDir();
+        for (const subdir of ['', '.', 'a/..']) {
+            assert.strictEqual(await Scratch.files(storageUri).create({ subdir, baseName: 'fine', ext: 'ts', content: 'x' }), undefined);
+        }
+        assert.deepStrictEqual(fs.readdirSync(storageUri.fsPath), []);
     });
 
     // ── Hostile subdir — rejected, not sanitised ────────────────────────────────
@@ -118,8 +138,7 @@ suite('scratch-file.service', () => {
 
     test('a parent-directory traversal subdir is rejected', async () => {
         const storageUri = makeTmpDir();
-        const result = await openScratchFile({
-            storageUri, subdir: '../../evil-dir', baseName: 'fine', ext: 'ts', content: '',
+        const result = await Scratch.files(storageUri).create({ subdir: '../../evil-dir', baseName: 'fine', ext: 'ts', content: '',
         });
         assert.strictEqual(result, undefined);
     });
@@ -131,54 +150,53 @@ suite('scratch-file.service', () => {
         // (which could land outside any writable dir and pass for the wrong
         // reason: OS permission denial rather than our own containment check).
         const escapeTarget = path.join(os.tmpdir(), 'scratch-file-escape-marker');
-        await openScratchFile({ storageUri, subdir: '../scratch-file-escape-marker', baseName: 'fine', ext: 'ts', content: 'x' });
+        await Scratch.files(storageUri).create({ subdir: '../scratch-file-escape-marker', baseName: 'fine', ext: 'ts', content: 'x' });
         assert.strictEqual(fs.existsSync(escapeTarget), false, 'a hostile subdir must not create anything outside storageUri');
     });
 
     // ── dispose ──────────────────────────────────────────────────────────────
 
-    test('disposeScratchFile deletes the file', async () => {
+    test('remove deletes the file', async () => {
         const storageUri = makeTmpDir();
-        const uri = await openScratchFile({
-            storageUri, subdir: 'blockEdit', baseName: 'to-delete', ext: 'ts', content: 'x',
+        const uri = await Scratch.files(storageUri).create({ subdir: 'blockEdit', baseName: 'to-delete', ext: 'ts', content: 'x',
         });
         assert.notStrictEqual(uri, undefined);
         assert.strictEqual(await exists(uri!), true);
-        await disposeScratchFile(uri!);
+        await Scratch.files(storageUri).remove(uri!);
         assert.strictEqual(await exists(uri!), false);
     });
 
-    test('disposeScratchFile on an already-missing file does not throw', async () => {
+    test('remove on an already-missing file does not throw', async () => {
         const storageUri = makeTmpDir();
         const ghost = vscode.Uri.joinPath(storageUri, 'blockEdit', 'never-existed.ts');
-        await assert.doesNotReject(disposeScratchFile(ghost));
+        await assert.doesNotReject(Scratch.files(storageUri).remove(ghost));
     });
 
-    // ── sweepOrphans ─────────────────────────────────────────────────────────
+    // ── sweep ─────────────────────────────────────────────────────────
 
-    test('sweepOrphans removes every leftover file in the subdir', async () => {
+    test('sweep removes every leftover file in the subdir', async () => {
         const storageUri = makeTmpDir();
-        await openScratchFile({ storageUri, subdir: 'blockEdit', baseName: 'orphan-one', ext: 'ts', content: 'a' });
-        await openScratchFile({ storageUri, subdir: 'blockEdit', baseName: 'orphan-two', ext: 'ts', content: 'b' });
+        await Scratch.files(storageUri).create({ subdir: 'blockEdit', baseName: 'orphan-one', ext: 'ts', content: 'a' });
+        await Scratch.files(storageUri).create({ subdir: 'blockEdit', baseName: 'orphan-two', ext: 'ts', content: 'b' });
 
         const dir = vscode.Uri.joinPath(storageUri, 'blockEdit');
         const before = await vscode.workspace.fs.readDirectory(dir);
         assert.strictEqual(before.length, 2);
 
-        await sweepOrphans(storageUri, 'blockEdit');
+        await Scratch.files(storageUri).sweep('blockEdit');
 
         const after = await vscode.workspace.fs.readDirectory(dir);
         assert.strictEqual(after.length, 0);
     });
 
-    test('sweepOrphans on a subdir that does not exist is a no-op, not an error', async () => {
+    test('sweep on a subdir that does not exist is a no-op, not an error', async () => {
         const storageUri = makeTmpDir();
-        await assert.doesNotReject(sweepOrphans(storageUri, 'blockEdit'));
+        await assert.doesNotReject(Scratch.files(storageUri).sweep('blockEdit'));
     });
 
-    // ── sweepOrphans — hostile subdir, rejected not sanitised ───────────────────
+    // ── sweep — hostile subdir, rejected not sanitised ───────────────────
 
-    test('sweepOrphans with a traversal subdir deletes nothing outside storageUri', async () => {
+    test('sweep with a traversal subdir deletes nothing outside storageUri', async () => {
         const storageUri = makeTmpDir();
         // A sibling directory with a bait file — outside storageUri, and what a
         // missing containment check on `subdir` would expose to the delete loop.
@@ -187,23 +205,23 @@ suite('scratch-file.service', () => {
         fs.writeFileSync(baitFile, 'do not delete');
 
         const subdir = path.join('..', path.basename(victimDir));
-        await assert.doesNotReject(sweepOrphans(storageUri, subdir));
+        await assert.doesNotReject(Scratch.files(storageUri).sweep(subdir));
 
-        assert.strictEqual(fs.existsSync(baitFile), true, 'sweepOrphans must not touch a directory outside storageUri');
-        assert.strictEqual(fs.existsSync(victimDir), true, 'sweepOrphans must not touch a directory outside storageUri');
+        assert.strictEqual(fs.existsSync(baitFile), true, 'sweep must not touch a directory outside storageUri');
+        assert.strictEqual(fs.existsSync(victimDir), true, 'sweep must not touch a directory outside storageUri');
     });
 
 	// ── The storage root is not a subdirectory ───────────────────────────────
 
-	test("sweepOrphans refuses a subdir that resolves to the storage root itself", async () => {
-		// `''` and `'.'` are *contained* — isPathWithin accepts them — but they name
+	test("sweep refuses a subdir that resolves to the storage root itself", async () => {
+		// `''` and `'.'` are *contained* — isWithin accepts them — but they name
 		// the root, not a subdirectory, so sweeping them empties the whole storage
 		// dir instead of one scratch folder. Unreachable today (both callers pass
 		// module constants), pinned because the sink is a delete loop.
 		//
 		// The bait is a FILE AT THE ROOT, deliberately. A file nested inside a
 		// subdirectory survives either way: `fs.delete` on a non-empty directory
-		// throws without `recursive`, and sweepOrphans swallows per-entry errors —
+		// throws without `recursive`, and sweep swallows per-entry errors —
 		// so a nested bait makes this test pass against the unguarded code too.
 		// That version was written first and proved green with the guard removed,
 		// which is exactly the decoration this repo's rules reject.
@@ -212,43 +230,43 @@ suite('scratch-file.service', () => {
 		await vscode.workspace.fs.writeFile(bait, new TextEncoder().encode('keep me'));
 
 		for (const subdir of ['', '.']) {
-			await sweepOrphans(root, subdir);
+			await Scratch.files(root).sweep(subdir);
 			assert.strictEqual(
 				await readFile(bait), 'keep me',
-				`sweepOrphans('${subdir}') deleted a file at the storage root`,
+				`sweep('${subdir}') deleted a file at the storage root`,
 			);
 		}
 	});
 });
 
-suite('slugify', () => {
+suite('ScratchFiles.slug', () => {
     test('Hello World → hello-world', () => {
-        assert.strictEqual(slugify('Hello World'), 'hello-world');
+        assert.strictEqual(ScratchFiles.slug('Hello World'), 'hello-world');
     });
 
     test('punctuation collapses to single dash', () => {
-        assert.strictEqual(slugify('Hello World!!'), 'hello-world');
+        assert.strictEqual(ScratchFiles.slug('Hello World!!'), 'hello-world');
     });
 
     test('multiple internal runs collapse to single dash', () => {
-        assert.strictEqual(slugify('foo   bar___baz'), 'foo-bar-baz');
+        assert.strictEqual(ScratchFiles.slug('foo   bar___baz'), 'foo-bar-baz');
     });
 
     test('leading / trailing dashes stripped', () => {
-        assert.strictEqual(slugify('---hello---'), 'hello');
+        assert.strictEqual(ScratchFiles.slug('---hello---'), 'hello');
     });
 
     test('whitespace-only → empty string', () => {
-        assert.strictEqual(slugify('   '), '');
+        assert.strictEqual(ScratchFiles.slug('   '), '');
     });
 
     test('alphanumeric preserved', () => {
-        assert.strictEqual(slugify('Phase 0.5'), 'phase-0-5');
+        assert.strictEqual(ScratchFiles.slug('Phase 0.5'), 'phase-0-5');
     });
 
     test('unicode reduced to dashes (ASCII slug)', () => {
         // No transliteration — non-[a-z0-9] runs become a single dash.
-        assert.strictEqual(slugify('café'), 'caf');
+        assert.strictEqual(ScratchFiles.slug('café'), 'caf');
     });
 
     // ── Relocated from block-edit-helpers.test.ts ─────────────────────────
@@ -257,19 +275,19 @@ suite('slugify', () => {
     // surviving implementation still answers for every case the copy did.
 
     test('lowercases and hyphenates spaced words', () => {
-        assert.strictEqual(slugify('My Snippet Title'), 'my-snippet-title');
+        assert.strictEqual(ScratchFiles.slug('My Snippet Title'), 'my-snippet-title');
     });
 
     test('strips punctuation', () => {
-        assert.strictEqual(slugify('Hello, World!'), 'hello-world');
+        assert.strictEqual(ScratchFiles.slug('Hello, World!'), 'hello-world');
     });
 
     test('trims and collapses surrounding whitespace', () => {
-        assert.strictEqual(slugify('  Trim  Me  '), 'trim-me');
+        assert.strictEqual(ScratchFiles.slug('  Trim  Me  '), 'trim-me');
     });
 
     test('leaves an already-slugged string unchanged', () => {
-        assert.strictEqual(slugify('already-slug'), 'already-slug');
+        assert.strictEqual(ScratchFiles.slug('already-slug'), 'already-slug');
     });
 
     // ── Relocated from varSetController's private slugify ─────────────────
@@ -277,10 +295,10 @@ suite('slugify', () => {
     // call site, so the shared function's contract is: empty in, empty out.
 
     test('punctuation-only title yields an empty slug (caller supplies the fallback)', () => {
-        assert.strictEqual(slugify('!!!'), '');
+        assert.strictEqual(ScratchFiles.slug('!!!'), '');
     });
 
     test('Local Development! → local-development', () => {
-        assert.strictEqual(slugify('Local Development!'), 'local-development');
+        assert.strictEqual(ScratchFiles.slug('Local Development!'), 'local-development');
     });
 });

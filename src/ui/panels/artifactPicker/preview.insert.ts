@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
 import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
 import { confirmModal, engineWarningMessage, notifyEngineError, requestOrNotify } from '../../../app/bridge.js';
-import { engineMeta } from '../../../engine/model.js';
 import type { Rendered } from '../../../types/engine.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { blockIndex } from './preview.createFile.js';
@@ -78,12 +77,12 @@ function terminalConfirmDetail(content: string): string {
 export async function renderForDelivery(
     artifact: ParsedArtifactFile, code: string, rawVars: unknown, blockRef: BlockRef, io: DeliveryIO = DELIVERY_IO,
 ): Promise<Rendered | undefined> {
-    const meta = engineMeta(artifact);
-    if (!meta) { out.appendLine(`[render] no engine meta for ${artifact.filePath}`); return undefined; }
-    const block = await blockIndex(meta.relPath, blockRef);
+    const { ref } = artifact;
+    if (!ref) { out.appendLine(`[render] no engine meta for ${artifact.filePath}`); return undefined; }
+    const block = await blockIndex(ref.path, blockRef);
     if (block === null) { return undefined; }
     const r = await requestOrNotify('artifact.render', {
-        path: meta.relPath, ...(block === undefined ? {} : { block }), code, values: sanitiseVarsSnapshot(rawVars),
+        path: ref.path, ...(block === undefined ? {} : { block }), code, values: sanitiseVarsSnapshot(rawVars),
     });
     if (r && r.warnings.length > 0) { io.showWarning(r.warnings.map(engineWarningMessage).join('\n')); }
     return r;

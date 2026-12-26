@@ -1,149 +1,180 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
+import { SessionVault } from 'md-artifacts-client-lib-ts/core';
+import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
+import { VaultPlaces } from '../src/shared/vault-places.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
+import { VariablesStore } from '../src/variables/variables-store.js';
 import type { Subset, VarsFile } from '../src/types/engine.types.js';
-import { VarSetScanner } from '../src/services/varset.service.js';
-import { setSessionVault } from '../src/app/bridge.js';
 import { FakeEngine } from './fake-engine.js';
 
 /**
- * VarSetScanner over the fake engine: `scan` is one `vars.list`, adapted to the parsed shape,
- * cached per directory until `invalidate()`. Directory walking and type filtering are engine-owned.
+ * `VariablesStore` over the package's gateway and the fake engine: `files` is one `vars.list`,
+ * mapped to the parsed shape, cached per vault until the vault's files change.
  */
-
-const DIR = vscode.Uri.file('/v/Variables');
 
 /**
- * Builds a sub-set with one variable.
+ * A store with its vault, watcher and scripted engine.
  *
- * @param heading - Sub-set heading.
- * @param extra   - Fields merged over the defaults (e.g. `varsError`).
- * @returns A `Subset`.
+ * Pattern: Object Mother (test fixture)
+ *
  * @example
- * subset('Dev', { varsError: { code: 'x.y', params: {} } });
+ * const rig = new StoreRig(); rig.listing = [StoreRig.file('dev', [StoreRig.subset('Dev')])];
  */
-function subset(heading: string, extra: Partial<Subset> = {}): Subset {
-    return { index: 0, heading, description: '', vars: [{ name: 'VK-a', defaultValue: heading }], ...extra };
+class StoreRig {
+    listing: VarsFile[] = [];
+    readonly logged: string[] = [];
+    readonly fake = new FakeEngine().on('vars.list', () => ({ result: { files: this.listing } }));
+    readonly vault = new SessionVault();
+    readonly changes = new vscode.EventEmitter<void>();
+    readonly store = new VariablesStore(
+        new VariablesFeature().create(this.fake), { onChange: this.changes.event },
+        new VaultPlaces(this.vault, { write: line => { this.logged.push(line); } }), this.vault, new VarSetMapper(new VariableMapper()),
+    );
+
+    /**
+     * Selects `/v`.
+     *
+     * @example
+     * new StoreRig();
+     */
+    constructor() { this.vault.select('/v'); }
+
+    /**
+     * How often the engine was asked.
+     *
+     * @returns The number of `vars.list` requests.
+     * @example
+     * rig.requests; // 1
+     */
+    get requests(): number { return this.fake.received.filter(r => r.method === 'vars.list').length; }
+
+    /**
+     * A sub-set with one variable.
+     *
+     * @param heading - Sub-set heading.
+     * @param extra - Fields merged over the defaults.
+     * @returns A `Subset`.
+     * @example
+     * StoreRig.subset('Dev');
+     */
+    static subset(heading: string, extra: Partial<Subset> = {}): Subset {
+        return { index: 0, heading, description: '', vars: [{ name: 'VK-a', defaultValue: heading }], ...extra };
+    }
+
+    /**
+     * A `sets` listing entry.
+     *
+     * @param name - File name stem.
+     * @param subs - Its sub-sets.
+     * @param extra - Fields merged over the defaults.
+     * @returns A `VarsFile`.
+     * @example
+     * StoreRig.file('all', [StoreRig.subset('Dev')]);
+     */
+    static file(name: string, subs: Subset[], extra: Partial<VarsFile> = {}): VarsFile {
+        return { path: `Variables/${name}.md`, name, shape: 'sets', subsets: subs, ...extra };
+    }
+
+    /**
+     * The file names of one call.
+     *
+     * @returns Names, in order.
+     * @example
+     * await rig.names(); // ['dev']
+     */
+    async names(): Promise<string[]> { return (await this.store.files()).map(f => f.fileName); }
 }
 
-/**
- * Builds a `sets` listing entry.
- *
- * @param name  - File name stem.
- * @param subs  - Its sub-sets.
- * @param extra - Fields merged over the defaults.
- * @returns A `VarsFile`.
- * @example
- * file('all', [subset('Dev'), subset('Prod')]);
- */
-function file(name: string, subs: Subset[], extra: Partial<VarsFile> = {}): VarsFile {
-    return { path: `Variables/${name}.md`, name, shape: 'sets', subsets: subs, ...extra };
-}
+suite('VariablesStore', () => {
+    let rig: StoreRig;
+    const { file, subset } = StoreRig;
 
-suite('VarSetScanner', () => {
-    let fake: FakeEngine;
-    let handle: vscode.Disposable;
-    let listing: VarsFile[];
-    const showError = (): Thenable<string | undefined> => Promise.resolve(undefined);
-
-    const requests = (): number => fake.received.filter(r => r.method === 'vars.list').length;
-
-    setup(() => {
-        listing = [];
-        fake = new FakeEngine();
-        fake.on('vars.list', () => ({ result: { files: listing } }));
-        handle = fake.connect();
-        setSessionVault('/v');
-    });
-    teardown(() => { setSessionVault(undefined); handle.dispose(); });
+    setup(() => { rig = new StoreRig(); });
+    teardown(() => { rig.store.dispose(); rig.changes.dispose(); });
 
     test('a sets file arrives with one block per sub-set, fenceLang yaml VKs', async () => {
-        listing = [file('all', [subset('Dev'), subset('Prod')])];
-        const files = await new VarSetScanner().scan(DIR);
-        assert.strictEqual(files.length, 1);
-        assert.deepStrictEqual(files[0].blocks.map(b => b.heading), ['Dev', 'Prod']);
-        assert.strictEqual(files[0].blocks[0].fenceLang, 'yaml VKs');
-        assert.strictEqual(files[0].filePath, '/v/Variables/all.md');
-        assert.ok(files.every((f: ParsedArtifactFile) => f.frontmatter.artifactType === 'Variables'));
+        rig.listing = [file('all', [subset('Dev'), subset('Prod', { index: 1 })])];
+        const [f, ...rest] = await rig.store.files();
+        assert.strictEqual(rest.length, 0);
+        assert.deepStrictEqual(f.blocks.map(b => [b.heading, b.fenceLang]), [['Dev', 'yaml VKs'], ['Prod', 'yaml VKs']]);
+        assert.strictEqual(f.filePath, '/v/Variables/all.md');
+        assert.strictEqual(f.relativePath, 'all.md');
+        assert.deepStrictEqual(f.frontmatter, { artifactType: 'Variables' });
     });
 
     test('a flat file has blocks: [] and its vars on the top level', async () => {
-        listing = [{ path: 'Variables/simple.md', name: 'simple', shape: 'flat', subsets: [subset('')] }];
-        const [f] = await new VarSetScanner().scan(DIR);
+        rig.listing = [{ path: 'Variables/simple.md', name: 'simple', shape: 'flat', title: 'S', tags: ['a'], subsets: [subset('')] }];
+        const [f] = await rig.store.files();
         assert.deepStrictEqual(f.blocks, []);
-        assert.deepStrictEqual(f.vars.map(v => v.name), ['VK-a']);
+        assert.deepStrictEqual(f.vars, [{ name: 'VK-a', defaultValue: '' }]);
+        assert.deepStrictEqual(f.frontmatter, { artifactType: 'Variables', title: 'S', tags: ['a'] });
     });
 
-    test('an empty listing is an empty array', async () => {
-        assert.deepStrictEqual(await new VarSetScanner().scan(DIR), []);
-    });
-
-    test('Q4: files with error, file-level varsError or a sub-set varsError are skipped', async () => {
+    test('files with a file error or a sub-set error are left out', async () => {
         const bad = { code: 'vars.bad', params: {} };
-        listing = [
+        rig.listing = [
             file('good', [subset('Dev')]),
             file('io', [], { error: { code: 'io.failed' } }),
             file('fileLevel', [subset('Dev')], { varsError: bad }),
             file('inSet', [subset('A'), subset('B', { varsError: bad })]),
         ];
-        const files = await new VarSetScanner().scan(DIR);
-        assert.deepStrictEqual(files.map(f => f.fileName), ['good']);
+        assert.deepStrictEqual(await rig.names(), ['good']);
     });
 
-    test('second scan is cached: same references, one vars.list', async () => {
-        listing = [file('dev', [subset('Dev')])];
-        const scanner = new VarSetScanner();
-        const first = await scanner.scan(DIR);
-        const second = await scanner.scan(DIR);
-        assert.strictEqual(second[0], first[0]);
-        assert.strictEqual(requests(), 1);
+    test('hostile: a path outside the vault drops that row only', async () => {
+        rig.listing = [file('evil', [subset('Dev')], { path: '../x.md' }), file('dev', [subset('Dev')])];
+        assert.deepStrictEqual(await rig.names(), ['dev']);
+        assert.strictEqual(rig.logged.length, 1);
     });
 
-    test('cache is keyed by directory: another vault dir re-lists', async () => {
-        const scanner = new VarSetScanner();
-        await scanner.scan(DIR);
-        await scanner.scan(vscode.Uri.file('/other/Variables'));
-        assert.strictEqual(requests(), 2);
+    test('the second call is cached: same references, one vars.list', async () => {
+        rig.listing = [file('dev', [subset('Dev')])];
+        assert.strictEqual(await rig.store.files(), await rig.store.files());
+        assert.strictEqual(rig.requests, 1);
     });
 
     test('a failed vars.list yields [] and is never cached', async () => {
         let n = 0;
-        fake.on('vars.list', () => (++n === 1
+        rig.fake.on('vars.list', () => (++n === 1
             ? { error: { code: 'io.failed', params: {} } }
             : { result: { files: [file('dev', [subset('Dev')])] } }));
-        const scanner = new VarSetScanner();
-        assert.deepStrictEqual(await scanner.scan(DIR), []);
-        const second = await scanner.scan(DIR);
-        assert.strictEqual(requests(), 2);
-        assert.deepStrictEqual(second.map(f => f.fileName), ['dev']);
+        assert.deepStrictEqual(await rig.names(), []);
+        assert.deepStrictEqual(await rig.names(), ['dev']);
+        assert.strictEqual(rig.requests, 2);
     });
 
-    test('invalidate re-lists and returns fresh objects', async () => {
-        listing = [file('dev', [subset('Dev')])];
-        const scanner = new VarSetScanner();
-        const first = await scanner.scan(DIR);
-        scanner.invalidate();
-        const second = await scanner.scan(DIR);
-        assert.notStrictEqual(second[0], first[0]);
-        assert.strictEqual(requests(), 2);
+    test('hostile: the vault changes while files() is open: [] and the next call asks again', async () => {
+        rig.listing = [file('dev', [subset('Dev')])];
+        const open = rig.store.files();
+        rig.vault.select('/other');
+        assert.deepStrictEqual(await open, []);
+        assert.deepStrictEqual(await rig.names(), ['dev']);
+        assert.strictEqual(rig.requests, 2);
     });
 
-    test('invalidate picks up files added and removed since the last scan', async () => {
-        listing = [file('dev', [subset('Dev')])];
-        const scanner = new VarSetScanner();
-        await scanner.scan(DIR);
-        listing = [file('dev', [subset('Dev')]), file('prod', [subset('Prod')])];
-        assert.strictEqual((await scanner.scan(DIR)).length, 1, 'cached');
-        scanner.invalidate();
-        assert.deepStrictEqual((await scanner.scan(DIR)).map(f => f.fileName), ['dev', 'prod']);
-        listing = [file('dev', [subset('Dev')])];
-        scanner.invalidate();
-        assert.deepStrictEqual((await scanner.scan(DIR)).map(f => f.fileName), ['dev']);
+    test('a list that was invalidated while open is not cached', async () => {
+        const open = rig.store.files();
+        rig.store.invalidate();
+        await open;
+        await rig.store.files();
+        assert.strictEqual(rig.requests, 2);
     });
 
-    test('no session vault: [] without asking the engine', async () => {
-        setSessionVault(undefined);
-        assert.deepStrictEqual(await new VarSetScanner().scan(DIR), []);
-        assert.strictEqual(requests(), 0);
+    test('the cache is per vault', async () => {
+        await rig.store.files();
+        rig.vault.select('/other');
+        await rig.store.files();
+        assert.strictEqual(rig.requests, 2);
+    });
+
+    test('no vault: [] without asking the engine, and nothing cached', async () => {
+        rig.vault.select(undefined);
+        assert.deepStrictEqual(await rig.names(), []);
+        assert.strictEqual(rig.requests, 0);
+        rig.vault.select('/v');
+        await rig.store.files();
+        assert.strictEqual(rig.requests, 1);
     });
 });

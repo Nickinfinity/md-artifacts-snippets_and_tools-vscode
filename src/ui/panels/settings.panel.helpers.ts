@@ -1,42 +1,9 @@
 import * as vscode from 'vscode';
-import {
-    MIN_VARS_HEIGHT_FRACTION,
-    MAX_VARS_HEIGHT_FRACTION,
-} from '../../services/pane-layout.service.js';
+import { MAX_VARS_HEIGHT_FRACTION, MIN_VARS_HEIGHT_FRACTION } from '../../app/bridge.services.js';
 import { MAX_PANE_WIDTH_PX } from '../../types/constants.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 
 const html = new Html();
-
-/**
- * The settings keys this section owns, without the `mdArtifacts.` prefix.
- *
- * Named here so the panel's message handler cannot be asked to write an
- * arbitrary settings key: a `setMainPane` message naming anything outside this
- * list is dropped. Webview messages are untrusted input, and this panel is the
- * **only** writer of the config section.
- */
-export const MAIN_PANE_KEYS = [
-    'mainPane.previewWidthSteps',
-    'mainPane.variablesHeightFraction',
-] as const;
-
-/** One of the settings keys this section may write. */
-export type MainPaneKey = (typeof MAIN_PANE_KEYS)[number];
-
-/**
- * Narrows an untrusted webview payload to a writable settings key.
- *
- * @param raw - Candidate key from a webview message.
- * @returns The key when it is one this section owns, otherwise `undefined`.
- *
- * @example
- * isMainPaneKey('mainPane.previewWidthSteps'); // → true
- * isMainPaneKey('vaultPath');                  // → false (not this section's to write)
- */
-export function isMainPaneKey(raw: unknown): raw is MainPaneKey {
-    return typeof raw === 'string' && (MAIN_PANE_KEYS as readonly string[]).includes(raw);
-}
 
 /**
  * The Preview Pane section's markup.

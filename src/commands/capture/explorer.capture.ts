@@ -1,4 +1,3 @@
-import { fromEngineModel } from '../../engine/model.js';
 import type { PrefillFn } from './editor.capture.js';
 import type { ArtifactType } from '../../types/parsed-artifact.types.js';
 import type { CaptureResult } from '../../types/artifact-form.types.js';
@@ -43,6 +42,6 @@ export async function captureExplorerFile(input: ExplorerFileInput, type: Artifa
     if (input.contents.length > MAX_CONTENTS_LENGTH) {
         return undefined;
     }
-    const m = await prefill({ source: 'file', type, text: input.contents, languageId: input.languageId, fileName: input.fileName });
-    return m && { prefill: fromEngineModel(m), source: 'file' };
+    const m = await prefill({ from: 'file', type, text: input.contents, languageId: input.languageId, fileName: input.fileName });
+    return m && { prefill: m, source: 'file' };
 }

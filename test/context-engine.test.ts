@@ -1,43 +1,93 @@
 import * as assert from 'node:assert';
-import { contextKeysFor, refreshVaultContext } from '../src/services/context.service.js';
-import { FakeEngine, RecordingNotifier } from './fake-engine.js';
+import type { TypesGateway, TypeStatus } from 'md-artifacts-client-lib-ts/core';
+import { ContextKeys } from '../src/kinds/context-keys.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import type { CommandRunner } from '../src/ports/command-runner.js';
+import { ARTIFACTS } from '../src/types/constants.js';
 
-const toMap = (keys: ReadonlyArray<readonly [string, boolean]>): Map<string, boolean> => new Map(keys);
+/**
+ * Keeps the context keys set through the command runner.
+ *
+ * Pattern: Test Double (spy)
+ *
+ * @example
+ * const recorded = new RecordedKeys();
+ */
+class RecordedKeys implements CommandRunner {
+	readonly keys = new Map<string, unknown>();
 
-suite('context keys from types.list', () => {
-	test('active = enabled && dirExists; vaultConfigured = rows present', () => {
-		const m = toMap(contextKeysFor([
-			{ type: 'Snippet', dir: 'Snippets', enabled: true, dirExists: true },
-			{ type: 'Command', dir: 'Commands', enabled: true, dirExists: false },
-			{ type: 'Template', dir: 'Templates', enabled: false, dirExists: true },
-		]));
-		assert.strictEqual(m.get('md-artifacts.snippetsActive'), true);
-		assert.strictEqual(m.get('md-artifacts.commandsActive'), false);
-		assert.strictEqual(m.get('md-artifacts.templatesActive'), false);
-		assert.strictEqual(m.get('md-artifacts.vaultConfigured'), true);
+	/** @inheritdoc */
+	run(id: string, ...args: readonly unknown[]): Promise<unknown> {
+		assert.strictEqual(id, 'setContext');
+		this.keys.set(args[0] as string, args[1]);
+		return Promise.resolve(undefined);
+	}
+}
+
+/**
+ * Answers `list` with fixed rows, or refuses it when built with none.
+ *
+ * Pattern: Test Double (stub)
+ *
+ * @example
+ * new FixedTypes([]);
+ */
+class FixedTypes implements TypesGateway {
+	/**
+	 * @param rows - The rows, or `null` for a refusal.
+	 * @example
+	 * new FixedTypes(null);
+	 */
+	constructor(private readonly rows: readonly TypeStatus[] | null) {}
+
+	/** @inheritdoc */
+	list(): Promise<readonly TypeStatus[]> {
+		return this.rows ? Promise.resolve(this.rows) : Promise.reject(new Error('vault.not_selected'));
+	}
+
+	/** @inheritdoc */
+	setEnabled(): Promise<void> {
+		return Promise.reject(new Error('not used'));
+	}
+}
+
+suite('ContextKeys', () => {
+	const kinds = new KindPresenter(ARTIFACTS);
+
+	test('active = enabled && dirExists; vaultConfigured = rows present', async () => {
+		const recorded = new RecordedKeys();
+		await new ContextKeys(new FixedTypes([
+			{ type: 'Snippet', enabled: true, dirExists: true },
+			{ type: 'Command', enabled: true, dirExists: false },
+			{ type: 'Template', enabled: false, dirExists: true },
+			{ type: 'Zzz', enabled: true, dirExists: true },
+		]), recorded, kinds).refresh();
+		assert.deepStrictEqual([...recorded.keys], [
+			['md-artifacts.vaultConfigured', true],
+			['md-artifacts.snippetsActive', true],
+			['md-artifacts.aiagentsconfActive', false],
+			['md-artifacts.commandsActive', false],
+			['md-artifacts.templatesActive', false],
+			['md-artifacts.variablesActive', false],
+			['md-artifacts.aipromptsActive', false],
+		]);
 	});
 
-	test('engine-only types are ignored, not thrown on', () => {
-		const rows = [{ type: 'Zzz', dir: 'Zzz', enabled: true, dirExists: true }] as never;
-		assert.strictEqual(toMap(contextKeysFor(rows)).get('md-artifacts.vaultConfigured'), true);
+	test('a refused list sets every key false and resolves', async () => {
+		const recorded = new RecordedKeys();
+		await new ContextKeys(new FixedTypes(null), recorded, kinds).refresh();
+		assert.strictEqual(recorded.keys.size, ARTIFACTS.length + 1);
+		assert.deepStrictEqual([...recorded.keys.values()].filter(v => v !== false), []);
 	});
 
-	test('refresh with vault.not_selected: all keys false, no toast, resolves', async () => {
-		const fake = new FakeEngine();
-		fake.on('types.list', () => ({ error: { code: 'vault.not_selected', params: {} } }));
-		const errors: string[] = [];
-		const handle = fake.connect({ notifier: new RecordingNotifier(errors) });
-		try {
-			const set = new Map<string, unknown>();
-			await refreshVaultContext((k, v) => { set.set(k, v); return Promise.resolve(); });
-			assert.ok(set.size > 0);
-			assert.ok(set.has('md-artifacts.vaultConfigured'));
-			// VSX-269: every surface is a single root, so no *HasMultiple key is set any more.
-			assert.deepStrictEqual([...set.keys()].filter(k => k.includes('HasMultiple')), []);
-			assert.deepStrictEqual([...set.values()].filter(v => v !== false), []);
-			assert.deepStrictEqual(errors, []);
-		} finally {
-			handle.dispose();
-		}
+	test('the view states set their own keys', async () => {
+		const recorded = new RecordedKeys();
+		const keys = new ContextKeys(new FixedTypes(null), recorded, kinds);
+		await keys.setPreviewActive(true);
+		await keys.setVariablesFiltered(false);
+		assert.deepStrictEqual([...recorded.keys], [
+			['md-artifacts.previewActive', true],
+			['md-artifacts.variablesFiltered', false],
+		]);
 	});
 });

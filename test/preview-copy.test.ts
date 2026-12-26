@@ -1,6 +1,5 @@
 import * as assert from 'node:assert';
-import { renderCodeRowsHtml } from '../src/services/render.service.js';
-import { getAllTypes } from '../src/services/artifact-type-config.service.js';
+import { getAllTypes, renderCodeRowsHtml } from '../src/app/bridge.services.js';
 import { renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
 import type { ArtifactType, ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 

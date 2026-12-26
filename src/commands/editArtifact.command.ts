@@ -1,10 +1,7 @@
 import * as vscode from 'vscode';
-import { requestOrNotify } from '../app/bridge.js';
-import { toParsedArtifactFile, toVaultPath } from '../engine/adapt.js';
-import { artifactToFormModel } from './create-prefill.helpers.js';
+import { getVaultRootUri, readNoteOrNotify } from '../app/bridge.js';
+import { artifactToFormModel, getCreateFormTypes, toVaultPath } from '../app/bridge.services.js';
 import { openArtifactFormPanel } from '../ui/panels/artifactForm/panel.js';
-import { getVaultRootUri } from '../services/config.service.js';
-import { getCreateFormTypes } from '../services/artifact-type-config.service.js';
 
 /** Command id the preview pane's Edit action runs. */
 export const EDIT_ARTIFACT_COMMAND_ID = 'md-artifacts.editArtifact';
@@ -44,10 +41,9 @@ export function registerEditArtifactCommand(context: vscode.ExtensionContext): v
             return;
         }
 
-        // `requestOrNotify` toasts an engine failure and answers `undefined`.
-        const read = await requestOrNotify('artifact.read', { path: rel });
-        if (!read) { return; }
-        const parsed = toParsedArtifactFile(read, vaultRoot.fsPath);
+        // An engine failure is shown and answers `undefined`.
+        const parsed = await readNoteOrNotify(rel);
+        if (!parsed) { return; }
         const prefill = artifactToFormModel(parsed);
         const type = prefill.artifactType;
         if (!type) {

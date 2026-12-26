@@ -35,7 +35,7 @@ engine spec's.
 name with `_` all mean the **same variable** and render safely in Obsidian's
 reading view (§4.2) — a bare `<VK-repo>` is a legal HTML tag name and swallows
 what follows in an unfenced payload. In the extension the token syntax lives in
-`src/services/render.service.ts` (`VK_TOKEN_RE`), for highlighting and live
+`src/shared/code-highlighter.ts` (`VK_TOKEN_RE`), for highlighting and live
 detection only; **rendering** is the engine's `artifact.render` / `render.text`
 (typed value → default → the token is left literally), which also reports
 `containsEscape` for terminal delivery.
@@ -45,7 +45,7 @@ detection only; **rendering** is the engine's `artifact.render` / `render.text`
 A markdown payload (agent config, `AIPrompt`) is delimited by Obsidian-comment
 **flags**; named regions become blocks. The engine returns the file's `layout`
 on read; **every write of a read file copies `layout` (and `frontmatter.paths`)
-into the model** (`src/engine/model.ts`), so notes outside the flags, `***`
+into the model** (`src/notes/form-model-mapper.ts`), so notes outside the flags, `***`
 rules and markers survive (§7.6). A change the layout cannot represent is
 refused (`artifact.unrepresentable`), nothing written.
 

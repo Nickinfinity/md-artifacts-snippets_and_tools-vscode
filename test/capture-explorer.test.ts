@@ -1,10 +1,8 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import { captureExplorerFile } from '../src/commands/capture/explorer.capture.js';
-import type { PrefillFn } from '../src/commands/capture/editor.capture.js';
-import { FakeEngine, RecordingNotifier, loadOpCases } from './fake-engine.js';
-import { requestOrNotify } from '../src/app/bridge.js';
-import type { EngineModel } from '../src/types/engine.types.js';
+import { FakeArtifacts, FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { prefillNote } from '../src/app/bridge.js';
 
 /**
  * 🔒 A workspace file name becomes `target:` / `extension:` and, downstream, a file on disk. The engine
@@ -14,8 +12,7 @@ import type { EngineModel } from '../src/types/engine.types.js';
  * `./x`, `x/` -> `file_injection` + `file_subpath`.
  */
 
-const reply = (name: string): EngineModel =>
-    loadOpCases().find(c => c.method === 'artifact.prefill' && c.name === name)!.expect as EngineModel;
+const agent = FakeArtifacts.prefill('file_agent');
 
 suite('captureExplorerFile', () => {
     const handles: { dispose(): void }[] = [];
@@ -25,9 +22,9 @@ suite('captureExplorerFile', () => {
         const sent: unknown[] = [];
         const result = await captureExplorerFile(
             { fileName: 'CLAUDE.md', contents: 'rules', languageId: 'markdown' }, 'AIAgentsConfig',
-            async p => { sent.push(p); return reply('file_agent'); },
+            async p => { sent.push(p); return agent(p); },
         );
-        assert.deepStrictEqual(sent, [{ source: 'file', type: 'AIAgentsConfig', text: 'rules', languageId: 'markdown', fileName: 'CLAUDE.md' }]);
+        assert.deepStrictEqual(sent, [{ from: 'file', type: 'AIAgentsConfig', text: 'rules', languageId: 'markdown', fileName: 'CLAUDE.md' }]);
         assert.strictEqual(result?.source, 'file');
         assert.strictEqual(result?.prefill.target, 'CLAUDE.md');
     });
@@ -35,7 +32,7 @@ suite('captureExplorerFile', () => {
     test('Template: extension comes from the reply', async () => {
         const result = await captureExplorerFile(
             { fileName: 'Button.tsx', contents: 'x', languageId: 'typescriptreact' }, 'Template',
-            async () => reply('file_template'),
+            FakeArtifacts.prefill('file_template'),
         );
         assert.strictEqual(result?.prefill.extension, 'tsx');
         assert.strictEqual(result?.prefill.blocks?.[0]?.language, 'tsx');
@@ -48,13 +45,14 @@ suite('captureExplorerFile', () => {
         handles.push(fake.connect({ notifier: new RecordingNotifier(toasts) }));
         const result = await captureExplorerFile(
             { fileName: '../../etc/passwd', contents: 'x', languageId: 'plaintext' }, 'AIAgentsConfig',
-            p => requestOrNotify('artifact.prefill', p),
+            prefillNote,
         );
         assert.strictEqual(result, undefined);
         assert.strictEqual(toasts.length, 1);
         const sent = fake.received.filter(r => r.method === 'artifact.prefill');
         assert.strictEqual(sent.length, 1);
-        assert.strictEqual((sent[0]!.params as { fileName: string }).fileName, '../../etc/passwd');
+        assert.deepStrictEqual(sent[0]!.params,
+            { source: 'file', type: 'AIAgentsConfig', text: 'x', languageId: 'plaintext', fileName: '../../etc/passwd' });
     });
 
     test('captureExplorerUri no longer toasts a second "cannot be used as an artifact filename" and awaits the capture', () => {
@@ -79,7 +77,7 @@ suite('captureExplorerFile', () => {
         let sent = 0;
         const result = await captureExplorerFile(
             { fileName: 'CLAUDE.md', contents: 'a'.repeat(512 * 1024 + 1), languageId: 'markdown' }, 'AIAgentsConfig',
-            async () => { sent++; return reply('file_agent'); },
+            async p => { sent++; return agent(p); },
         );
         assert.strictEqual(result, undefined);
         assert.strictEqual(sent, 0);
@@ -88,7 +86,7 @@ suite('captureExplorerFile', () => {
     test('accepts a file at exactly the 512 KiB boundary', async () => {
         const result = await captureExplorerFile(
             { fileName: 'CLAUDE.md', contents: 'a'.repeat(512 * 1024), languageId: 'markdown' }, 'AIAgentsConfig',
-            async () => reply('file_agent'),
+            agent,
         );
         assert.strictEqual(result?.source, 'file');
     });

@@ -1,10 +1,9 @@
 import * as assert from 'node:assert';
-import {
-    isInContext,
-    getCreateTypesForSurface,
-    getIndexCapableTypes,
-} from '../src/services/artifact-type-config.service.js';
+import { ARTIFACTS } from '../src/types/constants.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
 import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
+
+const kinds = new KindPresenter(ARTIFACTS);
 
 /**
  * Unit tests for the create-surface derivation added on top of `ARTIFACTS`
@@ -18,23 +17,23 @@ suite('create-surface derivation', () => {
 
     suite('isInContext', () => {
         test('matches an explicit surface', () => {
-            assert.strictEqual(isInContext('Command', 'terminal'), true);
+            assert.strictEqual(kinds.isInContext('Command', 'terminal'), true);
         });
 
         test('rejects a surface not declared', () => {
-            assert.strictEqual(isInContext('Command', 'editor'), false);
+            assert.strictEqual(kinds.isInContext('Command', 'editor'), false);
         });
 
         test('"all" in contexts matches every surface', () => {
-            assert.strictEqual(isInContext('Variables', 'editor'), true);
-            assert.strictEqual(isInContext('Variables', 'terminal'), true);
-            assert.strictEqual(isInContext('Variables', 'explorer'), true);
+            assert.strictEqual(kinds.isInContext('Variables', 'editor'), true);
+            assert.strictEqual(kinds.isInContext('Variables', 'terminal'), true);
+            assert.strictEqual(kinds.isInContext('Variables', 'explorer'), true);
         });
 
         test('a both-context type (AIPrompt) matches editor and terminal only', () => {
-            assert.strictEqual(isInContext('AIPrompt', 'editor'), true);
-            assert.strictEqual(isInContext('AIPrompt', 'terminal'), true);
-            assert.strictEqual(isInContext('AIPrompt', 'explorer'), false);
+            assert.strictEqual(kinds.isInContext('AIPrompt', 'editor'), true);
+            assert.strictEqual(kinds.isInContext('AIPrompt', 'terminal'), true);
+            assert.strictEqual(kinds.isInContext('AIPrompt', 'explorer'), false);
         });
     });
 
@@ -46,22 +45,22 @@ suite('create-surface derivation', () => {
 
     suite('getCreateTypesForSurface', () => {
         test('terminal', () => {
-            assert.deepStrictEqual(getCreateTypesForSurface('terminal'), ['Command', 'AIPrompt']);
+            assert.deepStrictEqual(kinds.getCreateTypesForSurface('terminal'), ['Command', 'AIPrompt']);
         });
 
         test('editor', () => {
-            assert.deepStrictEqual(getCreateTypesForSurface('editor'), ['Snippet', 'AIPrompt']);
+            assert.deepStrictEqual(kinds.getCreateTypesForSurface('editor'), ['Snippet', 'AIPrompt']);
         });
 
         test('explorer', () => {
-            assert.deepStrictEqual(getCreateTypesForSurface('explorer'), ['AIAgentsConfig', 'Template']);
+            assert.deepStrictEqual(kinds.getCreateTypesForSurface('explorer'), ['AIAgentsConfig', 'Template']);
         });
 
         test('Variables is absent from every surface (no createForm)', () => {
             const surfaces: ReadonlyArray<'editor' | 'terminal' | 'explorer'> =
                 ['editor', 'terminal', 'explorer'];
             for (const surface of surfaces) {
-                const types: ArtifactType[] = getCreateTypesForSurface(surface);
+                const types: ArtifactType[] = kinds.getCreateTypesForSurface(surface);
                 assert.ok(!types.includes('Variables'), `Variables leaked into surface "${surface}"`);
             }
         });
@@ -71,7 +70,7 @@ suite('create-surface derivation', () => {
 
     suite('getIndexCapableTypes', () => {
         test('is exactly the explorer writesFile types, in ARTIFACTS order', () => {
-            assert.deepStrictEqual(getIndexCapableTypes(), ['AIAgentsConfig', 'Template']);
+            assert.deepStrictEqual(kinds.getIndexCapableTypes(), ['AIAgentsConfig', 'Template']);
         });
     });
 });

@@ -22,7 +22,7 @@ export type LanguageMode = 'free' | 'locked' | 'hidden';
 /**
  * Per-type form behaviour for the artifact create form.
  *
- * Read by `artifact-type-config.service` helpers. Form code never
+ * Read by `KindPresenter`. Form code never
  * branches on a type string literal — all per-type variation lives here.
  *
  * @example

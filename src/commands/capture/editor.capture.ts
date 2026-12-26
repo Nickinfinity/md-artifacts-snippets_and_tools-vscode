@@ -1,18 +1,17 @@
-import { fromEngineModel } from '../../engine/model.js';
-import type { EngineModel, EngineParams } from '../../types/engine.types.js';
+import type { DraftSource } from 'md-artifacts-client-lib-ts/features/rendering';
 import type { ArtifactType } from '../../types/parsed-artifact.types.js';
-import type { CaptureResult } from '../../types/artifact-form.types.js';
+import type { ArtifactFormModel, CaptureResult } from '../../types/artifact-form.types.js';
 
 /**
  * Injected `artifact.prefill` call. The engine owns language mapping, the hidden-language rule and
  * file-name rejection; the capture only gathers text. `undefined` = refused (the caller already toasted).
  *
- * @param p - Engine params.
- * @returns The engine's model, or `undefined` on error.
+ * @param source - The captured text and where it comes from.
+ * @returns The form's first values, or `undefined` on error.
  * @example
- * const prefill: PrefillFn = p => requestOrNotify('artifact.prefill', p);
+ * const prefill: PrefillFn = prefillNote;
  */
-export type PrefillFn = (p: EngineParams<'artifact.prefill'>) => Promise<EngineModel | undefined>;
+export type PrefillFn = (source: DraftSource) => Promise<Partial<ArtifactFormModel> | undefined>;
 
 /**
  * Editor-selection input for `captureEditor` — the primary selection's text
@@ -41,6 +40,6 @@ export async function captureEditor(sel: EditorSelection, type: ArtifactType, pr
     if (sel.text === '') {
         return undefined;
     }
-    const m = await prefill({ source: 'selection', type, text: sel.text, languageId: sel.languageId });
-    return m && { prefill: fromEngineModel(m), source: 'selection' };
+    const m = await prefill({ from: 'selection', type, text: sel.text, languageId: sel.languageId });
+    return m && { prefill: m, source: 'selection' };
 }

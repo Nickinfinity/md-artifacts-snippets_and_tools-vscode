@@ -2,46 +2,18 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-    MAIN_PANE_KEYS,
     MAIN_PANE_SECTION_HTML,
     MAIN_PANE_SECTION_CSS,
     MAIN_PANE_CLIENT_JS,
-    isMainPaneKey,
 } from '../src/ui/panels/settings.panel.helpers.js';
 
 /**
  * Guards the settings panel's Preview Pane section.
  *
- * `settings.panel.ts` is the **only** writer of the `mdArtifacts.*`
- * section, and the key it writes now arrives in a webview message — untrusted
- * input. `isMainPaneKey` is the boundary that stops the webview naming any
- * other key in the section, so it is asserted as a rejection list, not just
- * an acceptance one.
+ * Which keys a webview message may write is the rule of `SettingsStore.set`:
+ * `config-session-vault.test.ts`.
  */
 suite('settings panel — Preview Pane section', () => {
-
-    suite('isMainPaneKey — the config-write boundary', () => {
-
-        test('accepts exactly the two keys this section owns', () => {
-            for (const key of MAIN_PANE_KEYS) {
-                assert.ok(isMainPaneKey(key), `${key} should be writable`);
-            }
-        });
-
-        test('rejects every other settings key in the section', () => {
-            // vaultPath is the damaging one: the webview could otherwise
-            // repoint the vault through a number-typed settings message.
-            for (const key of ['vaultPath', 'features.snippets', 'defaultEnvironment', 'mainPane', '']) {
-                assert.strictEqual(isMainPaneKey(key), false, `${key} must not be writable here`);
-            }
-        });
-
-        test('rejects non-string payloads without throwing', () => {
-            for (const raw of [undefined, null, 42, {}, [], Symbol('x')]) {
-                assert.strictEqual(isMainPaneKey(raw), false);
-            }
-        });
-    });
 
     suite('the section is actually wired into the panel', () => {
 

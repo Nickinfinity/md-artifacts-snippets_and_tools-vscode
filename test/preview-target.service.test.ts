@@ -1,25 +1,14 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {
-    setPreviewTarget,
-    getPreviewTarget,
-    type PreviewVarTarget,
-} from '../src/services/preview-target.service.js';
+import { PreviewTarget } from '../src/preview/preview-target.js';
+import type { PreviewVarTarget } from '../src/types/varset.types.js';
 
 /**
  * Unit tests for the `vscode`-free "which preview receives variable values"
- * registry (T0.3).
- *
- * The registry is one module-level slot, and this suite runs inside the same
- * single extension host as every other test file (`.vscode-test.mjs` loads
- * `dist/test/**\/*.test.js` into one process) — Wave 1's tests will also call
- * `setPreviewTarget`. So a test may never assume the slot starts empty; it
- * must instead prove the round trip it performed itself, and always release
- * in `teardown` so a failing assertion mid-test cannot leak a stale target
- * into a sibling test file.
+ * holder (T3.5). Each test builds its own instance: there is no shared slot.
  */
-suite('preview-target.service', () => {
+suite('PreviewTarget', () => {
 
     /** A minimal stand-in for a live preview; none of its methods are exercised here — only identity matters. */
     function fakeTarget(): PreviewVarTarget {
@@ -30,41 +19,44 @@ suite('preview-target.service', () => {
         };
     }
 
-    let release: (() => void) | undefined;
-
-    teardown(() => {
-        // Round-trip cleanup, not a "registry starts clean" assumption — see
-        // the suite doc above.
-        release?.();
-        release = undefined;
-    });
-
     test('set/get round trip; release() clears the slot', () => {
+        const targets = new PreviewTarget();
         const targetA = fakeTarget();
-        release = setPreviewTarget(targetA);
-        assert.strictEqual(getPreviewTarget(), targetA);
+        const release = targets.set(targetA);
+        assert.strictEqual(targets.get(), targetA);
 
         release();
-        assert.strictEqual(getPreviewTarget(), undefined, 'release() must clear the slot');
-        release = undefined;
+        assert.strictEqual(targets.get(), undefined, 'release() must clear the slot');
     });
 
     test('a stale release must not clear a newer target', () => {
-        const targetA = fakeTarget();
+        const targets = new PreviewTarget();
         const targetB = fakeTarget();
 
-        const first = setPreviewTarget(targetA);
-        release = setPreviewTarget(targetB);
+        const first = targets.set(fakeTarget());
+        targets.set(targetB);
         first(); // the FIRST target's release, called late
 
-        assert.strictEqual(getPreviewTarget(), targetB, 'a stale release must not clear a newer target');
+        assert.strictEqual(targets.get(), targetB, 'a stale release must not clear a newer target');
+    });
+
+    test('listeners hear register and release until they unsubscribe', () => {
+        const targets = new PreviewTarget();
+        const heard: boolean[] = [];
+        const off = targets.onChanged(active => heard.push(active));
+
+        targets.set(fakeTarget())();
+        off();
+        targets.set(fakeTarget());
+
+        assert.deepStrictEqual(heard, [true, false]);
     });
 
     test('registry source stays vscode-free', () => {
         const src = fs.readFileSync(
-            path.resolve(__dirname, '..', '..', 'src', 'services', 'preview-target.service.ts'),
+            path.resolve(__dirname, '..', '..', 'src', 'preview', 'preview-target.ts'),
             'utf8',
         );
-        assert.ok(!src.includes("from 'vscode'"), 'the registry must stay vscode-free');
+        assert.doesNotMatch(src, /(from\s*|import\s*\(\s*|require\s*\(\s*)['"]vscode['"]/, 'the registry must stay vscode-free');
     });
 });

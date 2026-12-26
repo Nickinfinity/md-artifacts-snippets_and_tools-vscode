@@ -1,7 +1,8 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
 import { handleApplyToEditor, type ApplyDeps } from '../src/commands/variables-apply.command.js';
-import { onPreviewTargetChanged, setPreviewTarget, type PreviewVarTarget } from '../src/services/preview-target.service.js';
+import { previewTarget, setPreviewTarget } from '../src/app/bridge.services.js';
+import type { PreviewVarTarget } from '../src/types/varset.types.js';
 import { engineErrorMessage } from '../src/app/bridge.js';
 import type { VariableNode } from '../src/ui/views/variablesView.provider.js';
 import { useVarsEngine, recordedSource, VAULT } from './vars-engine.js';
@@ -130,7 +131,7 @@ suite('handleApplyToEditor', () => {
 suite('preview-open signal (drives md-artifacts.previewActive)', () => {
     test('fires true on register and false on release', () => {
         const seen: boolean[] = [];
-        const off = onPreviewTargetChanged(a => { seen.push(a); });
+        const off = previewTarget.onChanged(a => { seen.push(a); });
         const target: PreviewVarTarget = { applyVarSet: () => { /* none */ }, currentValues: () => ({}), saveAsSet: async () => { /* none */ } };
         const release = setPreviewTarget(target);
         release();
@@ -140,7 +141,7 @@ suite('preview-open signal (drives md-artifacts.previewActive)', () => {
 
     test('a stale release (another preview took over) does not report false', () => {
         const seen: boolean[] = [];
-        const off = onPreviewTargetChanged(a => { seen.push(a); });
+        const off = previewTarget.onChanged(a => { seen.push(a); });
         const mk = (): PreviewVarTarget => ({ applyVarSet: () => { /* none */ }, currentValues: () => ({}), saveAsSet: async () => { /* none */ } });
         const releaseFirst = setPreviewTarget(mk());
         const releaseSecond = setPreviewTarget(mk());

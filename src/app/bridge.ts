@@ -1,8 +1,18 @@
-import { EngineRequestError, type ConflictPrompt, type ErrorReporter, type GuardedWrite, type RequestPort, type SessionVault } from 'md-artifacts-client-lib-ts/core';
+import {
+	EngineRequestError, type ArtifactGateway, type ErrorReporter, type GuardedCreate, type RequestPort, type SessionVault,
+} from 'md-artifacts-client-lib-ts/core';
+import type { DraftSource, RenderGateway } from 'md-artifacts-client-lib-ts/features/rendering';
+import type { VariablesGateway } from 'md-artifacts-client-lib-ts/features/variables';
 import type { ConfirmPrompt, ConfirmQuestion, MessageCatalog, VaultWatcher } from 'md-artifacts-client-lib-ts/vscode';
-import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { ContextKeys } from '../kinds/context-keys.js';
+import type { NoteMapper } from '../notes/note-mapper.js';
+import type { ArtifactFormModel } from '../types/artifact-form.types.js';
 import type { EngineErrorData, EngineMethod, EngineParams, EngineResult, RenderWarning } from '../types/engine.types.js';
+import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
+import type { ApplyResult, VarSetRef } from '../types/varset.types.js';
+import type { VariablesStore } from '../variables/variables-store.js';
+import { forms } from './bridge.services.js';
 
 /**
  * Scaffolding (D-7): today's function names over the objects of `SnippetsApp`. Every wave takes
@@ -15,7 +25,7 @@ import type { EngineErrorData, EngineMethod, EngineParams, EngineResult, RenderW
  * Pattern: DTO
  *
  * @example
- * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, conflicts, writes };
+ * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, writes, artifacts, variables, rendering, notes, store, contextKeys };
  */
 export interface BridgeParts {
 	readonly port: RequestPort;
@@ -24,12 +34,23 @@ export interface BridgeParts {
 	readonly catalog: Pick<MessageCatalog, 'error' | 'warning'>;
 	readonly errors: ErrorReporter;
 	readonly confirm: ConfirmPrompt;
-	readonly conflicts: ConflictPrompt;
-	readonly writes: GuardedWrite;
+	readonly writes: GuardedCreate;
+	readonly artifacts: ArtifactGateway;
+	readonly variables: VariablesGateway;
+	readonly rendering: RenderGateway;
+	readonly notes: NoteMapper;
+	readonly store: VariablesStore;
+	readonly contextKeys: ContextKeys;
 }
 
-/** Engine write ops routed through `sendWrite`. `artifact.write_file` is absent: it owns its own exists loop. */
-export type WriteMethod = 'artifact.create' | 'artifact.update' | 'artifact.patch' | 'artifact.delete'
+/** A note as read: every write takes its `ref`, and a save hands its `layout` back. */
+export type ReadNote = ReturnType<NoteMapper['toParsed']>;
+
+/**
+ * Engine write ops routed through `sendWrite`. A whole note goes through `createNote` and
+ * `updateNote`; `artifact.write_file` owns its own exists loop.
+ */
+export type WriteMethod = 'artifact.patch' | 'artifact.delete'
 	| 'vars.file.new' | 'vars.meta.tags' | 'vars.subset.add' | 'vars.subset.rename' | 'vars.subset.describe'
 	| 'vars.subset.delete' | 'vars.var.add' | 'vars.var.rename' | 'vars.var.set' | 'vars.var.delete'
 	| 'varsets.save';
@@ -92,9 +113,21 @@ export function getEngine(): { request<M extends EngineMethod>(method: M, params
  * @example
  * const cfg = await requestOrNotify('config.get', {});
  */
-export async function requestOrNotify<M extends EngineMethod>(method: M, params: EngineParams<M>): Promise<EngineResult<M> | undefined> {
+export function requestOrNotify<M extends EngineMethod>(method: M, params: EngineParams<M>): Promise<EngineResult<M> | undefined> {
+	return orNotify(() => getEngine().request(method, params));
+}
+
+/**
+ * Awaits a call to the engine; an engine error is shown, without waiting until the message is closed.
+ *
+ * @param send - Makes the call.
+ * @returns Its result, or `undefined` after an engine error.
+ * @example
+ * return orNotify(() => readNote(path));
+ */
+async function orNotify<T>(send: () => Promise<T>): Promise<T | undefined> {
 	try {
-		return await getEngine().request(method, params);
+		return await send();
 	} catch (e) {
 		if (!(e instanceof EngineRequestError)) { throw e; }
 		connected?.errors.report(e);
@@ -173,26 +206,134 @@ export async function handleWriteError(e: unknown, opts: WriteOptions = {}): Pro
 }
 
 /**
- * Sends a vault write, never twice. `file.exists` on `artifact.create` asks, then updates the file
- * under the hash that the engine reported.
+ * Sends a vault write, never twice.
  *
  * @param method - A write op.
  * @param params - Its params.
  * @param opts - `onReload` runs when the user picks Reload after a conflict.
  * @returns The result, or `undefined` when nothing was written and the user knows.
  * @example
- * const r = await sendWrite('artifact.update', { path, expectedHash, model });
+ * const r = await sendWrite('artifact.delete', { path, expectedHash });
  */
 export async function sendWrite<M extends WriteMethod>(method: M, params: EngineParams<M>, opts: WriteOptions = {}): Promise<EngineResult<M> | undefined> {
 	try {
 		return await getEngine().request(method, params);
 	} catch (e) {
-		const actual = method === 'artifact.create' && e instanceof EngineRequestError && e.data.code === 'file.exists' ? e.param('actual') : undefined;
-		if (actual === undefined) { await handleWriteError(e, opts); return undefined; } // no hash to update against: never ask, never write
-		const { path: file, model } = params as EngineParams<'artifact.create'>; // narrowing: M is 'artifact.create' here
-		if (!await parts().conflicts.askOverwrite(path.posix.basename(file))) { return undefined; }
-		return sendWrite('artifact.update', { path: file, expectedHash: actual, model }, opts) as Promise<EngineResult<M> | undefined>;
+		await handleWriteError(e, opts);
+		return undefined;
 	}
+}
+
+// ── Notes and variable sets ─────────────────────────────────────────────────
+
+/**
+ * Reads one note.
+ *
+ * @param path - Vault-relative path.
+ * @returns The parsed file with its `ref` and `layout`.
+ * @throws EngineRequestError when the engine refuses the read or its reply names a place outside the vault.
+ * @example
+ * const parsed = await readNote('Snippets/a.md');
+ */
+export async function readNote(path: string): Promise<ReadNote> {
+	const { artifacts, notes } = parts();
+	return notes.toParsed(await artifacts.read(path));
+}
+
+/**
+ * Reads one note; an engine error is shown.
+ *
+ * @param path - Vault-relative path.
+ * @returns The parsed file, or `undefined` after an engine error.
+ * @example
+ * const parsed = await readNoteOrNotify('Snippets/a.md');
+ */
+export function readNoteOrNotify(path: string): Promise<ReadNote | undefined> {
+	return orNotify(() => readNote(path));
+}
+
+/**
+ * Writes a new note. A file in the way asks, then is updated under the hash that the engine reported.
+ *
+ * @param path - Vault-relative path.
+ * @param form - The form's model.
+ * @returns `true` when a file was written; otherwise the user knows why not.
+ * @example
+ * await createNote('Snippets/a.md', model);
+ */
+export async function createNote(path: string, form: ArtifactFormModel): Promise<boolean> {
+	return (await parts().writes.create(path, forms.toDraft(form), () => undefined)).written;
+}
+
+/**
+ * Saves a read note under the hash of that read.
+ *
+ * @param read - The read being saved over.
+ * @param form - The form's model.
+ * @param opts - `onReload` runs when the user picks Reload after a conflict.
+ * @returns `true` when the file was written; otherwise the user knows why not.
+ * @example
+ * await updateNote(read, model, { onReload });
+ */
+export async function updateNote(read: Pick<ReadNote, 'ref'> & Pick<ParsedArtifactFile, 'layout'>, form: ArtifactFormModel, opts: WriteOptions = {}): Promise<boolean> {
+	const { artifacts, writes } = parts();
+	// Without `onReload` a reload that does nothing, so that a conflict still asks (D-23).
+	return (await writes.run(() => artifacts.update(read.ref, forms.toDraft(form, read)), opts.onReload ?? (() => undefined))).written;
+}
+
+/**
+ * The create form's first values for captured text; an engine error is shown.
+ *
+ * @param source - The text and where it comes from.
+ * @returns The values, or `undefined` after an engine error.
+ * @example
+ * const prefill = await prefillNote({ from: 'selection', type: 'Snippet', text });
+ */
+export async function prefillNote(source: DraftSource): Promise<Partial<ArtifactFormModel> | undefined> {
+	const draft = await orNotify(() => parts().rendering.draftFrom(source));
+	return draft && forms.fromDraft(draft);
+}
+
+/**
+ * Applies a variable set to the values of a preview; an engine error is shown. Changes and values
+ * that are no text are left out (VSX-268), and an old value that is none shows as the empty text.
+ *
+ * @param set - The set.
+ * @param typed - The values of the preview.
+ * @returns What changes, or `undefined` after an engine error.
+ * @example
+ * const result = await applySet({ label: 'Dev', path: 'Variables/a.md' }, values);
+ */
+export async function applySet({ path, subset }: VarSetRef, typed: Record<string, string>): Promise<ApplyResult | undefined> {
+	const applied = await orNotify(() => parts().variables.apply(path, subset, typed));
+	return applied && {
+		changes: applied.changes.flatMap(({ name, action, before, after }) =>
+			typeof after === 'string' ? [{ name, action, newValue: after, oldValue: typeof before === 'string' ? before : '' }] : []),
+		values: Object.fromEntries(Object.entries(applied.values).filter((e): e is [string, string] => typeof e[1] === 'string')),
+	};
+}
+
+/**
+ * The listing of the Variables files.
+ *
+ * @returns The one store of the app.
+ * @throws EngineRequestError `client.unavailable` when no app is connected.
+ * @example
+ * getVariablesStore().invalidate();
+ */
+export function getVariablesStore(): VariablesStore {
+	return parts().store;
+}
+
+/**
+ * Sets the context keys of the menus from the vault of now.
+ *
+ * @returns Resolves once every key is set.
+ * @example
+ * await refreshVaultContext();
+ */
+export function refreshVaultContext(): Promise<void> {
+	return parts().contextKeys.refresh();
 }
 
 // ── Session vault ───────────────────────────────────────────────────────────
@@ -206,6 +347,18 @@ export async function sendWrite<M extends WriteMethod>(method: M, params: Engine
  */
 export function getSessionVault(): string | undefined {
 	return connected?.vault.path;
+}
+
+/**
+ * The vault of this window as a place on disk.
+ *
+ * @returns Its root, or `undefined` when none is selected.
+ * @example
+ * const root = getVaultRootUri();
+ */
+export function getVaultRootUri(): vscode.Uri | undefined {
+	const root = getSessionVault();
+	return root ? vscode.Uri.file(root) : undefined;
 }
 
 /**

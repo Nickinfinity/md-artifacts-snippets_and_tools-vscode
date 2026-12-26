@@ -3,7 +3,7 @@
  *
  * Every shape here mirrors the engine's serde structs as specified in the
  * engine's `spec/PROTOCOL.md`; paths on the wire are vault-relative POSIX and
- * are converted only in `src/engine/adapt.ts`. Deliberately `vscode`-free
+ * are converted only in the mappers of `src/notes/` and `src/variables/`. Deliberately `vscode`-free
  * (`AGENTS.md`: no `vscode` imports in `src/types/`). Single-writer — workers
  * never edit this file.
  */

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getDefaultLanguage, getTypeSingular } from '../../../services/artifact-type-config.service.js';
+import { getDefaultLanguage, getTypeSingular } from '../../../app/bridge.services.js';
 import type { ArtifactType } from '../../../types/parsed-artifact.types.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 

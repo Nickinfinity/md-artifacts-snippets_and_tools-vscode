@@ -2,36 +2,15 @@ import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
 import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { getEngine, handleWriteError, sendWrite } from '../../../app/bridge.js';
-import { engineMeta, toEngineModel } from '../../../engine/model.js';
-import { artifactToFormModel } from '../../../commands/create-prefill.helpers.js';
+import { getEngine, handleWriteError, updateNote } from '../../../app/bridge.js';
+import { artifactToFormModel, getEntry } from '../../../app/bridge.services.js';
 import type { ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { out } from './shared.js';
 import { rereadBlock } from './preview.reread.js';
-import { getEntry } from '../../../services/artifact-type-config.service.js';
 import type { ArtifactContext } from '../../../types/artifact.types.js';
 import type { ArtifactType, ParsedArtifactFile, ParsedBlock } from '../../../types/parsed-artifact.types.js';
 
 const html = new Html();
-
-/**
- * Converts a `VK-xxx` variable name to a human-readable input label.
- *
- * Strips the `VK-` prefix, replaces `_` separators with spaces, lowercases
- * the result, then capitalises the first letter.
- *
- * @param name - Full variable name including the `VK-` prefix.
- * @returns Human-readable label string.
- *
- * @example
- * labelForVar('VK-min_price')  // → 'Min price'
- * labelForVar('VK-MY_VAR')     // → 'My var'
- */
-export function labelForVar(name: string): string {
-    const hint   = name.startsWith('VK-') ? name.slice(3) : name;
-    const joined = hint.replaceAll('_', ' ').toLowerCase();
-    return joined.charAt(0).toUpperCase() + joined.slice(1);
-}
 
 /**
  * Wraps popup body content in a complete HTML document that loads the shared stylesheet.
@@ -266,9 +245,9 @@ export function needsTerminalConfirmation(type: ArtifactType, content: string): 
 export async function persistBlockCode(opts: {
     artifact: ParsedArtifactFile; blockRef: BlockRef; newCode: string; onReload?: () => unknown;
 }): Promise<{ file: ParsedArtifactFile; current: ParsedArtifactFile } | undefined> {
-    const meta = engineMeta(opts.artifact);
-    if (!meta) { out.appendLine('[persistBlockCode] artifact carries no engine hash'); return undefined; }
-    const { relPath: path, hash: expectedHash } = meta, { blockRef, newCode: code, onReload } = opts;
+    const { ref } = opts.artifact;
+    if (!ref) { out.appendLine('[persistBlockCode] artifact carries no engine hash'); return undefined; }
+    const { path, hash: expectedHash } = ref, { blockRef, newCode: code, onReload } = opts;
     try {
         const before = await rereadBlock(path, blockRef);
         if (!before) { out.appendLine('[persistBlockCode] block not found'); return undefined; }
@@ -279,8 +258,8 @@ export async function persistBlockCode(opts: {
             if (!(e instanceof EngineRequestError) || e.data.code !== 'artifact.not_serializable' || e.data.params['reason'] !== 'flagged') { throw e; }
             const form = artifactToFormModel(before.file);
             const blocks = (form.blocks ?? []).map((b, i) => (i === before.index ? { ...b, code } : b));
-            const model = toEngineModel({ ...form, blocks } as ArtifactFormModel, before.file); // narrowing: artifactToFormModel fills every field the model needs
-            if (!await sendWrite('artifact.update', { path, expectedHash, model }, { onReload })) { return undefined; }
+            const model = { ...form, blocks } as ArtifactFormModel; // narrowing: artifactToFormModel fills every field the model needs
+            if (!await updateNote({ ref, layout: before.file.layout }, model, { onReload })) { return undefined; }
         }
         const after = await rereadBlock(path, blockRef);
         return after && { file: after.file, current: after.current };

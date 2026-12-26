@@ -1,13 +1,9 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
-import { confirmModal, sendWrite } from '../../../app/bridge.js';
+import { confirmModal, createNote, getVaultRootUri, type ReadNote, sendWrite, updateNote } from '../../../app/bridge.js';
+import { getEntry, slugify, toVaultPath } from '../../../app/bridge.services.js';
 import type { ArtifactFormBlock, ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import { pickDestFolder, runCommonChecks } from '../destFolderPicker.panel.js';
-import { toEngineModel, type EngineRead } from '../../../engine/model.js';
-import { toVaultPath } from '../../../engine/adapt.js';
-import { getEntry } from '../../../services/artifact-type-config.service.js';
-import { getVaultRootUri } from '../../../services/config.service.js';
-import { slugify } from '../../../services/scratch-file.service.js';
 import type { OpenFormOpts } from './panel.js';
 
 // ── pruneVarsForSave ──────────────────────────────────────────────────────────
@@ -89,9 +85,9 @@ export async function confirmDiscardDraft(singular: string): Promise<boolean> {
  * @example
  * if (!await deleteWithConfirm(uri, opts.read)) { return; }
  */
-export async function deleteWithConfirm(sourceUri: vscode.Uri, read: EngineRead | undefined): Promise<boolean> {
+export async function deleteWithConfirm(sourceUri: vscode.Uri, read: ReadNote | undefined): Promise<boolean> {
     if (!read || !await confirmDeleteFile(sourceUri)) { return false; }
-    return await sendWrite('artifact.delete', { path: read.relPath, expectedHash: read.hash }) !== undefined;
+    return await sendWrite('artifact.delete', { path: read.ref.path, expectedHash: read.ref.hash }) !== undefined;
 }
 
 /** Create-mode prompts; a seam so tests never open a real QuickPick or input box. */
@@ -142,8 +138,7 @@ export async function saveToEngine(webviewModel: ArtifactFormModel, opts: OpenFo
     const { read } = opts;
     if (opts.mode === 'edit') {
         if (!read) { return false; }
-        return await sendWrite('artifact.update',
-            { path: read.relPath, expectedHash: read.hash, model: toEngineModel(pruned, read) }, { onReload }) !== undefined;
+        return updateNote(read, pruned, { onReload });
     }
     const vaultRoot = getVaultRootUri();
     if (!vaultRoot) { io.notify(vscode.l10n.t('Vault not configured.')); return false; }
@@ -154,7 +149,7 @@ export async function saveToEngine(webviewModel: ArtifactFormModel, opts: OpenFo
     const fileName = await io.promptName(pruned.title);
     if (!fileName) { return false; }
     const path = dirRel === '' ? `${fileName}.md` : `${dirRel}/${fileName}.md`;
-    return await sendWrite('artifact.create', { path, model: toEngineModel(pruned) }) !== undefined;
+    return createNote(path, pruned);
 }
 
 // ── File-name rules (create-form prompt) ─────────────────────────────────────

@@ -1,3 +1,4 @@
+import type { SubsetRef } from './engine.types.js';
 import type { ParsedArtifactFile, ParsedVar } from './parsed-artifact.types.js';
 
 /**
@@ -162,4 +163,66 @@ export interface VarsEditWirePayload {
      * the file's descriptions by index.
      */
     descriptions?: string[];
+}
+
+/**
+ * Which variable set to apply: display label, vault-relative file path, and the
+ * engine's sub-set ref (absent for a flat file, whose label is the file title).
+ *
+ * Value Object.
+ *
+ * @example
+ * const ref: VarSetRef = { label: 'Dev', path: 'Variables/a.md', subset: { index: 0, heading: 'Dev' } };
+ */
+export interface VarSetRef {
+    readonly label: string;
+    readonly path: string;
+    readonly subset?: SubsetRef;
+}
+
+/**
+ * What a live preview offers the Variables pane, so the pane can drive
+ * variable-set actions (Apply / Save as set) without importing the preview
+ * module directly — `src/types/` stays `vscode`-free by rule, and the two
+ * surfaces must not couple to one another's internals.
+ *
+ * Pattern: Command (receiver)
+ *
+ * @example
+ * const target: PreviewVarTarget = {
+ *     applyVarSet: ref => controller.applyVarSet(ref),
+ *     currentValues: () => controller.snapshotValues(),
+ *     saveAsSet: values => controller.handleSaveAsVarSet({ values }),
+ * };
+ */
+export interface PreviewVarTarget {
+    /**
+     * Applies a sub-set's values to the preview's inputs, showing the diff step.
+     *
+     * @param ref - The set to apply; the engine computes the diff.
+     * @returns Nothing; the preview renders the diff itself.
+     * @example
+     * target.applyVarSet({ label: 'Staging', path: 'Variables/staging.md' });
+     */
+    applyVarSet(ref: VarSetRef): void;
+
+    /**
+     * The values currently typed into the preview, for "save these as a set".
+     *
+     * @returns A map of variable name to its current input value.
+     * @example
+     * const values = target.currentValues(); // { 'VK-host': 'localhost' }
+     */
+    currentValues(): Record<string, string>;
+
+    /**
+     * Saves the given values as a new variable set, carrying the active
+     * artifact's tags.
+     *
+     * @param values - The values to persist, keyed by variable name.
+     * @returns A promise that resolves once the set has been written.
+     * @example
+     * await target.saveAsSet({ 'VK-host': 'localhost' });
+     */
+    saveAsSet(values: Record<string, string>): Promise<void>;
 }

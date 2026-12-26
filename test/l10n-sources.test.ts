@@ -89,7 +89,7 @@ const servicesDir = path.join(srcRoot, 'services');
  * @returns The file's source text, comments removed.
  *
  * @example
- * readStripped('/repo/src/services/config.service.ts'); // → 'export function …'
+ * readStripped('/repo/src/services/template.service.ts'); // → 'export function …'
  */
 function readStripped(file: string): string {
     return stripComments(fs.readFileSync(file, 'utf8'));
@@ -117,8 +117,8 @@ function rel(file: string): string {
  * own IO shim, which routes 23 of T5.1's strings past P1 entirely.
  *
  * `(?!\$)` in P2/P3 excludes `$(codicon) ${runtime}` template values, which
- * must **not** be wrapped — six of them live in `src/ui`
- * (`varsetPicker.panel.ts`, `destFolderPicker.panel.ts`, `navigator.ts`,
+ * must **not** be wrapped — five of them live in `src/ui`
+ * (`destFolderPicker.panel.ts`, `navigator.ts`,
  * `multiIndex.dest.ts`, `navigator.helpers.ts` ×2). `(?!\2)` excludes
  * empty-string data-model fields (`description: ''`), which appear in all
  * three scopes; without it P2 is unsatisfiable for every task.
@@ -154,7 +154,7 @@ const PATTERNS: ReadonlyArray<{ re: RegExp; message: string }> = [
  * @returns Nothing; throws `AssertionError` on the first violation.
  *
  * @example
- * assertLocalised('/repo/src/services/config.service.ts');
+ * assertLocalised('/repo/src/services/template.service.ts');
  */
 function assertLocalised(file: string): void {
     const src = readStripped(file);
@@ -222,66 +222,48 @@ suite('l10n sources — src/commands', () => {
 });
 
 /**
- * T5.2's four owned services (the engine and the shared package took the other nine), listed **literally**.
- *
- * 🔴 Never `readdirSync(servicesDir)` here: a directory-globbed suite goes red on
- * a `vscode`-free file nobody owns and nobody may legally fix. The membership
- * guard below is the one that deliberately scans the whole directory, and its
- * job is the opposite one — detecting a service entering or leaving the set.
- */
-const T52_OWNS: readonly string[] = [
-    'config.service.ts',
-    'context.service.ts',
-    'scratch-file.service.ts',
-    'varset.service.ts',
-];
-
-/**
- * The eight services that must stay `vscode`-free.
+ * The services: all three stay `vscode`-free. The classes that replaced the others are pinned by {@link VSCODE_USERS}.
  */
 const VSCODE_FREE: readonly string[] = [
-    'artifact-type-config.service.ts',
-    'pane-layout.service.ts',
-    'pane-width.service.ts',
     'preview-mode.service.ts',
-    'preview-target.service.ts',
-    'render.service.ts',
     'template.service.helpers.ts',
     'template.service.ts',
 ];
 
+/** Folders of plain classes, and the only files in them that may import `vscode`. */
+const CLASS_FOLDERS: readonly string[] = ['kinds', 'notes', 'preview', 'settings', 'shared', 'variables'];
+const VSCODE_USERS: readonly string[] = [
+    'settings/settings-store.ts',
+    'shared/scratch-editor.ts',
+    'shared/scratch-files.ts',
+    'variables/variables-store.ts',
+];
+
 suite('l10n sources — src/services', () => {
-    test('every vscode-coupled service routes its user-facing strings through vscode.l10n.t', () => {
-        for (const name of T52_OWNS) {
-            const file = path.join(servicesDir, name);
-            assert.ok(fs.existsSync(file), `${name}: T5.2's Owns list names a service that does not exist`);
-            assertLocalised(file);
-        }
+    test('only the four named classes import vscode — a presenter, mapper or pane rule never does', () => {
+        const users = CLASS_FOLDERS
+            .flatMap(folder => collectTsFiles(path.join(srcRoot, folder)))
+            .filter(f => /(from|import|require\()\s*['"]vscode['"]/.test(readStripped(f)))
+            .map(f => path.relative(srcRoot, f).split(path.sep).join('/'))
+            .sort();
+        assert.deepStrictEqual(users, VSCODE_USERS);
     });
 
     // The membership guard. An earlier draft derived the vscode-free list by
     // "has no `from 'vscode'`" and then asserted that same predicate — vacuous
     // by construction: a service that GAINS the import silently leaves the set
     // instead of failing. Pinning the names is what makes it a real guard.
-    test('the vscode-free service set is exactly the eight named — localise at the caller, never here', () => {
+    test('the vscode-free service set is exactly the three named — localise at the caller, never here', () => {
         const derived = fs.readdirSync(servicesDir)
             .filter(f => f.endsWith('.ts') && !fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
             .sort();
         assert.deepStrictEqual(derived, [...VSCODE_FREE].sort(),
             'a service entered or left the vscode-free set — localise at the caller, not here');
     });
-
-    test("T5.2's four owned services are exactly the vscode-coupled ones", () => {
-        const coupled = fs.readdirSync(servicesDir)
-            .filter(f => f.endsWith('.ts') && fs.readFileSync(path.join(servicesDir, f), 'utf8').includes("from 'vscode'"))
-            .sort();
-        assert.deepStrictEqual(coupled, [...T52_OWNS].sort(),
-            "T5.2's Owns list has drifted from the set of vscode-coupled services");
-    });
 });
 
 // These folders sit outside the three scans above, so a raw-literal toast there would pass the gate.
-for (const folder of ['app', 'engine', 'ports']) {
+for (const folder of ['app', 'kinds', 'notes', 'ports', 'preview', 'services', 'settings', 'shared', 'variables']) {
     suite(`l10n sources — src/${folder}`, () => {
         test(`every .ts under src/${folder} routes its user-facing strings through vscode.l10n.t`, () => {
             const files = collectTsFiles(path.join(srcRoot, folder));

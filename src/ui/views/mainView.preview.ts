@@ -1,4 +1,4 @@
-import { renderCodeHtml, renderCodeRowsHtml } from '../../services/render.service.js';
+import { renderCodeHtml, renderCodeRowsHtml } from '../../app/bridge.services.js';
 import {
     renderPreviewHtml,
     renderMultiBlockPreviewHtml,

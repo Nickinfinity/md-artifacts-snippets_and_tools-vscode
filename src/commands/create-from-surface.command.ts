@@ -1,18 +1,14 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
-import { getCreateTypesForSurface, getIndexCapableTypes, getEntry } from '../services/artifact-type-config.service.js';
-import { getVaultPath } from '../services/config.service.js';
+import { getSessionVault, prefillNote } from '../app/bridge.js';
+import { getCreateTypesForSurface, getEntry, getIndexCapableTypes } from '../app/bridge.services.js';
 import { openArtifactFormPanel } from '../ui/panels/artifactForm/panel.js';
 import type { ArtifactContext } from '../types/artifact.types.js';
 import type { ArtifactType } from '../types/parsed-artifact.types.js';
 import type { CaptureResult } from '../types/artifact-form.types.js';
-import { requestOrNotify } from '../app/bridge.js';
-import { captureEditor, type PrefillFn } from './capture/editor.capture.js';
+import { captureEditor } from './capture/editor.capture.js';
 import { captureTerminal } from './capture/terminal.capture.js';
 import { captureExplorerFile } from './capture/explorer.capture.js';
-
-/** Engine prefill as a user action (toasts on error). */
-const prefill: PrefillFn = p => requestOrNotify('artifact.prefill', p);
 
 /** Byte ceiling for an Explorer capture — refused before the file is read. */
 const MAX_CAPTURE_BYTES = 512 * 1024;
@@ -169,7 +165,7 @@ export function registerCreateSurfaceCommands(context: vscode.ExtensionContext):
             commandId,
             (uri?: vscode.Uri) => {
                 // The session vault is engine-selected (Obsidian vaults only) — no `.obsidian` re-check here.
-                if (!getVaultPath()) { return; }
+                if (!getSessionVault()) { return; }
 
                 // No index can be created from here. Opening the plain form would
                 // create an ordinary artifact instead, so the id does nothing.
@@ -243,7 +239,7 @@ async function resolveCapture(
         return captureEditor(
             { text: editor.document.getText(editor.selection), languageId: editor.document.languageId },
             type,
-            prefill,
+            prefillNote,
         );
     }
 
@@ -255,7 +251,7 @@ async function resolveCapture(
             // selection into the clipboard, which the capture then restores.
             copySelection:    async () => { await vscode.commands.executeCommand('workbench.action.terminal.copySelection'); },
             hasActiveTerminal: () => vscode.window.activeTerminal !== undefined,
-        }, type, prefill);
+        }, type, prefillNote);
     }
 
     if (surface === 'explorer') {
@@ -305,6 +301,6 @@ async function captureExplorerUri(
     return captureExplorerFile(
         { fileName: path.basename(uri.fsPath), contents: doc.getText(), languageId: doc.languageId },
         type,
-        prefill,
+        prefillNote,
     );
 }

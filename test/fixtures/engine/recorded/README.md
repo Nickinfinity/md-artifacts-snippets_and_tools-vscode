@@ -2,7 +2,7 @@
 
 Replies recorded from the pinned engine (`/Users/nick/.local/mda-v0.14.0/bin/mda`, `v0.14.0`, protocol 2.4). **Never edit by hand.** Re-record: `npm run compile && MDA_BIN=<pinned> node test/fixtures/engine/recorded/record.mjs`. Entries marked "engine-converted once" were older-format sources that the engine re-emitted once; they are now plain `md` entries holding those engine bytes.
 
-Load through `test/recorded.ts`: `recordedSource(name)` (bytes), `recordedRead(name)` (`artifact.read` reply; adapt with `toParsedArtifactFile(read, "/v")`), `recordedReadsByHash()` (the fake engine lookup), `recordedVarsList()`.
+Load through `test/recorded.ts`: `recordedSource(name)` (bytes), `recordedRead(name)` (`artifact.read` reply; adapt with `FakeArtifacts.parse(read, "/v")`), `recordedReadsByHash()` (the fake engine lookup), `recordedVarsList()`.
 
 Paths are unique per recording; a test may serve the bytes at any path (lookup is by content hash). Engine reads hold **declared defaults only**: a token without a default is not in `vars`.
 

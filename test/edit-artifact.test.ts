@@ -1,8 +1,8 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { artifactToFormModel } from '../src/commands/create-prefill.helpers.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { artifactToFormModel } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 
 /**
@@ -19,7 +19,7 @@ suite('edit mode — artifact → form model', () => {
 
     /** The pinned engine's `artifact.read` of a recorded source, as the edit command adapts it. */
     function parse(name: string) {
-        return toParsedArtifactFile(recordedRead(name), '/v');
+        return FakeArtifacts.parse(recordedRead(name), '/v');
     }
 
     test('a single-block snippet round-trips through the form model', () => {
@@ -180,7 +180,7 @@ suite('edit command — boundaries', () => {
         // The command is callable by any extension, and the path it is given is
         // later written by save-in-place and trash-deleted by Delete Artifact.
         const guardAt = commandSource.indexOf('toVaultPath(');
-        const readAt  = commandSource.indexOf("'artifact.read'");
+        const readAt  = commandSource.indexOf('readNoteOrNotify(');
         assert.ok(guardAt > 0, 'no containment check on the edit path');
         assert.ok(readAt > 0, 'the edit command no longer reads through the engine');
         assert.ok(guardAt < readAt, 'the file is read before containment is checked');
@@ -195,7 +195,5 @@ suite('edit command — boundaries', () => {
     test('no lossy-edit refusal: flagged and index files open in the form (W-UI a)', () => {
         const strip = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
         assert.ok(!strip(commandSource).includes('unsupportedEditReason'), 'the command still gates on the stale refusal');
-        const helpers = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'commands', 'create-prefill.helpers.ts'), 'utf8');
-        assert.ok(!strip(helpers).includes('export function unsupportedEditReason'), 'the stale refusal still exists');
     });
 });

@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import { captureTerminal, type TerminalCaptureBag } from '../src/commands/capture/terminal.capture.js';
 import type { PrefillFn } from '../src/commands/capture/editor.capture.js';
-import type { EngineModel } from '../src/types/engine.types.js';
+import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
 
 /**
  * Unit tests for `captureTerminal` (VSX-210). Pure over an injected bag — no
@@ -35,8 +35,9 @@ function makeFakeBag(opts: {
     return bag;
 }
 
-const model = (code: string, language = ''): EngineModel => ({ artifactType: 'Command', blocks: [{ code, language }] });
-/** Echoes the sent text back as the engine's model (language rules are engine-owned: op cases `terminal`, `terminal_hidden`). */
+const model = (code: string, language = ''): Partial<ArtifactFormModel> =>
+    ({ artifactType: 'Command', blocks: [{ heading: '', description: '', code, language, vars: [] }] });
+/** Echoes the sent text back as the form's model (language rules are engine-owned: op cases `terminal`, `terminal_hidden`). */
 const echo: PrefillFn = async p => model(p.text);
 
 suite('captureTerminal', () => {
@@ -82,11 +83,11 @@ suite('captureTerminal', () => {
         assert.strictEqual(await captureTerminal(bag, 'Command', echo), undefined);
     });
 
-    test('sends exactly {source:terminal, type, text}', async () => {
+    test('sends exactly {from:terminal, type, text}', async () => {
         const sent: unknown[] = [];
         const bag = makeFakeBag({ clipboard: 'ls', hasActiveTerminal: false });
         await captureTerminal(bag, 'AIPrompt', async p => { sent.push(p); return model('ls', 'markdown'); });
-        assert.deepStrictEqual(sent, [{ source: 'terminal', type: 'AIPrompt', text: 'ls' }]);
+        assert.deepStrictEqual(sent, [{ from: 'terminal', type: 'AIPrompt', text: 'ls' }]);
     });
 
     test('clipboard restored even when prefill fails (throws or refuses)', async () => {

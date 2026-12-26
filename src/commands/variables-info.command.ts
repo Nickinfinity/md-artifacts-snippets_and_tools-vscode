@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import { getVaultRootUri } from '../services/config.service.js';
-import { getVarsFileShape } from '../services/varset.service.js';
+import { getVaultRootUri } from '../app/bridge.js';
+import { getVarsFileShape } from '../app/bridge.services.js';
 import { openInfoPanel } from '../ui/panels/infoPanel/infoPanel.js';
 import { VIEW_INFO_COMMAND_ID, resolveTarget, defaultIO, type CommandIO, type ResolvedTarget } from './variables.command.helpers.js';
 import type { InfoField, InfoModel, InfoSection } from '../types/info.types.js';

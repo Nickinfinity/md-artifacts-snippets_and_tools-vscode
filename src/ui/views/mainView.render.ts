@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getCreateFormTypes, getBrowseTypes, getEntry } from '../../services/artifact-type-config.service.js';
+import { getBrowseTypes, getCreateFormTypes, getEntry } from '../../app/bridge.services.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 // THE create-id scheme — same authority insert.command.ts's artifactCommandId is
 // for insert. Constructing the id inline here would be a second spelling.

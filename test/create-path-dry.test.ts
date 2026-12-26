@@ -11,7 +11,7 @@ import { ARTIFACTS } from '../src/types/constants.js';
  * and the create form's own HTML builder — is designed so that adding a new
  * `ARTIFACTS` entry needs no new branch here: every decision reads
  * `getEntry`/`getLanguageMode`/`writesWholeFile` etc. from
- * `artifact-type-config.service.ts` instead of comparing `type` against a
+ * `KindPresenter` instead of comparing `type` against a
  * literal. A `type === 'Snippet'` (or a `switch` case, or its Yoda-reversed
  * form) creeping back in is exactly the regression those services exist to
  * prevent, so it gets a source-grep test rather than a comment asserting the
@@ -117,7 +117,7 @@ const CREATE_PATH_FILES: string[] = collectTsFiles(srcRoot)
 
 /**
  * Whether `filePath` is one of the two paths this guard exempts:
- * `artifact-type-config.service.ts` (the accessor layer these branches must
+ * `KindPresenter` (the accessor layer these branches must
  * route through instead) and anything under `src/types/` (plain data, not
  * behaviour).
  *
@@ -125,11 +125,11 @@ const CREATE_PATH_FILES: string[] = collectTsFiles(srcRoot)
  * @returns `true` when `filePath` is exempt from the scan.
  *
  * @example
- * isExempt('/repo/src/services/artifact-type-config.service.ts'); // → true
+ * isExempt('/repo/src/kinds/kind-presenter.ts'); // → true
  */
 function isExempt(filePath: string): boolean {
     const normalized = filePath.split(path.sep).join('/');
-    return normalized.endsWith('/artifact-type-config.service.ts') || normalized.includes('/types/');
+    return normalized.endsWith('/kinds/kind-presenter.ts') || normalized.includes('/types/');
 }
 
 /**
@@ -215,7 +215,7 @@ function findTypeLiteralViolations(files: string[]): TypeLiteralViolation[] {
  * Correct fix (not done here — no human UI verification behind a close-out
  * wave change to shared form code): move the per-type field set onto the
  * `ARTIFACTS` entry's `form` config and read it through
- * `artifact-type-config.service.ts`, the way every other create-path decision
+ * `KindPresenter`, the way every other create-path decision
  * already does.
  *
  * This list is an exact-match target, not a ceiling: a third violation

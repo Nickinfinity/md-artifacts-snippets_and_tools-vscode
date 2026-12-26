@@ -4,9 +4,9 @@ import * as path from 'node:path';
 import { CODE_BLOCK_MIN_LINES } from '../src/types/constants.js';
 import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
 import { renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
-import { renderCodeRowsHtml } from '../src/services/render.service.js';
 
 /**
  * Binds the preview's client script to the buttons the preview actually renders.
@@ -22,7 +22,7 @@ import { renderCodeRowsHtml } from '../src/services/render.service.js';
  */
 /** The rendered preview document for a minimal single-block artifact. */
 function renderedHtml(): string {
-    const parsed = toParsedArtifactFile(recordedRead('buttons-1'), '/v');
+    const parsed = FakeArtifacts.parse(recordedRead('buttons-1'), '/v');
     return renderPreviewHtml(
         parsed,
         renderCodeRowsHtml(parsed.code, 'typescript'),
@@ -35,7 +35,7 @@ function renderedHtml(): string {
 
 /** The rendered preview document for a minimal single-block artifact carrying one `<VK-xxx>` var. */
 function renderedHtmlWithVars(): string {
-    const parsed = toParsedArtifactFile(recordedRead('buttons-2'), '/v');
+    const parsed = FakeArtifacts.parse(recordedRead('buttons-2'), '/v');
     return renderPreviewHtml(
         parsed,
         renderCodeRowsHtml(parsed.code, 'typescript'),

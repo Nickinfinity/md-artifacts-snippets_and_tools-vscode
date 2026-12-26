@@ -1,9 +1,7 @@
 import * as vscode from 'vscode';
-import { getVaultRootUri } from '../services/config.service.js';
-import { resolveInVault } from '../engine/adapt.js';
-import { handleWriteError, sendWrite } from '../app/bridge.js';
+import { getVaultRootUri, handleWriteError, sendWrite } from '../app/bridge.js';
+import { resolveInVault, subSetLabel } from '../app/bridge.services.js';
 import { openVarsEditForm } from './open-vars-edit.helpers.js';
-import { subSetLabel } from '../services/varset.service.js';
 import type { SubsetRef } from '../types/engine.types.js';
 import type { VariableNode, VariablesViewProvider } from '../ui/views/variablesView.provider.js';
 import {

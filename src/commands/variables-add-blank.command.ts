@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getVaultRootUri } from '../services/config.service.js';
+import { getVaultRootUri } from '../app/bridge.js';
 import { ADD_TO_BLANK_COMMAND_ID, defaultIO, type CommandIO } from './variables.command.helpers.js';
 import { handleAddVar, handleNewSubSet } from './variables.command.js';
 import type { VariableNode, VariablesViewProvider } from '../ui/views/variablesView.provider.js';

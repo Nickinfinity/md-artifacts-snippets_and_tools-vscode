@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
-import { getEngine, onVaultChanged, requestOrNotify } from '../../../app/bridge.js';
-import { toParsedArtifactFile, toVaultPath } from '../../../engine/adapt.js';
+import { getEngine, getVaultRootUri, onVaultChanged, readNote, requestOrNotify } from '../../../app/bridge.js';
+import { forcesSingleBlock, getTypeForDir, opensForEdit, toVaultPath } from '../../../app/bridge.services.js';
 import type { BlockRef } from './preview.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
@@ -11,8 +11,6 @@ import { PreviewPanelController, blockAsArtifact } from './preview.js';
 import { getMainViewProvider, type MainViewProvider } from '../../views/mainView.provider.js';
 import { ensureView } from '../../views/mainView.preview.js';
 import type { InvocationSurface } from './preview.helpers.js';
-import { getVaultRootUri } from '../../../services/config.service.js';
-import { forcesSingleBlock, getTypeForDir, opensForEdit } from '../../../services/artifact-type-config.service.js';
 import { resolveDestination } from '../destFolderPicker.panel.js';
 import { MultiIndexRunner } from './multiIndex.js';
 import { chooseStepDestination } from './multiIndex.dest.js';
@@ -345,7 +343,7 @@ class ArtifactNavigator {
         if (hit) { out.appendLine(`[parse] cache hit ${relPath}`); return hit; }
         try {
             // Background read: catch-all, no toast.
-            const parsed = toParsedArtifactFile(await getEngine().request('artifact.read', { path: relPath }), this.vaultRoot);
+            const parsed = await readNote(relPath);
             this.parseCache.set(relPath, parsed);
             out.appendLine(`[parse] OK "${parsed.frontmatter.title ?? parsed.fileName}" vars=${parsed.vars.length}`);
             return parsed;

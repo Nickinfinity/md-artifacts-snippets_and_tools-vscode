@@ -349,8 +349,7 @@ let activeProvider: MainViewProvider | undefined;
  * Records the provider `extension.ts` registered, so code that cannot receive
  * it as a parameter can still reach the pane.
  *
- * Mirrors `varsetPicker.panel.ts`'s `getVarSetScanner()` — the repo's existing
- * idiom for one shared instance reachable without threading it through every
+ * One shared instance reachable without threading it through every
  * signature (the picker is reached via `openArtifactPicker`, whose six
  * parameters are mirrored at four call sites).
  *

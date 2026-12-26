@@ -1,20 +1,9 @@
 import * as assert from 'node:assert';
-import {
-    getAllTypes,
-    getEntry,
-    getFormConfig,
-    getLanguageMode,
-    getDefaultLanguage,
-    getTypeSingular,
-    canMultiBlock,
-    getCreateFormTypes,
-    writesWholeFile,
-    forcesSingleBlock,
-    opensForEdit,
-    getBrowseTypes,
-} from '../src/services/artifact-type-config.service.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
 import { ARTIFACTS } from '../src/types/constants.js';
 import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
+
+const kinds = new KindPresenter(ARTIFACTS);
 
 /**
  * Unit tests for the per-type form-config helper service.
@@ -24,13 +13,13 @@ import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
  * is data-driven — adding a new createForm type should require only a
  * `constants.ts` change, never a code change here or downstream.
  */
-suite('artifact-type-config.service', () => {
+suite('KindPresenter', () => {
 
     // ── getFormConfig ────────────────────────────────────────────────────────
 
     suite('getFormConfig', () => {
         test('snippet returns its form object', () => {
-            const cfg = getFormConfig('Snippet');
+            const cfg = kinds.getFormConfig('Snippet');
             assert.strictEqual(cfg.language.mode, 'free');
             assert.strictEqual(cfg.language.default, '');
             assert.strictEqual(cfg.label.singular, 'snippet');
@@ -38,7 +27,7 @@ suite('artifact-type-config.service', () => {
         });
 
         test('command returns its form object', () => {
-            const cfg = getFormConfig('Command');
+            const cfg = kinds.getFormConfig('Command');
             assert.strictEqual(cfg.language.mode, 'locked');
             assert.strictEqual(cfg.language.default, 'bash');
             assert.strictEqual(cfg.label.singular, 'command');
@@ -46,7 +35,7 @@ suite('artifact-type-config.service', () => {
         });
 
         test('agent returns its form object (create-form-enabled, D4)', () => {
-            const cfg = getFormConfig('AIAgentsConfig');
+            const cfg = kinds.getFormConfig('AIAgentsConfig');
             assert.strictEqual(cfg.language.mode, 'free');
             assert.strictEqual(cfg.language.default, '');
             assert.strictEqual(cfg.label.singular, 'agent config');
@@ -54,18 +43,18 @@ suite('artifact-type-config.service', () => {
         });
 
         test('template returns its form object (Templates-as-files)', () => {
-            const cfg = getFormConfig('Template');
+            const cfg = kinds.getFormConfig('Template');
             assert.strictEqual(cfg.language.mode, 'free');
             assert.strictEqual(cfg.label.singular, 'template');
             assert.strictEqual(cfg.multiBlock, false);
         });
 
         test('variables throws (own save-as flow)', () => {
-            assert.throws(() => getFormConfig('Variables'), /Variables/);
+            assert.throws(() => kinds.getFormConfig('Variables'), /Variables/);
         });
 
         test('unknown type throws', () => {
-            assert.throws(() => getFormConfig('bogus' as ArtifactType));
+            assert.throws(() => kinds.getFormConfig('bogus' as ArtifactType));
         });
     });
 
@@ -73,19 +62,19 @@ suite('artifact-type-config.service', () => {
 
     suite('getLanguageMode', () => {
         test('snippet === free', () => {
-            assert.strictEqual(getLanguageMode('Snippet'), 'free');
+            assert.strictEqual(kinds.getLanguageMode('Snippet'), 'free');
         });
 
         test('command === locked', () => {
-            assert.strictEqual(getLanguageMode('Command'), 'locked');
+            assert.strictEqual(kinds.getLanguageMode('Command'), 'locked');
         });
 
         test('agent === free (create-form-enabled, D4)', () => {
-            assert.strictEqual(getLanguageMode('AIAgentsConfig'), 'free');
+            assert.strictEqual(kinds.getLanguageMode('AIAgentsConfig'), 'free');
         });
 
         test('throws for non-create-form type', () => {
-            assert.throws(() => getLanguageMode('Variables'));
+            assert.throws(() => kinds.getLanguageMode('Variables'));
         });
     });
 
@@ -93,15 +82,15 @@ suite('artifact-type-config.service', () => {
 
     suite('getDefaultLanguage', () => {
         test('snippet === "" (plain text)', () => {
-            assert.strictEqual(getDefaultLanguage('Snippet'), '');
+            assert.strictEqual(kinds.getDefaultLanguage('Snippet'), '');
         });
 
         test('command === "bash"', () => {
-            assert.strictEqual(getDefaultLanguage('Command'), 'bash');
+            assert.strictEqual(kinds.getDefaultLanguage('Command'), 'bash');
         });
 
         test('throws for non-create-form type', () => {
-            assert.throws(() => getDefaultLanguage('Variables'));
+            assert.throws(() => kinds.getDefaultLanguage('Variables'));
         });
     });
 
@@ -109,15 +98,15 @@ suite('artifact-type-config.service', () => {
 
     suite('getTypeSingular', () => {
         test('snippet === "snippet"', () => {
-            assert.strictEqual(getTypeSingular('Snippet'), 'snippet');
+            assert.strictEqual(kinds.getTypeSingular('Snippet'), 'snippet');
         });
 
         test('command === "command"', () => {
-            assert.strictEqual(getTypeSingular('Command'), 'command');
+            assert.strictEqual(kinds.getTypeSingular('Command'), 'command');
         });
 
         test('throws for non-create-form type', () => {
-            assert.throws(() => getTypeSingular('Variables'));
+            assert.throws(() => kinds.getTypeSingular('Variables'));
         });
     });
 
@@ -125,19 +114,19 @@ suite('artifact-type-config.service', () => {
 
     suite('canMultiBlock', () => {
         test('snippet === true', () => {
-            assert.strictEqual(canMultiBlock('Snippet'), true);
+            assert.strictEqual(kinds.canMultiBlock('Snippet'), true);
         });
 
         test('command === true', () => {
-            assert.strictEqual(canMultiBlock('Command'), true);
+            assert.strictEqual(kinds.canMultiBlock('Command'), true);
         });
 
         test('agent === true (D4)', () => {
-            assert.strictEqual(canMultiBlock('AIAgentsConfig'), true);
+            assert.strictEqual(kinds.canMultiBlock('AIAgentsConfig'), true);
         });
 
         test('throws for non-create-form type', () => {
-            assert.throws(() => canMultiBlock('Variables'));
+            assert.throws(() => kinds.canMultiBlock('Variables'));
         });
     });
 
@@ -149,7 +138,7 @@ suite('artifact-type-config.service', () => {
         // ARTIFACTS[*].createForm === true. Adding a new createForm type
         // anywhere must extend the result automatically.
         test('returns exactly [AIAgentsConfig, AIPrompt, Snippet, Command, Template] (order-insensitive)', () => {
-            const sorted = [...getCreateFormTypes()].sort();
+            const sorted = [...kinds.getCreateFormTypes()].sort();
             assert.deepStrictEqual(sorted, ['AIAgentsConfig', 'AIPrompt', 'Command', 'Snippet', 'Template']);
         });
     });
@@ -160,17 +149,17 @@ suite('artifact-type-config.service', () => {
         // Single source for the Explorer "Create File" flow — both the preview
         // label and the insert handler branch on it, so they cannot disagree.
         test('template writes a whole file', () => {
-            assert.strictEqual(writesWholeFile('Template'), true);
+            assert.strictEqual(kinds.writesWholeFile('Template'), true);
         });
 
         test('agent writes a whole file (target:-named config)', () => {
-            assert.strictEqual(writesWholeFile('AIAgentsConfig'), true);
+            assert.strictEqual(kinds.writesWholeFile('AIAgentsConfig'), true);
         });
 
         test('cursor-insert / terminal types do not', () => {
-            assert.strictEqual(writesWholeFile('Snippet'), false);
-            assert.strictEqual(writesWholeFile('Command'), false);
-            assert.strictEqual(writesWholeFile('Variables'), false);
+            assert.strictEqual(kinds.writesWholeFile('Snippet'), false);
+            assert.strictEqual(kinds.writesWholeFile('Command'), false);
+            assert.strictEqual(kinds.writesWholeFile('Variables'), false);
         });
 
         /**
@@ -181,7 +170,7 @@ suite('artifact-type-config.service', () => {
          */
         test('answers exactly what ARTIFACTS.writesFile declares, for every type', () => {
             for (const entry of ARTIFACTS) {
-                assert.strictEqual(writesWholeFile(entry.type), entry.writesFile === true,
+                assert.strictEqual(kinds.writesWholeFile(entry.type), entry.writesFile === true,
                     `writesWholeFile('${entry.type}') disagrees with its ARTIFACTS.writesFile flag`);
             }
         });
@@ -196,13 +185,13 @@ suite('artifact-type-config.service', () => {
         // which is the whole reason the flag exists rather than two lists.
 
         test('Variables opens for edit', () => {
-            assert.strictEqual(opensForEdit('Variables'), true);
+            assert.strictEqual(kinds.opensForEdit('Variables'), true);
         });
 
         test('insert types do not open for edit', () => {
-            assert.strictEqual(opensForEdit('Snippet'), false);
-            assert.strictEqual(opensForEdit('Command'), false);
-            assert.strictEqual(opensForEdit('Template'), false);
+            assert.strictEqual(kinds.opensForEdit('Snippet'), false);
+            assert.strictEqual(kinds.opensForEdit('Command'), false);
+            assert.strictEqual(kinds.opensForEdit('Template'), false);
         });
 
         /**
@@ -219,9 +208,9 @@ suite('artifact-type-config.service', () => {
          * these two assert.
          */
         test('getBrowseTypes excludes Variables, concretely', () => {
-            assert.ok(!getBrowseTypes().includes('Variables'),
+            assert.ok(!kinds.getBrowseTypes().includes('Variables'),
                 'Variables is in the browse list — the Open list would offer it, against D-11');
-            assert.strictEqual(getBrowseTypes().length, getAllTypes().length - 1,
+            assert.strictEqual(kinds.getBrowseTypes().length, kinds.getAllTypes().length - 1,
                 'exactly one type should be excluded from browse today');
         });
 
@@ -233,15 +222,15 @@ suite('artifact-type-config.service', () => {
          */
         test('answers exactly what ARTIFACTS.opensForEdit declares, for every type', () => {
             for (const entry of ARTIFACTS) {
-                assert.strictEqual(opensForEdit(entry.type), entry.opensForEdit === true,
+                assert.strictEqual(kinds.opensForEdit(entry.type), entry.opensForEdit === true,
                     `opensForEdit('${entry.type}') disagrees with its ARTIFACTS.opensForEdit flag`);
             }
         });
 
         test('every browse type is a real type, and none opens for edit', () => {
-            for (const type of getBrowseTypes()) {
-                assert.ok(getAllTypes().includes(type), `${type} is not a declared artifact type`);
-                assert.strictEqual(opensForEdit(type), false, `${type} opens for edit but is in the browse list`);
+            for (const type of kinds.getBrowseTypes()) {
+                assert.ok(kinds.getAllTypes().includes(type), `${type} is not a declared artifact type`);
+                assert.strictEqual(kinds.opensForEdit(type), false, `${type} opens for edit but is in the browse list`);
             }
         });
     });
@@ -252,25 +241,25 @@ suite('artifact-type-config.service', () => {
         // Non-throwing sibling of canMultiBlock — the picker asks it about every
         // parsed file, including types with no create form.
         test('template forces a single block (D1)', () => {
-            assert.strictEqual(forcesSingleBlock('Template'), true);
+            assert.strictEqual(kinds.forcesSingleBlock('Template'), true);
         });
 
         test('multi-block-capable types do not', () => {
-            assert.strictEqual(forcesSingleBlock('AIAgentsConfig'), false);
-            assert.strictEqual(forcesSingleBlock('Snippet'), false);
-            assert.strictEqual(forcesSingleBlock('Command'), false);
+            assert.strictEqual(kinds.forcesSingleBlock('AIAgentsConfig'), false);
+            assert.strictEqual(kinds.forcesSingleBlock('Snippet'), false);
+            assert.strictEqual(kinds.forcesSingleBlock('Command'), false);
         });
 
         test('a type with no form config answers false instead of throwing', () => {
             // canMultiBlock('Variables') throws; navigation code must not need a try/catch.
-            assert.strictEqual(forcesSingleBlock('Variables'), false);
+            assert.strictEqual(kinds.forcesSingleBlock('Variables'), false);
         });
 
         /** Drift guard: it is the inverse of the same `form.multiBlock` flag. */
         test('mirrors ARTIFACTS.form.multiBlock for every create-form type', () => {
             for (const entry of ARTIFACTS) {
                 if (entry.form === undefined) { continue; }
-                assert.strictEqual(forcesSingleBlock(entry.type), !entry.form.multiBlock,
+                assert.strictEqual(kinds.forcesSingleBlock(entry.type), !entry.form.multiBlock,
                     `forcesSingleBlock('${entry.type}') disagrees with its form.multiBlock flag`);
             }
         });
@@ -286,26 +275,34 @@ suite('artifact-type-config.service', () => {
          */
         test('returns the matching entry for every declared type', () => {
             for (const entry of ARTIFACTS) {
-                assert.strictEqual(getEntry(entry.type), entry,
+                assert.strictEqual(kinds.getEntry(entry.type), entry,
                     `getEntry('${entry.type}') did not return its ARTIFACTS entry`);
             }
         });
 
         test('exposes dir and name for a create-form type', () => {
-            assert.strictEqual(getEntry('Snippet').dir, 'Snippets');
-            assert.strictEqual(getEntry('Command').dir, 'Commands');
+            assert.strictEqual(kinds.getEntry('Snippet').dir, 'Snippets');
+            assert.strictEqual(kinds.getEntry('Command').dir, 'Commands');
         });
 
         test('works for non-create-form types too (unlike getFormConfig)', () => {
-            assert.strictEqual(getEntry('Variables').dir, 'Variables');
-            assert.strictEqual(getEntry('AIAgentsConfig').dir, 'AIAgentsConf');
+            assert.strictEqual(kinds.getEntry('Variables').dir, 'Variables');
+            assert.strictEqual(kinds.getEntry('AIAgentsConfig').dir, 'AIAgentsConf');
         });
 
         test('throws on an unknown type rather than returning undefined', () => {
             assert.throws(
-                () => getEntry('nope' as ArtifactType),
+                () => kinds.getEntry('nope' as ArtifactType),
                 /Unknown artifact type: nope/,
             );
+        });
+    });
+
+    suite('the table', () => {
+        test('answers from the table it was built with', () => {
+            const own = new KindPresenter(ARTIFACTS.filter(e => e.type === 'Command'));
+            assert.deepStrictEqual(own.getAllTypes(), ['Command']);
+            assert.throws(() => own.getEntry('Snippet'), /Unknown artifact type: Snippet/);
         });
     });
 
@@ -316,13 +313,13 @@ suite('artifact-type-config.service', () => {
          * getAllTypes() // → ['Snippet', 'AIAgentsConfig', 'Command', 'Template', 'Variables']
          */
         test('returns every declared type in declaration order', () => {
-            assert.deepStrictEqual(getAllTypes(), ARTIFACTS.map(e => e.type));
+            assert.deepStrictEqual(kinds.getAllTypes(), ARTIFACTS.map(e => e.type));
         });
 
         test('includes non-create-form types', () => {
-            assert.ok(getAllTypes().includes('Variables'));
-            assert.ok(getAllTypes().includes('AIAgentsConfig'));
-            assert.ok(getAllTypes().includes('Template'));
+            assert.ok(kinds.getAllTypes().includes('Variables'));
+            assert.ok(kinds.getAllTypes().includes('AIAgentsConfig'));
+            assert.ok(kinds.getAllTypes().includes('Template'));
         });
     });
 });

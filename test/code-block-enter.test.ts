@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
 import { buildCodeBlockHtml } from '../src/ui/panels/artifactPicker/codeBlock.js';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
-import { renderCodeRowsHtml } from '../src/services/render.service.js';
+import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
 import { makeWebviewDom } from './webview-dom-harness.js';
 
 /**

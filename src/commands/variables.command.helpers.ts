@@ -1,9 +1,6 @@
 import * as vscode from 'vscode';
-import { requestOrNotify, sendWrite, type WriteMethod } from '../app/bridge.js';
-import { toParsedArtifactFile, toVaultPath } from '../engine/adapt.js';
-import { engineMeta } from '../engine/model.js';
-import { getEntry } from '../services/artifact-type-config.service.js';
-import { extractSubSets, getVarsFileShape } from '../services/varset.service.js';
+import { readNoteOrNotify, sendWrite, type WriteMethod } from '../app/bridge.js';
+import { extractSubSets, getEntry, getVarsFileShape, toVaultPath } from '../app/bridge.services.js';
 import type { EngineParams, SubsetRef } from '../types/engine.types.js';
 import type { VarSubSet } from '../types/varset.types.js';
 import type { ParsedArtifactFile, ParsedVar } from '../types/parsed-artifact.types.js';
@@ -340,14 +337,8 @@ export async function resolveTarget(
         io.showError(vscode.l10n.t('MD Artifacts: "{0}" is outside the Variables directory.', filePath));
         return undefined;
     }
-    const read = await requestOrNotify('artifact.read', { path: relPath });
-    if (!read) { return undefined; }
-    const parsed = toParsedArtifactFile(read, vaultRoot.fsPath);
-    const meta = engineMeta(parsed);
-    if (!meta) {
-        io.showError(vscode.l10n.t('MD Artifacts: could not read "{0}".', filePath));
-        return undefined;
-    }
+    const parsed = await readNoteOrNotify(relPath);
+    if (!parsed) { return undefined; }
     const subSets = extractSubSets(parsed, { includeEmpty: true });
     const subIdx = lone ? 0 : subsetIndex(node);
     // Flat files: the pane's "sub-set 0" heading is the file title, which the engine does not know.
@@ -356,7 +347,7 @@ export async function resolveTarget(
         ? { index: subIdx, heading } : undefined;
     return {
         vaultRoot, filePath, parsed, model: toFormModel(parsed), subSets, subIdx, varIdx: varIndex(node),
-        relPath: meta.relPath, hash: meta.hash, ...(subset ? { subset } : {}),
+        relPath: parsed.ref.path, hash: parsed.ref.hash, ...(subset ? { subset } : {}),
     };
 }
 

@@ -2,10 +2,10 @@ import * as assert from 'node:assert';
 import type * as vscode from 'vscode';
 import { useVarsEngine, recordedSource, VAULT } from './vars-engine.js';
 import { recordedRead } from './recorded.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { editPayloadToModel, variablesFileToEditPayload } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { handleEditDescription, handleEditTags, parseTagList } from '../src/commands/variables-meta.command.js';
 import type { CommandIO } from '../src/commands/variables.command.helpers.js';
-import { variablesFileToEditPayload, editPayloadToModel } from '../src/services/varset.service.js';
 import { handleVarSetFormMessage, type VarSetFormCallbacks } from '../src/ui/panels/varsetForm/varsetForm.panel.js';
 import { renderVarSetFormHtml, buildVarSetFormClientJs } from '../src/ui/panels/varsetForm/varsetForm.render.js';
 import { VariablesViewProvider, buildVariableNodes, filterVariableNodes, type VariableNode } from '../src/ui/views/variablesView.provider.js';
@@ -22,7 +22,7 @@ import type { VarsEditPayload } from '../src/types/varset.types.js';
  */
 
 const SOURCE = recordedSource('vars-with-descriptions');
-const parse = () => toParsedArtifactFile(recordedRead('vars-with-descriptions'), '/v');
+const parse = () => FakeArtifacts.parse(recordedRead('vars-with-descriptions'), '/v');
 
 suite('Variables metadata — editor round trip', () => {
     test('open → save unchanged sends the same descriptions, tags and description to artifact.update (byte round trip: engine case rs-idem-descriptions)', () => {

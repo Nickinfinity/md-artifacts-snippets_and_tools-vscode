@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import {
-	EngineRequestError, GuardedWrite, MdaClientFactory, SessionVault,
+	EngineRequestError, GuardedCreate, MdaClientFactory, SessionVault,
 	type MdaClient, type MdaClientSettings, type RequestPort,
 } from 'md-artifacts-client-lib-ts/core';
 import { IndexFeature } from 'md-artifacts-client-lib-ts/features/indexes';
@@ -24,17 +24,17 @@ import { registerVariablesMetaCommands } from '../commands/variables-meta.comman
 import { registerVariablesInfoCommand } from '../commands/variables-info.command.js';
 import { handleApplyToPreview, handleApplyToEditor, handleSaveCurrentValues, liveApplyDeps } from '../commands/variables-apply.command.js';
 import { APPLY_TO_PREVIEW_COMMAND_ID, APPLY_TO_EDITOR_COMMAND_ID, SAVE_CURRENT_VALUES_COMMAND_ID } from '../commands/variables.command.helpers.js';
-import { refreshVaultContext } from '../services/context.service.js';
-import { onPreviewTargetChanged } from '../services/preview-target.service.js';
-import { sweepOrphans } from '../services/scratch-file.service.js';
-import { getAllTypes, getEntry } from '../services/artifact-type-config.service.js';
-import { getEngineDebug, getEnginePath } from '../services/config.service.js';
+import { ContextKeys } from '../kinds/context-keys.js';
+import { NoteMapper } from '../notes/note-mapper.js';
+import { VsCommandRunner } from '../ports/command-runner.js';
+import { VaultPlaces } from '../shared/vault-places.js';
 import { MainViewProvider, setMainViewProvider } from '../ui/views/mainView.provider.js';
 import { VariablesViewProvider, type VariableNode } from '../ui/views/variablesView.provider.js';
 import { SCRATCH_SUBDIR as FORM_BLOCK_SUBDIR } from '../ui/panels/artifactForm/blockExpand.js';
 import { BLOCK_EDIT_SUBDIR } from '../ui/panels/artifactPicker/blockEditor.js';
-import { getVarSetScanner } from '../ui/panels/varsetPicker.panel.js';
+import { VariablesStore } from '../variables/variables-store.js';
 import { connectBridge } from './bridge.js';
+import { kinds, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
 import { SNIPPETS_MESSAGES } from './snippets-messages.js';
 
 /** Shown with an engine that was not found; the version is the one this extension is built against. */
@@ -49,13 +49,14 @@ type ViewHost = Pick<typeof vscode.window, 'registerWebviewViewProvider' | 'crea
  * Pattern: DTO
  *
  * @example
- * protected register({ watcher }: SnippetsParts): void { this.own(watcher.onChange(refresh)); }
+ * protected register({ contextKeys }: SnippetsParts): void { this.registerVariablesPane(contextKeys); }
  */
 type SnippetsParts = {
 	readonly client: MdaClient;
 	readonly vault: SessionVault;
-	readonly watcher: VaultWatcher;
 	readonly errors: ErrorPresenter;
+	readonly contextKeys: ContextKeys;
+	readonly variables: VariablesStore;
 	/** The opt-in contracts, asked for once; later waves hand them to their users. */
 	readonly features: {
 		readonly variables: ReturnType<VariablesFeature['create']>;
@@ -110,8 +111,8 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 
 		// ── Engine client ────────────────────────────────────────────────────────
 		const settings: MdaClientSettings = {
-			enginePath: getEnginePath(), searchPath: process.env['PATH'], platform: process.platform,
-			debug: getEngineDebug(), requiredKinds: getAllTypes(), log,
+			enginePath: settingsStore.enginePath(), searchPath: process.env['PATH'], platform: process.platform,
+			debug: settingsStore.engineDebug(), requiredKinds: kinds.getAllTypes(), log,
 		};
 		if (settings.debug === 'trace') {
 			void notifier.error(vscode.l10n.t('Engine trace output may contain secrets (file contents, variable values).'));
@@ -125,39 +126,46 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		const watcher = this.own(new VaultWatcher(vault));
 		const confirm = new VsConfirmPrompt();
 		const conflicts = new ModalConflictPrompt(confirm);
-		const writes = new GuardedWrite(conflicts, errors);
-
-		// Before any view is registered: the views and commands ask the engine through the bridge.
-		const port = client.use<RequestPort>({ create: raw => raw });
-		this.own(connectBridge({ port, vault, watcher, catalog, errors, confirm, conflicts, writes }));
+		const writes = new GuardedCreate(client.artifacts, conflicts, errors);
 
 		const features = {
 			variables: client.use(new VariablesFeature()),
 			rendering: client.use(new RenderingFeature()),
 			indexes: client.use(new IndexFeature()),
 		};
-		return { client, vault, watcher, errors, features };
+
+		// ── Shared services ──────────────────────────────────────────────────────
+		const places = new VaultPlaces(vault, log);
+		const notes = new NoteMapper(places, variableMapper);
+		const contextKeys = new ContextKeys(client.types, new VsCommandRunner(vscode.commands), kinds);
+		// It listens to the watcher itself, before the vault is set, so the first change is not missed.
+		const variables = this.own(new VariablesStore(features.variables, watcher, places, vault, varSets));
+
+		// Before any view is registered: the views and commands ask the engine through the bridge.
+		const port = client.use<RequestPort>({ create: raw => raw });
+		this.own(connectBridge({
+			port, vault, watcher, catalog, errors, confirm, writes, notes, contextKeys, store: variables,
+			artifacts: client.artifacts, variables: features.variables, rendering: features.rendering,
+		}));
+		return { client, vault, errors, contextKeys, variables, features };
 	}
 
 	/** @inheritdoc */
-	protected register({ watcher }: SnippetsParts): void {
+	protected register({ contextKeys }: SnippetsParts): void {
 		const context = this.context;
 		this.registerCommands(context);
 		const variables = this.registerViews(context.extensionUri);
-		this.registerVariablesPane(context, variables.provider, variables.view);
+		this.registerVariablesPane(context, variables.provider, variables.view, contextKeys);
 
 		// Scratch files orphaned by a crash or hard close; each subdir is named by its owning module.
 		const storageUri = context.storageUri ?? context.globalStorageUri;
 		for (const subdir of [BLOCK_EDIT_SUBDIR, FORM_BLOCK_SUBDIR]) {
-			void sweepOrphans(storageUri, subdir);
+			void scratchFiles(storageUri).sweep(subdir);
 		}
-
-		// The engine sends no change events. Subscribed before the vault is set, so the first one is not missed.
-		this.own(watcher.onChange(() => getVarSetScanner().invalidate()));
 	}
 
 	/** @inheritdoc */
-	protected async start({ client, vault, errors }: SnippetsParts): Promise<void> {
+	protected async start({ client, vault, errors, contextKeys, variables }: SnippetsParts): Promise<void> {
 		// Nothing may escape: the base class would dispose every command.
 		let current: string | undefined;
 		try {
@@ -168,16 +176,15 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		vault.select(current);
 
 		// Awaited, or the first right-click may show no menu items.
-		await refreshVaultContext();
+		await contextKeys.refresh();
 
 		// Auto-open Settings on first use.
-		const root = vault.path;
-		if (!root) {
+		if (!vault.path) {
 			void vscode.commands.executeCommand('md-artifacts.settings');
 			return;
 		}
-		// Warms the Variables listing, with the Uri the pane passes, so it lands in the same cache slot.
-		void getVarSetScanner().scan(vscode.Uri.joinPath(vscode.Uri.file(root), getEntry('Variables').dir));
+		// Warms the listing of the Variables pane.
+		void variables.files();
 	}
 
 	/**
@@ -210,7 +217,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		this.own(new vscode.Disposable(() => setMainViewProvider(undefined)));
 		this.own(this.window.registerWebviewViewProvider(MainViewProvider.viewType, main, { webviewOptions: { retainContextWhenHidden: true } }));
 
-		// The provider is owned too: it listens to the process-wide VarSetScanner.
+		// The provider is owned too: it listens to the variables store.
 		const provider = this.own(new VariablesViewProvider());
 		// createTreeView, not registerTreeDataProvider: search writes the header description.
 		const view = this.own(this.window.createTreeView(VariablesViewProvider.viewType, { treeDataProvider: provider }));
@@ -223,10 +230,11 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 	 * @param context - The extension context.
 	 * @param provider - The tree, registered before the commands that refresh it.
 	 * @param view - Its view.
+	 * @param contextKeys - Shows *Apply to preview* while a preview is open.
 	 * @example
-	 * this.registerVariablesPane(context, provider, view);
+	 * this.registerVariablesPane(context, provider, view, contextKeys);
 	 */
-	private registerVariablesPane(context: vscode.ExtensionContext, provider: VariablesViewProvider, view: vscode.TreeView<VariableNode>): void {
+	private registerVariablesPane(context: vscode.ExtensionContext, provider: VariablesViewProvider, view: vscode.TreeView<VariableNode>, contextKeys: ContextKeys): void {
 		registerVariablesCommands(context, provider);
 		registerVariablesSearchCommands(context, provider, view);
 		registerAddToBlankCommand(context, provider);
@@ -241,9 +249,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		this.own(vscode.commands.registerCommand(SAVE_CURRENT_VALUES_COMMAND_ID,
 			() => handleSaveCurrentValues(liveApplyDeps())));
 		// The pane shows Apply-to-preview only while a preview is open.
-		this.own(new vscode.Disposable(onPreviewTargetChanged(active => {
-			void vscode.commands.executeCommand('setContext', 'md-artifacts.previewActive', active);
-		})));
+		this.own(new vscode.Disposable(previewTarget.onChanged(active => { void contextKeys.setPreviewActive(active); })));
 	}
 
 	/**
@@ -256,7 +262,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 	 * this.restart(client, settings);
 	 */
 	private restart(client: MdaClient, built: MdaClientSettings): void {
-		if (getEnginePath() !== built.enginePath || getEngineDebug() !== built.debug) {
+		if (settingsStore.enginePath() !== built.enginePath || settingsStore.engineDebug() !== built.debug) {
 			void vscode.commands.executeCommand('workbench.action.reloadWindow');
 			return;
 		}

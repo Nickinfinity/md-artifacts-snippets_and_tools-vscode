@@ -1,3 +1,5 @@
+import type { NoteLayout, NoteRef } from 'md-artifacts-client-lib-ts/core';
+
 /**
  * All recognised artifact categories in the Obsidian vault.
  * Must match the `artifactType` field written in a file's YAML frontmatter.
@@ -157,4 +159,8 @@ export interface ParsedArtifactFile {
      * on the root object are authoritative in that case.
      */
     blocks: ParsedBlock[];
+    /** Path and hash of the engine read; every write takes it. Absent in a file that no read gave. */
+    ref?: NoteRef;
+    /** Opaque: a save of this file hands it back untouched. */
+    layout?: NoteLayout;
 }

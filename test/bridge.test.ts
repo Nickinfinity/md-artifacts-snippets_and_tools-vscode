@@ -1,20 +1,33 @@
 import * as assert from 'node:assert';
-import { EngineRequestError, GuardedWrite, SessionVault } from 'md-artifacts-client-lib-ts/core';
+import { EngineRequestError, GuardedCreate, NoteRef, SessionVault } from 'md-artifacts-client-lib-ts/core';
+import { RenderingFeature } from 'md-artifacts-client-lib-ts/features/rendering';
+import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
 import { FakeEngineClient } from 'md-artifacts-client-lib-ts/testing';
 import {
 	CLIENT_MESSAGES, ErrorPresenter, MessageCatalog, ModalConflictPrompt,
 	type ConfirmPrompt, type ConfirmQuestion, type Notifier,
 } from 'md-artifacts-client-lib-ts/vscode';
 import { VARIABLES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/variables';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import {
-	confirmModal, connectBridge, engineErrorMessage, engineWarningMessage, getEngine, getSessionVault, handleWriteError,
-	notifyEngineError, onVaultChanged, requestOrNotify, sendWrite, setSessionVault, type BridgeParts,
+	confirmModal, connectBridge, createNote, engineErrorMessage, engineWarningMessage, getEngine, getSessionVault, handleWriteError,
+	notifyEngineError, onVaultChanged, requestOrNotify, sendWrite, setSessionVault, updateNote, type BridgeParts,
 } from '../src/app/bridge.js';
 import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
-import type { EngineParams } from '../src/types/engine.types.js';
+import { kinds, variableMapper, varSets } from '../src/app/bridge.services.js';
+import { ContextKeys } from '../src/kinds/context-keys.js';
+import { NoteMapper } from '../src/notes/note-mapper.js';
+import { VsCommandRunner } from '../src/ports/command-runner.js';
+import { VaultPlaces } from '../src/shared/vault-places.js';
+import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
+import { VariablesStore } from '../src/variables/variables-store.js';
+import { FakeArtifacts } from './fake-engine.js';
 
-const model = { artifactType: 'Template', title: 'x', blocks: [{ code: 'y' }] } as EngineParams<'artifact.create'>['model'];
+const model: ArtifactFormModel = {
+	artifactType: 'Template', title: 'x', description: '', tags: [],
+	blocks: [{ heading: '', description: '', language: '', code: 'y', vars: [] }],
+};
+const read = (path: string) => ({ ref: new NoteRef(path, '0') });
 const isUnavailable = (e: unknown): boolean => e instanceof EngineRequestError && e.data.code === 'client.unavailable';
 
 suite('bridge', () => {
@@ -34,7 +47,14 @@ suite('bridge', () => {
 		const conflicts = new ModalConflictPrompt(confirm);
 		const vault = new SessionVault();
 		const onChange = ((listener: () => void) => ({ dispose: vault.onChange(listener) })) as BridgeParts['watcher']['onChange'];
-		return { port, vault, watcher: { onChange }, catalog, errors, confirm, conflicts, writes: new GuardedWrite(conflicts, errors) };
+		const gateways = new FakeArtifacts(port), artifacts = gateways.gateway(), variables = new VariablesFeature().create(port);
+		const places = new VaultPlaces(vault, { write: () => undefined });
+		return {
+			port, vault, watcher: { onChange }, catalog, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
+			artifacts, variables, rendering: new RenderingFeature().create(port), notes: new NoteMapper(places, variableMapper),
+			store: new VariablesStore(variables, { onChange }, places, vault, varSets),
+			contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
+		};
 	};
 	const connect = (given = parts()): vscode.Disposable => {
 		const handle = connectBridge(given);
@@ -123,12 +143,12 @@ suite('bridge', () => {
 
 	// ── Writes: each refusal asserts the requests the engine saw ─────────────
 
-	test('conflict: modal, Reload runs onReload once, update sent once, result undefined', async () => {
+	test('conflict: modal, Reload runs onReload once, update sent once, result false', async () => {
 		engine.on('artifact.update', refuse('file.conflict', { path: 'Templates/edit.md', expected: '0', actual: 'a6' }));
 		connect();
 		let reloads = 0;
-		const r = await sendWrite('artifact.update', { path: 'Templates/edit.md', expectedHash: '0', model }, { onReload: () => { reloads++; } });
-		assert.strictEqual(r, undefined);
+		const r = await updateNote(read('Templates/edit.md'), model, { onReload: () => { reloads++; } });
+		assert.strictEqual(r, false);
 		assert.strictEqual(reloads, 1);
 		assert.strictEqual(count('artifact.update'), 1);
 		assert.deepStrictEqual(questions.map(q => q.message), ['"edit.md" changed on disk since it was opened.']);
@@ -139,7 +159,7 @@ suite('bridge', () => {
 		engine.on('artifact.update', refuse('file.conflict', { path: 'a.md' }));
 		connect();
 		let reloads = 0;
-		await sendWrite('artifact.update', { path: 'a.md', expectedHash: '0', model }, { onReload: () => { reloads++; } });
+		await updateNote(read('a.md'), model, { onReload: () => { reloads++; } });
 		assert.strictEqual(reloads, 0);
 		assert.strictEqual(count('artifact.update'), 1);
 	});
@@ -158,21 +178,22 @@ suite('bridge', () => {
 		engine.on('artifact.create', refuse('file.exists', { path: 'Templates/edit.md', actual }));
 		engine.on('artifact.update', { path: 'Templates/edit.md', hash: 'h' });
 		connect();
-		assert.deepStrictEqual(await sendWrite('artifact.create', { path: 'Templates/edit.md', model }), { path: 'Templates/edit.md', hash: 'h' });
+		assert.strictEqual(await createNote('Templates/edit.md', model), true);
 		const upd = engine.received.filter(r => r.method === 'artifact.update');
 		assert.strictEqual(upd.length, 1);
-		assert.deepStrictEqual(upd[0]?.params, { path: 'Templates/edit.md', expectedHash: actual, model });
+		const sent = engine.received.find(r => r.method === 'artifact.create')?.params as { model: unknown };
+		assert.deepStrictEqual(upd[0]?.params, { path: 'Templates/edit.md', expectedHash: actual, model: sent.model });
 		assert.deepStrictEqual(questions, [{ message: 'Overwrite "edit.md"?', action: 'Overwrite' }]);
 
 		answer = false;
-		assert.strictEqual(await sendWrite('artifact.create', { path: 'Templates/edit.md', model }), undefined);
+		assert.strictEqual(await createNote('Templates/edit.md', model), false);
 		assert.strictEqual(count('artifact.update'), 1);
 	});
 
 	test('create exists without actual: toast only, no modal, no update', async () => {
 		engine.on('artifact.create', refuse('file.exists', { path: 'Templates/edit.md' }));
 		connect();
-		await sendWrite('artifact.create', { path: 'Templates/edit.md', model });
+		await createNote('Templates/edit.md', model);
 		assert.strictEqual(questions.length, 0);
 		assert.strictEqual(toasts.length, 1);
 		assert.strictEqual(count('artifact.update'), 0);

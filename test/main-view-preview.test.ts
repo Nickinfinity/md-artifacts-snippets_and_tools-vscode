@@ -5,7 +5,7 @@ import {
     type ViewTarget,
     type MainViewPreviewState,
 } from '../src/ui/views/mainView.preview.js';
-import { renderCodeHtml, renderCodeRowsHtml } from '../src/services/render.service.js';
+import { renderCodeHtml, renderCodeRowsHtml } from '../src/app/bridge.services.js';
 import { renderMultiBlockPreviewHtml, renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 

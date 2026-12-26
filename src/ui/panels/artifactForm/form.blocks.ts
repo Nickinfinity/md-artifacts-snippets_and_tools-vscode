@@ -1,9 +1,8 @@
 import * as vscode from 'vscode';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildReorderButtons } from '../shared/reorderControls.js';
-import { labelForVar } from '../artifactPicker/preview.helpers.js';
+import { labelForVar, renderCodeRowsHtml } from '../../../app/bridge.services.js';
 import { buildCodeBlockHtml } from '../artifactPicker/codeBlock.js';
-import { renderCodeRowsHtml } from '../../../services/render.service.js';
 import { FREE_LANGUAGE_OPTIONS } from './form.helpers.js';
 import type { ArtifactFormBlock, ArtifactFormModel } from '../../../types/artifact-form.types.js';
 import type { ParsedVar } from '../../../types/parsed-artifact.types.js';

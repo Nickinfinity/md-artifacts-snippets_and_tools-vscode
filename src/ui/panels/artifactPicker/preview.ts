@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { writesWholeFile, isTerminalOnly } from '../../../services/artifact-type-config.service.js';
+import { isTerminalOnly, setPreviewTarget, writesWholeFile } from '../../../app/bridge.services.js';
 import type { BlockRef } from './preview.types.js';
 import { PreviewModeController, type SectionKey } from '../../../services/preview-mode.service.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
@@ -14,7 +14,6 @@ import { StagedEdit } from './preview.staged.js';
 import { PreviewActions } from './preview.actions.js';
 import type { PreviewCallbacks } from './preview.types.js';
 import { EDIT_ARTIFACT_COMMAND_ID } from '../../../commands/editArtifact.command.js';
-import { setPreviewTarget } from '../../../services/preview-target.service.js';
 import type { BatchOutcome } from '../../../types/multi-index.types.js';
 
 // Re-export the adapter so the navigator does not need to import preview.helpers directly.

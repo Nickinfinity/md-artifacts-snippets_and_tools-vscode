@@ -13,8 +13,7 @@ import { resolveOutputFileName } from '../../../services/template.service.js';
 import { resolveDestination } from '../destFolderPicker.panel.js';
 import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
 import { getEngine, handleWriteError, requestOrNotify } from '../../../app/bridge.js';
-import { resolveInVault, toVaultPath } from '../../../engine/adapt.js';
-import { engineMeta } from '../../../engine/model.js';
+import { resolveInVault, toVaultPath } from '../../../app/bridge.services.js';
 import type { BlockRef } from './preview.types.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import type { EngineParams } from '../../../types/engine.types.js';
@@ -102,9 +101,9 @@ const REAL_IO: CreateFileIo = {
  */
 export async function runCreateFileFlow(args: RunCreateFileFlowArgs, io: CreateFileIo = REAL_IO): Promise<CreateFileResult> {
     const { artifact, code, vars, destUri, openAfterWrite } = args;
-    const meta = engineMeta(artifact);
+    const { ref } = artifact;
     // A file that did not come from the engine has no vault path to render; unreachable via the navigator.
-    if (!meta) { return { kind: 'error' }; }
+    if (!ref) { return { kind: 'error' }; }
 
     // ── W3-c: write_file renders the vault file, so a staged edit would be silently dropped ──
     if (code !== artifact.code) {
@@ -133,9 +132,9 @@ export async function runCreateFileFlow(args: RunCreateFileFlowArgs, io: CreateF
     const fileName = await io.askFileName(defaultName);
     if (fileName === undefined) { return { kind: 'cancelled' }; }
 
-    const block = await blockIndex(meta.relPath, args.blockRef);
+    const block = await blockIndex(ref.path, args.blockRef);
     if (block === null) { return { kind: 'cancelled' }; }  // read failed, toast shown
-    const base = { path: meta.relPath, ...(block === undefined ? {} : { block }), values: vars, workspaceRoot: workspaceRoot.fsPath, destDir: rel };
+    const base = { path: ref.path, ...(block === undefined ? {} : { block }), values: vars, workspaceRoot: workspaceRoot.fsPath, destDir: rel };
 
     const written = await writeWithCollisionHandling(base, fileName, io);
     if (written === undefined) { return { kind: 'cancelled' }; }  // cancelled or errored (message already shown)

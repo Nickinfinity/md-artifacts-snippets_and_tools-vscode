@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ARTIFACTS } from '../src/types/constants.js';
-import { getCreateTypesForSurface, getIndexCapableTypes, getEntry } from '../src/services/artifact-type-config.service.js';
+import { getCreateTypesForSurface, getEntry, getIndexCapableTypes } from '../src/app/bridge.services.js';
 import type { ArtifactType } from '../src/types/parsed-artifact.types.js';
 import { resolveNls } from './nls.helpers.js';
 

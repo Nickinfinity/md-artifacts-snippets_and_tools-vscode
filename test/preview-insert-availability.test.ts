@@ -2,8 +2,8 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { renderPreviewHtml } from '../src/ui/panels/artifactPicker/preview.render.js';
-import { renderCodeRowsHtml } from '../src/services/render.service.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { renderCodeRowsHtml } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 
@@ -20,7 +20,7 @@ import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
  */
 
 function artifact(name: string): ParsedArtifactFile {
-    return toParsedArtifactFile(recordedRead(name), '/v');
+    return FakeArtifacts.parse(recordedRead(name), '/v');
 }
 
 function render(a: ParsedArtifactFile, insertAvailable: boolean): string {

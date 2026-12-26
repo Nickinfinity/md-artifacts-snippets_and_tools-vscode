@@ -1,7 +1,8 @@
 import * as assert from 'node:assert';
 import type { ParsedArtifactFile, ParsedBlock, ParsedVar } from '../src/types/parsed-artifact.types.js';
 import type { VarSubSet } from '../src/types/varset.types.js';
-import { extractSubSets } from '../src/services/varset.service.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
 
 /**
  * Unit tests for extractSubSets — flattens a `ParsedArtifactFile` into one or more
@@ -10,10 +11,6 @@ import { extractSubSets } from '../src/services/varset.service.js';
  *
  * VarSubSet shape:
  *   { heading: string, vars: ParsedVar[], sourceFile: ParsedArtifactFile }
- *
- * The function does NOT exist yet — all tests should fail until
- * src/services/varset.service.ts implements `extractSubSets` and
- * src/types/varset.types.ts exports `VarSubSet`.
  */
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
@@ -69,7 +66,7 @@ function mkArtifact(overrides: Partial<ParsedArtifactFile> = {}): ParsedArtifact
 
 // ── Test suite ────────────────────────────────────────────────────────────────
 
-suite('extractSubSets', () => {
+suite('VarSetMapper.extractSubSets', () => {
 
     // ── Multi-block files ─────────────────────────────────────────────────────
 
@@ -80,7 +77,7 @@ suite('extractSubSets', () => {
             mkBlock('Production',  mkVars(['VK-API_URL', 'VK-DB_URL'])),
         ];
         const artifact = mkArtifact({ blocks });
-        const subSets: VarSubSet[] = extractSubSets(artifact);
+        const subSets: VarSubSet[] = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         assert.strictEqual(subSets.length, 3);
         assert.strictEqual(subSets[0].heading, 'Development');
@@ -94,7 +91,7 @@ suite('extractSubSets', () => {
             mkBlock('Prod', mkVars(['VK-API_URL', 'VK-DB_URL'])),
         ];
         const artifact = mkArtifact({ blocks });
-        const subSets  = extractSubSets(artifact);
+        const subSets  = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         assert.deepStrictEqual(subSets[0].vars, mkVars(['VK-API_URL']));
         assert.deepStrictEqual(subSets[1].vars, mkVars(['VK-API_URL', 'VK-DB_URL']));
@@ -106,7 +103,7 @@ suite('extractSubSets', () => {
             mkBlock('Prod', mkVars(['VK-C'])),
         ];
         const artifact = mkArtifact({ blocks });
-        const subSets  = extractSubSets(artifact);
+        const subSets  = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         const devNames  = subSets[0].vars.map(v => v.name).sort();
         const prodNames = subSets[1].vars.map(v => v.name).sort();
@@ -122,7 +119,7 @@ suite('extractSubSets', () => {
             vars:        mkVars(['VK-API_URL', 'VK-DB_URL']),
             blocks:      [],
         });
-        const subSets = extractSubSets(artifact);
+        const subSets = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         assert.strictEqual(subSets.length, 1);
         assert.strictEqual(subSets[0].heading, 'Express API Environments');
@@ -135,7 +132,7 @@ suite('extractSubSets', () => {
             vars:        mkVars(['VK-only']),
             blocks:      [],
         });
-        const subSets = extractSubSets(artifact);
+        const subSets = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
         assert.strictEqual(subSets.length, 1);
         assert.deepStrictEqual(subSets[0].vars, mkVars(['VK-only']));
     });
@@ -149,7 +146,7 @@ suite('extractSubSets', () => {
             mkBlock('Has Vars 2', mkVars(['VK-B'])),
         ];
         const artifact = mkArtifact({ blocks });
-        const subSets  = extractSubSets(artifact);
+        const subSets  = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         assert.strictEqual(subSets.length, 2);
         const headings = subSets.map(s => s.heading);
@@ -162,7 +159,7 @@ suite('extractSubSets', () => {
             mkBlock('Prod', mkVars([])),
         ];
         const artifact = mkArtifact({ blocks });
-        const subSets  = extractSubSets(artifact);
+        const subSets  = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         assert.deepStrictEqual(subSets, []);
     });
@@ -175,7 +172,7 @@ suite('extractSubSets', () => {
             mkBlock('Prod', mkVars(['VK-B'])),
         ];
         const artifact = mkArtifact({ blocks });
-        const subSets  = extractSubSets(artifact);
+        const subSets  = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
 
         assert.strictEqual(subSets[0].sourceFile, artifact);
         assert.strictEqual(subSets[1].sourceFile, artifact);
@@ -187,7 +184,7 @@ suite('extractSubSets', () => {
             vars:        mkVars(['VK-x']),
             blocks:      [],
         });
-        const subSets = extractSubSets(artifact);
+        const subSets = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
         assert.strictEqual(subSets[0].sourceFile, artifact);
     });
 
@@ -201,7 +198,7 @@ suite('extractSubSets', () => {
             vars:        mkVars(['VK-x']),
             blocks:      [],
         });
-        const subSets = extractSubSets(artifact);
+        const subSets = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
         assert.strictEqual(subSets.length, 1);
         assert.ok(subSets[0].heading.length > 0, 'heading must be non-empty');
     });
@@ -213,8 +210,21 @@ suite('extractSubSets', () => {
             vars:        [],
             blocks:      [],
         });
-        const subSets = extractSubSets(artifact);
+        const subSets = new VarSetMapper(new VariableMapper()).extractSubSets(artifact);
         assert.deepStrictEqual(subSets, []);
+    });
+
+    test('includeEmpty keeps a ## sub-set without vars', () => {
+        const artifact = mkArtifact({ blocks: [mkBlock('Dev', [])] });
+        assert.deepStrictEqual(new VarSetMapper(new VariableMapper()).extractSubSets(artifact, { includeEmpty: true }).map(s => s.heading), ['Dev']);
+    });
+
+    test('subSetLabel: heading, else the title, else the file name', () => {
+        const mapper = new VarSetMapper(new VariableMapper());
+        const sourceFile = mkArtifact({ frontmatter: { artifactType: 'Variables' } });
+        assert.strictEqual(mapper.subSetLabel({ heading: 'Dev', vars: [], sourceFile }), 'Dev');
+        assert.strictEqual(mapper.subSetLabel({ heading: '', vars: [], sourceFile: mkArtifact() }), 'Test Variable Set');
+        assert.strictEqual(mapper.subSetLabel({ heading: '', vars: [], sourceFile }), 'test');
     });
 
 });

@@ -5,7 +5,7 @@ import { MainViewProvider } from '../src/ui/views/mainView.provider.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import { PreviewPanelController } from '../src/ui/panels/artifactPicker/preview.js';
 import { ensureView, type MainViewPreviewState } from '../src/ui/views/mainView.preview.js';
-import { getPreviewTarget } from '../src/services/preview-target.service.js';
+import { getPreviewTarget } from '../src/app/bridge.services.js';
 
 /** A minimal single-block artifact whose code renders visible `.code-line-row`s. */
 function fakeArtifact(): ParsedArtifactFile {

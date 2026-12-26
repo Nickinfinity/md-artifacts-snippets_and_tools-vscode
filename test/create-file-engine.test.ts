@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { NoteRef } from 'md-artifacts-client-lib-ts/core';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -17,12 +18,12 @@ import type { EngineArtifact, EngineErrorData } from '../src/types/engine.types.
 const CASES = path.join(__dirname, '../../test/fixtures/engine/op-cases/artifact.write_file');
 const caseJson = (n: string): { params: Record<string, string> } => JSON.parse(fs.readFileSync(path.join(CASES, `${n}.json`), 'utf8'));
 
-/** A Template as the navigator holds it after `toParsedArtifactFile`. */
+/** A Template as the navigator holds it after a read. */
 function template(over: Partial<ParsedArtifactFile> = {}): ParsedArtifactFile {
     return {
         filePath: '/v/Templates/component.md', fileName: 'component', relativePath: 'component.md',
         frontmatter: { artifactType: 'Template' }, code: 'x <VK-a>', vars: [], blocks: [],
-        relPath: 'Templates/component.md', hash: 'h1', ...over,
+        ref: new NoteRef('Templates/component.md', 'h1'), ...over,
     } as ParsedArtifactFile;
 }
 
@@ -80,7 +81,7 @@ suite('Create File → artifact.write_file', () => {
         const read = { filePath: rel, fileName: 'multi', relativePath: 'multi.md', frontmatter: { artifactType: 'AIAgentsConfig' }, code: '', vars: [], hash: 'h',
             blocks: [{ heading: 'One', description: '', code: 'a', vars: [] }, { heading: 'Two', description: '', code: 'b', vars: [] }] } as unknown as EngineArtifact;
         fake.on('artifact.read', () => ({ result: read }));
-        const r = await run(wsUri, { relPath: rel, frontmatter: { artifactType: 'AIAgentsConfig', target: 'CLAUDE.md' } } as Partial<ParsedArtifactFile>, 'x <VK-a>', { kind: 'multi', heading: 'Two' });
+        const r = await run(wsUri, { ref: new NoteRef(rel, 'h1'), frontmatter: { artifactType: 'AIAgentsConfig', target: 'CLAUDE.md' } } as Partial<ParsedArtifactFile>, 'x <VK-a>', { kind: 'multi', heading: 'Two' });
         assert.strictEqual(r.kind, 'written');
         assert.strictEqual(writes()[0].params['block'], 1);
     });

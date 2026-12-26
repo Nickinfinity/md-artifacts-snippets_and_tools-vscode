@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { NoteRef } from 'md-artifacts-client-lib-ts/core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -23,7 +24,7 @@ function artifact(type = 'Snippet', over: Partial<ParsedArtifactFile> = {}): Par
     return {
         filePath: '/v/Snippets/hello.md', fileName: 'hello', relativePath: 'hello.md',
         frontmatter: { artifactType: type }, code: 'hi <VK-name>', vars: [], blocks: [],
-        relPath: 'Snippets/hello.md', hash: 'h1', ...over,
+        ref: new NoteRef('Snippets/hello.md', 'h1'), ...over,
     } as ParsedArtifactFile;
 }
 
@@ -138,7 +139,7 @@ suite('Insert / Copy → artifact.render', () => {
         const read = { filePath: 'x', fileName: 'multi', relativePath: 'multi.md', frontmatter: { artifactType: 'AIAgentsConfig' }, code: '', vars: [], hash: 'h',
             blocks: [{ heading: 'One', description: '', code: 'a', vars: [] }, { heading: 'Two', description: '', code: 'b', vars: [] }] } as unknown as EngineArtifact;
         fake.on('artifact.read', () => ({ result: read }));
-        await renderOf(artifact('AIAgentsConfig', { relPath: 'AIAgentsConf/multi.md' } as never), 'b', {}, { kind: 'multi', heading: 'Two' });
+        await renderOf(artifact('AIAgentsConfig', { ref: new NoteRef('AIAgentsConf/multi.md', 'h1') }), 'b', {}, { kind: 'multi', heading: 'Two' });
         assert.strictEqual(renders()[1].params['block'], 1);
 
         await renderOf(artifact(), 'x', JSON.parse('{"VK-name":"","__proto__":"x","n":1}'));
@@ -205,7 +206,7 @@ suite('Insert / Copy → artifact.render', () => {
 
         const before = renders().length;
         const bare = artifact('Snippet');
-        delete (bare as { relPath?: string }).relPath;
+        delete bare.ref;
         assert.strictEqual(await renderForDelivery(bare, 'x', {}, { kind: 'multi', heading: 'Two' }, io()), undefined);
         assert.strictEqual(renders().length, before);
         assert.strictEqual(reads().length, 0);

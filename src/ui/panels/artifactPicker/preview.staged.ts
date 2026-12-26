@@ -1,7 +1,6 @@
 import * as vscode from 'vscode';
 import type { BlockRef } from './preview.types.js';
 import { confirmModal } from '../../../app/bridge.js';
-import { engineMeta } from '../../../engine/model.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
 import { persistBlockCode } from './preview.helpers.js';
@@ -125,7 +124,7 @@ export class StagedEdit {
 
     /** Conflict "Reload": adopt the on-disk file and drop the stale staged edit. */
     private async reload(uri: vscode.Uri, artifact: ParsedArtifactFile, ref: BlockRef): Promise<void> {
-        const rel = engineMeta(artifact)?.relPath;
+        const rel = artifact.ref?.path;
         const fresh = rel === undefined ? undefined : await rereadBlock(rel, ref);
         if (!fresh) { return; }
         this.cb.setCache(uri, fresh.file);

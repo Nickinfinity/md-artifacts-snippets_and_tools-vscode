@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1224 passing after VSX-289)
+npm run test           # Compile + lint + run all tests (1250 passing after VSX-290)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -64,25 +64,27 @@ webviews, delivery to editor / terminal / clipboard, confirmations, localisation
   language tables and webview transport. A bug in it is fixed there and released,
   never worked around here. `src/app/snippets-app.ts` is the Composition Root: the
   only place that builds the client. `extension.ts` only starts and disposes the app.
-- **`src/app/bridge.ts` is scaffolding**: the old function names (`getEngine`,
-  `sendWrite`, `confirmModal`, …) over the app's objects, for code that is not a class
-  yet. New code takes the objects by constructor and never imports the bridge.
-- `src/engine/adapt.ts` converts engine shapes and vault-relative POSIX paths (through
-  `VaultPath.isWithin`); `src/engine/model.ts` builds the write model. Nothing in `src/`
-  starts a process. Guard: `test/architecture.test.ts`.
+- **`src/app/bridge.ts` and `src/app/bridge.services.ts` are scaffolding**: the old
+  function names over the app's objects (`getEngine`, `readNote`, `updateNote`, …) and over
+  the objects that need no connection (`getEntry`, `labelForVar`, …), for code that is not a
+  class yet. New code takes the objects by constructor and never imports a bridge.
+- `NoteMapper` turns the package's `Note` into the file the screens use; `FormModelMapper`
+  turns the form's values into the package's `NoteDraft` and back; `VaultPlaces` checks every
+  path the engine sends. Nothing in `src/` starts a process. Guard: `test/architecture.test.ts`.
 - **Engine output is untrusted** — shape-guarded; its strings reach webviews only
   through `Html.escape` / `Html.scriptString`.
 - **Errors are codes + string params**, localised through the one table
   (`engineErrorMessage`) — never shown raw; `op.bad_request.reason` is log-only.
 - **Every write of a read file sends that read's `expectedHash` and copies its
   `layout` and `frontmatter.paths` into the model**, or the engine refuses a
-  flagged / index file. Conflicts (`file.conflict`, `file.exists`) go through
-  `sendWrite` of the bridge, which runs the package's `GuardedWrite`.
+  flagged / index file. `updateNote` of the bridge does both. Conflicts (`file.conflict`,
+  `file.exists`) are the package's `GuardedCreate`, reached through `createNote`,
+  `updateNote` and `sendWrite`.
 - **The engine sends no change events** — caches are invalidated by the
   package's `VaultWatcher` (`onVaultChanged` of the bridge).
 - **A TS re-implementation of anything the engine answers is a defect** (a sibling
   of the engine). The only recorded file-system exceptions outside the engine
-  (E-1) are `scratch-file.service.ts` (extension storage),
+  (E-1) are `shared/scratch-files.ts` (extension storage; `bridge.services.ts` hands it `workspace.fs`),
   `destFolderPicker.panel.ts` (folder navigation) and
   `create-from-surface.command.ts` (capture size check) — held exactly by
   `test/w5-cleanup-guard.test.ts`.
@@ -110,33 +112,36 @@ the regression this table exists to prevent.
 | Fact | Sole owner | Guard |
 |---|---|---|
 | Every vault rule — parse, serialize, flags, slugs for vault files, index links, frontmatter keys, migration, render, var-set apply / save, Variables mutation, vault-path containment | **the engine** (`mda` `v0.14.0`) | engine conformance + op cases; `w5-cleanup-guard.test.ts` (deleted services stay deleted) |
-| Artifact types | `artifact-type-config.service.ts` — `getEntry` / `getAllTypes` (+ O-2 handshake vs the engine) | `constants.test.ts` · the package's `handshake-check.test.ts` |
-| Settings section | `config.service.ts` — `CONFIG_SECTION`, `getVaultPath`, `getVaultRootUri` | — (never call `getConfiguration('mdArtifacts')` elsewhere) |
+| Artifact types | `kinds/kind-presenter.ts` — `KindPresenter`: `getEntry` / `getAllTypes` (+ O-2 handshake vs the engine) | `constants.test.ts` · the package's `handshake-check.test.ts` |
+| Settings section | `settings/settings-store.ts` — `SettingsStore`: the pane settings, their write gate, the engine settings read at start (the vault is the package's `SessionVault`) | `config-session-vault.test.ts` (never call `getConfiguration('mdArtifacts')` elsewhere) |
+| Context keys | `kinds/context-keys.ts` — `ContextKeys` | `context-engine.test.ts` |
 | Engine process, wire, errors | package `/core`, `/vscode` | `architecture.test.ts` |
-| Engine shapes · write model | `src/engine/adapt.ts` · `src/engine/model.ts` | `engine-adapt.test.ts` · `engine-model.test.ts` |
+| Note → parsed file · form ↔ draft · Variables row → parsed file | `notes/note-mapper.ts` · `notes/form-model-mapper.ts` · `variables/var-set-mapper.ts` | `engine-adapt.test.ts` · `form-model-mapper.test.ts` · `varset-shape-engine.test.ts` |
+| A structured default value is shown as empty text | `shared/variable-mapper.ts` — `VariableMapper`, injected into the three mappers | the same three |
+| Variables listing (cache over `vars.list`) | `variables/variables-store.ts` — `VariablesStore`, one per app | `varset-scanner-singleton.test.ts` |
 | Which object gets which | `src/app/snippets-app.ts` | `app-start.test.ts` · `bridge.test.ts` |
 | Design rules on `src/` (patterns, layers, module state, doors, unused exports) | the package's rules, run here with a list of known violations that can only shrink (`architecture.allowlist.ts`) | `architecture.test.ts` |
 | HTML escaping | package `Html.escape` (all five of `&<>"'`) | `webview-snippets.test.ts` |
 | Webview `esc` / `lbl` | `artifactPicker/webviewSnippets.ts` — `WEBVIEW_ESC_LBL_JS` | `webview-snippets.test.ts` |
 | Script-context escaping (`<\/`, `<!--`) | package `Html.scriptString` | `webview-snippets.test.ts` |
 | Bundle values never reach HTML unescaped | `escape` / `scriptString` / `scriptString(escape(…))` | `l10n-html-escaping.test.ts` |
-| `<VK-xxx>` token syntax (UI highlighting, live detection) | `render.service.ts` — `VK_TOKEN_RE` (matches `</VK-xxx>` too), `extractVars` | `vk-closing-tag.test.ts` (one declaration + the webview `vkWrap` twin) |
+| `<VK-xxx>` token syntax (UI highlighting, live detection) | `shared/code-highlighter.ts` — `VK_TOKEN_RE` (matches `</VK-xxx>` too), `extractVars` | `vk-closing-tag.test.ts` (one declaration + the webview `vkWrap` twin) |
 | Language tables | package `LANGUAGE_TABLES`, read through `LanguageCatalog` | `language-consistency.test.ts` |
 | Context-menu surfaces | `constants.ts` — each `ARTIFACTS` entry's `contexts` | `package-menus.test.ts` · `package-create-menus.test.ts` |
 | Write-a-file vs insert · single-block forms | `constants.ts` — `writesFile`, `form.multiBlock` (read via `writesWholeFile` / `canMultiBlock`) | `artifact-type-config.test.ts` |
 | Create File default name | `template.service.ts` — `resolveOutputFileName` (the write is the engine's) | `template.service.test.ts` |
 | Path containment rule | package `VaultPath.isWithin` | `path-containment.test.ts` |
 | Create-form payload shape | `artifactForm/form.clientJs.ts` — client `extractModel()` | `form-clientjs-model-shape.test.ts` |
-| Create-surface derivation | `artifact-type-config.service.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
+| Create-surface derivation | `kinds/kind-presenter.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
 | Webview transport (queue-while-hidden, dispose ≠ cancel) | package `WebviewChannel` | `main-view-integration.test.ts` |
-| Temp edit files | `scratch-file.service.ts` — `openScratchFile` | via `blockEditor.ts` callers |
+| Temp edit files | `shared/scratch-files.ts` — `ScratchFiles` (names, folders, sweep) · `shared/scratch-editor.ts` — `ScratchEditor` (first user: W5) | `scratch-file.service.test.ts` · `scratch-editor.test.ts` |
 | Capture shape | `types/artifact-form.types.ts` — `CaptureResult` | compiler |
-| Pane width / Variables height | `pane-width.service.ts` · `pane-layout.service.ts` | `pane-width.service.test.ts` · `pane-layout.service.test.ts` |
+| Pane width / Variables height | `shared/pane-width-controller.ts` · `shared/pane-layout.ts` | `pane-width.service.test.ts` · `pane-layout.service.test.ts` |
 | Modal confirmation | package `VsConfirmPrompt` (`confirmModal` of the bridge) | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
 | Block-code writes | `preview.helpers.ts` — `persistBlockCode` (→ `artifact.patch`) | `preview-buttons.test.ts` |
 | Max pane width / code-area min height | `constants.ts` — `MAX_PANE_WIDTH_PX`, `CODE_BLOCK_MIN_LINES` | `preview-buttons.test.ts` |
-| Insert target (editor vs terminal) | `preview-target.service.ts` · `resolveInsertTarget` | `preview-target.service.test.ts` · `insert-target.test.ts` |
-| Variables file shape | `varset.service.ts` — `getVarsFileShape` (adapter, equal to `vars.list`'s `shape`) | `varset-shape-engine.test.ts` · `variables-file-shapes.test.ts` |
+| Insert target (editor vs terminal) | `preview/preview-target.ts` · `resolveInsertTarget` | `preview-target.service.test.ts` · `insert-target.test.ts` |
+| Variables file shape | `variables/var-set-mapper.ts` — `VarSetMapper.shapeOf` (adapter, equal to `vars.list`'s `shape`) | `varset-shape-engine.test.ts` · `variables-file-shapes.test.ts` |
 | Variables-pane row actions | `constants.ts` — `VARIABLES_ROW_ACTIONS` + friends | `package-variables-menus.test.ts` |
 | Reorder control · tags field · View Info | `ui/panels/shared/reorderControls.ts` · `tagsField.ts` · `infoPanel/` | `reorder-controls.test.ts` · `variables-info.test.ts` |
 | `VK-` name prefix | form `renderVarNameCell` / client `vkName`; pane `withVkPrefix` (twins) | `varset-form-subset-controls.test.ts` · `variables-command.test.ts` |
@@ -227,7 +232,7 @@ Current over-the-line files: [`agents/architecture.md`](agents/architecture.md#k
 ### Invariants (each cost a real bug here)
 
 **An invariant stated in a comment is not an invariant.** Two comments here
-asserted contracts that had *already* broken: `artifact-type-config.service.ts`
+asserted contracts that had *already* broken: `artifact-type-config.service.ts` (now `KindPresenter`)
 claimed nothing else traversed `ARTIFACTS` (six sites did), and `constants.ts`
 said "keep the two directions consistent" about language tables that had drifted
 — with the effect that **no Objective-C fence worked at all**. → Every

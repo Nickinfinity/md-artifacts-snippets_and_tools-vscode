@@ -12,14 +12,23 @@ const PACKAGE = 'md-artifacts-client-lib-ts';
 /** What each folder may import. A file in no layer is a violation, so a new folder needs a row. */
 const LAYERS: readonly Layer[] = [
 	{ path: 'extension.ts', mayImport: ['vscode', 'app/'] },
-	{ path: 'app/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'services/', 'types/', 'ui/'] },
-	{ path: 'commands/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'engine/', 'services/', 'types/', 'ui/'] },
-	{ path: 'ui/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'engine/', 'services/', 'types/', 'ui/'] },
-	{ path: 'services/', mayImport: ['node:', 'vscode', 'highlight.js', PACKAGE, 'app/', 'engine/', 'services/', 'types/'] },
-	{ path: 'engine/', mayImport: ['node:', PACKAGE, 'engine/', 'types/'] },
+	{
+		path: 'app/', mayImport: [
+			'node:', 'vscode', PACKAGE, 'app/', 'commands/', 'kinds/', 'notes/', 'ports/', 'preview/', 'services/', 'settings/',
+			'shared/', 'types/', 'ui/', 'variables/',
+		],
+	},
+	{ path: 'commands/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'services/', 'types/', 'ui/'] },
+	{ path: 'ui/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'services/', 'types/', 'ui/'] },
+	{ path: 'services/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'services/', 'types/'] },
 	{ path: 'ports/', mayImport: ['vscode'] },
-	{ path: 'shared/', mayImport: [PACKAGE] },
-	{ path: 'types/', mayImport: ['types/'] },
+	{ path: 'kinds/', mayImport: [PACKAGE, 'kinds/', 'ports/', 'types/'] },
+	{ path: 'notes/', mayImport: [PACKAGE, 'notes/', 'shared/', 'types/'] },
+	{ path: 'preview/', mayImport: [PACKAGE, 'preview/', 'shared/', 'types/'] },
+	{ path: 'settings/', mayImport: ['vscode', PACKAGE, 'settings/', 'shared/'] },
+	{ path: 'variables/', mayImport: ['vscode', PACKAGE, 'shared/', 'types/', 'variables/'] },
+	{ path: 'shared/', mayImport: ['node:', 'vscode', 'highlight.js', PACKAGE, 'ports/', 'shared/', 'types/'] },
+	{ path: 'types/', mayImport: [PACKAGE, 'types/'] },
 ];
 
 /**

@@ -4,12 +4,12 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { startVarsEngine, VAULT, type VarsEngine } from './vars-engine.js';
 import { requestOrNotify, setSessionVault } from '../src/app/bridge.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
-import { artifactToFormModel } from '../src/commands/create-prefill.helpers.js';
+import { artifactToFormModel } from '../src/app/bridge.services.js';
+import type { ReadNote } from '../src/app/bridge.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { EDIT_ARTIFACT_COMMAND_ID } from '../src/commands/editArtifact.command.js';
 import { deleteWithConfirm, pruneVarsForSave, saveToEngine, type SaveIO } from '../src/ui/panels/artifactForm/panel.helpers.js';
 import type { OpenFormOpts } from '../src/ui/panels/artifactForm/panel.js';
-import type { EngineRead } from '../src/engine/model.js';
 import type { EngineArtifact, EngineModel } from '../src/types/engine.types.js';
 import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
 
@@ -29,13 +29,13 @@ suite('artifact form — engine writes', () => {
         promptName: () => Promise.resolve(name),
         notify: m => { notes.push(m); },
     });
-    const open = async (): Promise<EngineRead> => {
+    const open = async (): Promise<ReadNote> => {
         eng.serve('Snippets/demo.md', SNIPPET);
         const r = await requestOrNotify('artifact.read', { path: 'Snippets/demo.md' });
         assert.ok(r);
-        return toParsedArtifactFile(r, VAULT.fsPath);
+        return FakeArtifacts.parse(r, VAULT.fsPath);
     };
-    const editOpts = (read: EngineRead): OpenFormOpts => ({ mode: 'edit', type: 'Snippet', sourceUri: vscode.Uri.file(read.filePath), read });
+    const editOpts = (read: ReadNote): OpenFormOpts => ({ mode: 'edit', type: 'Snippet', sourceUri: vscode.Uri.file(read.filePath), read });
 
     setup(() => { answer = true; dirs = []; notes = []; eng = startVarsEngine(() => answer); });
     teardown(() => eng.dispose());
@@ -48,7 +48,7 @@ suite('artifact form — engine writes', () => {
         assert.strictEqual(sent.length, 1);
         const p = sent[0]?.params as { path: string; expectedHash: string };
         assert.strictEqual(p.path, 'Snippets/demo.md');
-        assert.strictEqual(p.expectedHash, read.hash);
+        assert.strictEqual(p.expectedHash, read.ref.hash);
         assert.strictEqual(p.expectedHash, eng.hashOf(SNIPPET));
     });
 
@@ -77,7 +77,7 @@ suite('artifact form — engine writes', () => {
         answer = true;
         assert.strictEqual(await deleteWithConfirm(vscode.Uri.file(read.filePath), read), true);
         const sent = eng.fake.received.filter(r => r.method === 'artifact.delete');
-        assert.deepStrictEqual(sent.map(r => r.params), [{ path: 'Snippets/demo.md', expectedHash: read.hash }]);
+        assert.deepStrictEqual(sent.map(r => r.params), [{ path: 'Snippets/demo.md', expectedHash: read.ref.hash }]);
     });
 
     test('delete without a read: no modal, no request', async () => {
@@ -166,7 +166,7 @@ suite('edit — flagged / index files open in the form and round-trip', () => {
         for (let i = 0; i < 40 && formTabs() === 0; i++) { await new Promise(r => setTimeout(r, 50)); }
         return formTabs();
     };
-    const edited = (read: EngineRead, over: Partial<ArtifactFormModel>): ArtifactFormModel => {
+    const edited = (read: ReadNote, over: Partial<ArtifactFormModel>): ArtifactFormModel => {
         const m = { ...artifactToFormModel(read), ...over } as ArtifactFormModel;
         return { ...m, blocks: pruneVarsForSave(m.blocks) };
     };
@@ -200,18 +200,19 @@ suite('edit — flagged / index files open in the form and round-trip', () => {
     });
 
     test('flagged save: layout, payload and hash ride the update; only the title changes', async () => {
-        const read = toParsedArtifactFile(flagged, VAULT.fsPath);
+        const read = FakeArtifacts.parse(flagged, VAULT.fsPath);
         const opts: OpenFormOpts = { mode: 'edit', type: 'AIPrompt', sourceUri: vscode.Uri.file(read.filePath), read };
         assert.strictEqual(await saveToEngine(edited(read, { title: 'Flagged v2' }), opts, noop), true);
         const p = updateParams();
-        assert.deepStrictEqual(p.model.layout, read.layout);
+        assert.ok(p.model.layout);
+        assert.deepStrictEqual(p.model.layout, flagged.layout);
         assert.strictEqual(p.model.blocks?.[0]?.code, read.code);
         assert.strictEqual(p.model.title, 'Flagged v2');
-        assert.strictEqual(p.expectedHash, read.hash);
+        assert.strictEqual(p.expectedHash, read.ref.hash);
     });
 
     test('index save: index, paths and layout ride the update', async () => {
-        const read = toParsedArtifactFile(indexRead, VAULT.fsPath);
+        const read = FakeArtifacts.parse(indexRead, VAULT.fsPath);
         const opts: OpenFormOpts = { mode: 'edit', type: 'Template', sourceUri: vscode.Uri.file(read.filePath), read };
         assert.strictEqual(await saveToEngine(edited(read, { description: 'd2' }), opts, noop), true);
         const { model } = updateParams();

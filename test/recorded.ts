@@ -23,7 +23,7 @@ export function recordedSource(name: string): string {
  * @param name - Recording name.
  * @returns The engine artifact, as the engine sent it (paths vault-relative).
  * @example
- * const parsed = toParsedArtifactFile(recordedRead('edit-1'), '/v');
+ * const parsed = FakeArtifacts.parse(recordedRead('edit-1'), '/v');
  */
 export function recordedRead(name: string): EngineArtifact {
     return JSON.parse(fs.readFileSync(path.join(DIR, `${name}.read.json`), 'utf8')) as EngineArtifact;

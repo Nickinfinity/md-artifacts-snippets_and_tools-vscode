@@ -1,13 +1,8 @@
 import * as vscode from 'vscode';
-import { EngineRequestError } from 'md-artifacts-client-lib-ts/core';
-import { notifyEngineError, requestOrNotify, sendWrite } from '../../../app/bridge.js';
-import { toApplyResult } from '../../../engine/adapt.js';
-import type { VarSetRef } from '../../../services/preview-target.service.js';
-import { getEntry } from '../../../services/artifact-type-config.service.js';
-import { getVaultRootUri } from '../../../services/config.service.js';
+import { applySet, getVariablesStore, getVaultRootUri, sendWrite } from '../../../app/bridge.js';
+import { getEntry } from '../../../app/bridge.services.js';
 import type { ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
-import type { ApplyResult, VarSetFormPayload } from '../../../types/varset.types.js';
-import { getVarSetScanner } from '../varsetPicker.panel.js';
+import type { ApplyResult, VarSetFormPayload, VarSetRef } from '../../../types/varset.types.js';
 import { openVarSetFormPanel } from '../varsetForm/varsetForm.panel.js';
 import { renderVarSetDiffHtml } from './varSetDiff.js';
 
@@ -65,16 +60,8 @@ export class VarSetController {
     async showDiffFor(ref: VarSetRef, currentValues: Record<string, string>): Promise<void> {
         // A failed apply must not leave the previous diff confirmable.
         this.pending = undefined;
-        const r = await requestOrNotify('varsets.apply', {
-            path: ref.path, ...(ref.subset ? { subset: ref.subset } : {}), values: currentValues,
-        });
-        if (!r) { return; }
-        let result: ApplyResult;
-        try { result = toApplyResult(r); } catch (e) {
-            // Malformed reply: one toast through the engine error path, nothing confirmable.
-            if (e instanceof EngineRequestError) { await notifyEngineError(e); return; }
-            throw e;
-        }
+        const result = await applySet(ref, currentValues);
+        if (!result) { return; }
         this.pending = { heading: ref.label, result };
 
         this.cb.postMessage({
@@ -127,7 +114,7 @@ export class VarSetController {
     /**
      * Implements the save-as-variable-set flow — prompts for title and description,
      * builds a new `.md` file under `Variables/<slug>.md`, writes it, and invalidates
-     * the scanner cache so the next pick run sees the new file.
+     * the variables store so the next pick run sees the new file.
      *
      * @param msg - Webview payload — must contain `values: Record<string, string>`
      *              with the user's current non-empty input map.
@@ -178,7 +165,7 @@ export class VarSetController {
 
 /**
  * Saves a validated var-set form payload as a new `Variables/` file through the
- * engine, then refreshes the scanner so the tree shows it without a reload.
+ * engine, then refreshes the variables store so the tree shows it without a reload.
  * An existing set of that name is never overwritten: `sendWrite` toasts
  * `file.exists` and returns `undefined`.
  *
@@ -199,7 +186,7 @@ export async function writeVarSetFromForm(payload: VarSetFormPayload): Promise<b
     if (saved === undefined) { return false; }
     // F5 step 4 depends on this: without it the new set is on disk but
     // absent from the Variables tree until the window reloads (D-B).
-    getVarSetScanner().invalidate();
+    getVariablesStore().invalidate();
     void vscode.window.showInformationMessage(vscode.l10n.t('Variable set saved: {0}', payload.title.trim()));
     return true;
 }

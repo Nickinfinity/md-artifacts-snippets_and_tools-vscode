@@ -2,8 +2,8 @@ import * as assert from 'node:assert';
 import { handleAddVar, handleNewSubSet } from '../src/commands/variables.command.js';
 import { handleAddToBlank } from '../src/commands/variables-add-blank.command.js';
 import type { CommandIO } from '../src/commands/variables.command.helpers.js';
-import { getVarsFileShape } from '../src/services/varset.service.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { getVarsFileShape } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { VariablesViewProvider, buildVariableNodes, type VariableNode } from '../src/ui/views/variablesView.provider.js';
 import { startVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
 import { recordedRead } from './recorded.js';
@@ -34,9 +34,9 @@ function io(inputs: (string | undefined)[], pick?: number): { io: CommandIO; err
 
 /** The pane rows for a recorded engine read — the shape the engine reported, adapted at the one edge. */
 function rows(name: string): [string, string][] {
-    return buildVariableNodes([toParsedArtifactFile(recordedRead(name), VAULT.fsPath)]).map(n => [n.kind, n.label]);
+    return buildVariableNodes([FakeArtifacts.parse(recordedRead(name), VAULT.fsPath)]).map(n => [n.kind, n.label]);
 }
-const shapeOf = (name: string): string => getVarsFileShape(toParsedArtifactFile(recordedRead(name), VAULT.fsPath));
+const shapeOf = (name: string): string => getVarsFileShape(FakeArtifacts.parse(recordedRead(name), VAULT.fsPath));
 
 function fileNode(file: string, shape: VariableNode['shape']): VariableNode {
     return { id: file, parentId: null, kind: 'file', label: 'Local Dev', shape };

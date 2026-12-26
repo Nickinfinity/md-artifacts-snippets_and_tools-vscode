@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { getEngine } from '../src/app/bridge.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { blockAsArtifact, persistBlockCode } from '../src/ui/panels/artifactPicker/preview.helpers.js';
 import type { BlockRef } from '../src/ui/panels/artifactPicker/preview.types.js';
 import { useVarsEngine } from './vars-engine.js';
@@ -23,7 +23,7 @@ suite('persistBlockCode through the engine (T3.7)', () => {
     /** Reads `rel` through the fake and returns the artifact the preview would hold for `ref`. */
     async function open(rel: string, ref: BlockRef) {
         const read = await getEngine().request('artifact.read', { path: rel });
-        const file = toParsedArtifactFile(read, '/v');
+        const file = FakeArtifacts.parse(read, '/v');
         const b = ref.kind === 'multi' ? file.blocks.find(x => x.heading === ref.heading) : undefined;
         return { file, hash: read.hash, artifact: b ? blockAsArtifact(b, file) : file };
     }

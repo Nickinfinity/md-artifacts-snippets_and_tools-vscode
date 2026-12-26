@@ -4,8 +4,8 @@ import * as path from 'node:path';
 import { buildReorderButtons, REORDER_CLIENT_JS } from '../src/ui/panels/shared/reorderControls.js';
 import { buildVarSetFormClientJs, renderVarSetFormHtml } from '../src/ui/panels/varsetForm/varsetForm.render.js';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
-import { editPayloadToModel } from '../src/services/varset.service.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { editPayloadToModel } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 import { makeWebviewDom } from './webview-dom-harness.js';
 import type { VarsEditPayload } from '../src/types/varset.types.js';
@@ -111,7 +111,7 @@ suite('reorder control — var-set form', () => {
 
     test('the posted order is the order of the model handed to the engine', () => {
         const swapped: VarsEditPayload = { ...twoSets, subSets: [twoSets.subSets[1], twoSets.subSets[0]] };
-        const blocks = editPayloadToModel(swapped, toParsedArtifactFile(recordedRead('vars-blank-new'), '/v')).blocks;
+        const blocks = editPayloadToModel(swapped, FakeArtifacts.parse(recordedRead('vars-blank-new'), '/v')).blocks;
         assert.deepStrictEqual(blocks.map(b => b.heading), ['Prod', 'Dev']);
     });
 });

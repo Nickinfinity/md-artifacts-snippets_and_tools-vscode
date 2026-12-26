@@ -3,16 +3,13 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { EngineRequestError, MdaClientFactory, type LogSink, type MdaClient, type RequestPort } from 'md-artifacts-client-lib-ts/core';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
-import { toEngineModel } from '../src/engine/model.js';
-import { artifactToFormModel } from '../src/commands/create-prefill.helpers.js';
-import { editPayloadToModel } from '../src/services/varset.service.js';
+import { artifactToFormModel, editPayloadToModel, forms } from '../src/app/bridge.services.js';
 import { recordedSource } from './recorded.js';
 import type { VarsEditPayload } from '../src/types/varset.types.js';
 import { pruneVarsForSave } from '../src/ui/panels/artifactForm/panel.helpers.js';
 import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
 import { ARTIFACTS } from '../src/types/constants.js';
-import { FakeEngine, RecordingNotifier } from './fake-engine.js';
+import { FakeArtifacts, FakeEngine, RecordingNotifier } from './fake-engine.js';
 import type { EngineMethod, EngineModel, EngineParams, EngineResult } from '../src/types/engine.types.js';
 import { performInsert, type DeliveryIO } from '../src/ui/panels/artifactPicker/preview.insert.js';
 
@@ -123,13 +120,10 @@ suite('engine smoke (real binary)', () => {
         fs.writeFileSync(file, REFACTOR);
         await smoke.start(tmp);
         const save = async (title?: string): Promise<void> => {
-            const read = toParsedArtifactFile(await smoke.request('artifact.read', { path: 'AIPrompts/w.md' }), tmp);
+            const read = FakeArtifacts.parse(await smoke.request('artifact.read', { path: 'AIPrompts/w.md' }), tmp);
             // the webview posts a complete model; the prefill is Partial only by type
             const m = { ...artifactToFormModel(read), ...(title === undefined ? {} : { title }) } as ArtifactFormModel;
-            await smoke.request('artifact.update', {
-                path: read.relPath, expectedHash: read.hash,
-                model: toEngineModel({ ...m, blocks: pruneVarsForSave(m.blocks) }, read),
-            });
+            await new FakeArtifacts(smoke).gateway().update(read.ref, forms.toDraft({ ...m, blocks: pruneVarsForSave(m.blocks) }, read));
         };
         await save();
         assert.strictEqual(fs.readFileSync(file, 'utf8'), REFACTOR, 'an unchanged save altered the bytes');
@@ -201,10 +195,10 @@ suite('engine smoke (real binary)', () => {
             ['variable name with "="', [{ heading: '', pairs: [['VK-a=b', 'x']] }], 'vks.bad_key'],
         ];
         for (const [label, subSets, code] of cases) {
-            const read = toParsedArtifactFile(await smoke.request('artifact.read', { path: 'Variables/flat.md' }), tmp);
-            const model = toEngineModel(editPayloadToModel({ title: 'Flat', description: '', tags: [], subSets }, read), read);
+            const read = FakeArtifacts.parse(await smoke.request('artifact.read', { path: 'Variables/flat.md' }), tmp);
+            const draft = forms.toDraft(editPayloadToModel({ title: 'Flat', description: '', tags: [], subSets }, read), read);
             await assert.rejects(
-                smoke.request('artifact.update', { path: read.relPath, expectedHash: read.hash, model }),
+                new FakeArtifacts(smoke).gateway().update(read.ref, draft),
                 (e: unknown) => e instanceof EngineRequestError && e.data.code === code,
                 label,
             );

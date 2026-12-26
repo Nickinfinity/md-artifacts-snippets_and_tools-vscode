@@ -11,7 +11,7 @@ import * as ts from 'typescript';
  * Pattern: Specification (concrete)
  *
  * @example
- * new UnusedExports(path.resolve('src')).check({ path: 'services/pane-width.service.ts' });
+ * new UnusedExports(path.resolve('src')).check({ path: 'shared/pane-layout.ts' });
  */
 export class UnusedExports implements SourceRule {
 	readonly name = 'unused-export';

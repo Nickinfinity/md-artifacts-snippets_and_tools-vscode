@@ -81,7 +81,7 @@ export function artifactTerminalCommandId(dir: string): string {
  * "MD Artifacts" root entry (`md-artifacts.submenu.<surface>.root`) nesting an
  * **Insert** and a **Create** submenu — W-UI b for the terminal, VSX-269 for editor
  * and explorer. Each item is gated by its `md-artifacts.<dir>Active` key, set by
- * `context.service.ts`; guards: `package-menus.test.ts`, `package-create-menus.test.ts`.
+ * `ContextKeys`; guards: `package-menus.test.ts`, `package-create-menus.test.ts`.
  *
  * @param context - Extension context used to register disposable subscriptions.
  * @returns void

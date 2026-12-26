@@ -9,10 +9,10 @@ export const stripComments = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//
 /** The W2 read-path files — each now reads the vault only through the engine. */
 const READ_PATH_FILES = [
     'ui/panels/settings.panel.ts',
-    'services/context.service.ts',
+    'kinds/context-keys.ts',
     'ui/panels/artifactPicker/navigator.ts',
     'ui/panels/artifactPicker/navigator.helpers.ts',
-    'services/varset.service.ts',
+    'variables/variables-store.ts',
 ] as const;
 
 /**

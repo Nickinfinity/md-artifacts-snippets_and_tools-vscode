@@ -3,8 +3,8 @@ import type { ParsedArtifactFile, ParsedVar } from '../../../types/parsed-artifa
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import { buildCodeBlockHtml } from './codeBlock.js';
 import { PREVIEW_CLIENT_JS } from './preview.clientJs.js';
-import { labelForVar, popupShell } from './preview.helpers.js';
-import { writesWholeFile, isTerminalOnly } from '../../../services/artifact-type-config.service.js';
+import { popupShell } from './preview.helpers.js';
+import { isTerminalOnly, labelForVar, writesWholeFile } from '../../../app/bridge.services.js';
 
 const html = new Html();
 

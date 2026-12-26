@@ -1,20 +1,16 @@
 import * as assert from 'node:assert';
 import { writeVarSetFromForm } from '../src/ui/panels/artifactPicker/varSetController.js';
-import { getVarSetScanner } from '../src/ui/panels/varsetPicker.panel.js';
+import { getVariablesStore } from '../src/app/bridge.js';
 import { useVarsEngine } from './vars-engine.js';
 
 // T3.6 (ex T3.12): save-as goes through varsets.save; an existing set is never overwritten.
 suite('writeVarSetFromForm — varsets.save through the engine', () => {
     const eng = useVarsEngine();
     let invalidated = 0;
-    let orig: () => void;
     setup(() => {
         invalidated = 0;
-        const s = getVarSetScanner();
-        orig = s.invalidate.bind(s);
-        s.invalidate = () => { invalidated++; };
+        getVariablesStore().invalidate = () => { invalidated++; };
     });
-    teardown(() => { getVarSetScanner().invalidate = orig; });
 
     const payload = { title: 'Local Dev', description: '', tags: ['env'], pairs: [['VK-a', ''], ['VK-host', 'localhost']] as [string, string][] };
 

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { writesWholeFile } from '../../../services/artifact-type-config.service.js';
+import { writesWholeFile } from '../../../app/bridge.services.js';
 import type { BlockRef } from './preview.types.js';
 import type { PreviewModeController } from '../../../services/preview-mode.service.js';
 import { isIndexArtifact } from './navigator.helpers.js';

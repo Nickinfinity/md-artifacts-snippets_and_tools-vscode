@@ -1,7 +1,11 @@
 /**
  * In-process stand-in for the engine behind the bridge. Also loads the engine's op-case fixtures.
  */
-import { EngineRequestError, GuardedWrite, SessionVault, type RequestPort } from 'md-artifacts-client-lib-ts/core';
+import {
+    EngineRequestError, GuardedCreate, SessionVault, type ArtifactGateway, type Note, type RequestPort, type TypesGateway,
+} from 'md-artifacts-client-lib-ts/core';
+import { RenderingFeature } from 'md-artifacts-client-lib-ts/features/rendering';
+import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
 import { FakeEngineClient } from 'md-artifacts-client-lib-ts/testing';
 import {
     CLIENT_MESSAGES, ErrorPresenter, MessageCatalog, ModalConflictPrompt, VaultWatcher, VsConfirmPrompt,
@@ -13,9 +17,16 @@ import { VARIABLES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/v
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { connectBridge } from '../src/app/bridge.js';
+import { connectBridge, type ReadNote } from '../src/app/bridge.js';
+import { forms, kinds, variableMapper, varSets } from '../src/app/bridge.services.js';
 import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
-import type { EngineErrorData } from '../src/types/engine.types.js';
+import { ContextKeys } from '../src/kinds/context-keys.js';
+import { NoteMapper } from '../src/notes/note-mapper.js';
+import { VsCommandRunner } from '../src/ports/command-runner.js';
+import { VaultPlaces } from '../src/shared/vault-places.js';
+import type { PrefillFn } from '../src/commands/capture/editor.capture.js';
+import type { EngineArtifact, EngineErrorData } from '../src/types/engine.types.js';
+import { VariablesStore } from '../src/variables/variables-store.js';
 
 const FIXTURES = path.join(__dirname, '../../test/fixtures/engine');
 
@@ -122,8 +133,18 @@ export class FakeEngine implements RequestPort {
         const catalog = new MessageCatalog([CLIENT_MESSAGES, VARIABLES_MESSAGES, RENDERING_MESSAGES, INDEXES_MESSAGES, SNIPPETS_MESSAGES]);
         const errors = new ErrorPresenter(notifier, catalog, 'install hint', () => undefined);
         const conflicts = new ModalConflictPrompt(confirm);
-        const parts = { port: this, vault, watcher, catalog, errors, confirm, conflicts, writes: new GuardedWrite(conflicts, errors) };
-        return vscode.Disposable.from(connectBridge(parts), watcher);
+        const gateways = new FakeArtifacts(this);
+        const artifacts = gateways.gateway();
+        const places = new VaultPlaces(vault, { write: () => undefined });
+        const variables = new VariablesFeature().create(this);
+        const store = new VariablesStore(variables, watcher, places, vault, varSets);
+        const disconnect = connectBridge({
+            port: this, vault, watcher, catalog, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
+            artifacts, variables, rendering: new RenderingFeature().create(this), store,
+            notes: new NoteMapper(places, variableMapper),
+            contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
+        });
+        return vscode.Disposable.from(disconnect, store, watcher);
     }
 
     /**
@@ -156,6 +177,110 @@ export class FakeEngine implements RequestPort {
      */
     private copy(value: unknown): unknown {
         return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+    }
+}
+
+type GatewayModule = {
+    readonly EngineArtifactGateway: {
+        new (client: RequestPort, kinds: () => Promise<{ get(type: string): { readonly content: 'code' | 'variables' } }>): ArtifactGateway;
+        note(reply: EngineArtifact, holdsVariables: boolean): Note;
+    };
+};
+type TypesModule = { readonly EngineTypesGateway: new (client: RequestPort) => TypesGateway };
+
+/**
+ * The package's own gateways over scripted raw replies, for suites that script `artifact.*`.
+ * The package does not export the classes, so they are loaded by their path in `dist/` (D-42), here and
+ * nowhere else: a copy of its translation would be a second owner. If the package moves the file, this fails.
+ *
+ * Pattern: Factory
+ *
+ * @example
+ * const note = await new FakeArtifacts(new FakeEngine().on('artifact.read', () => ({ result }))).gateway().read('a.md');
+ */
+export class FakeArtifacts {
+    /**
+     * @param port - What answers the raw requests.
+     *
+     * @example
+     * new FakeArtifacts(fake);
+     */
+    constructor(private readonly port: RequestPort) {}
+
+    /**
+     * Builds the gateway.
+     *
+     * @returns The package's gateway over the port.
+     *
+     * @example
+     * new FakeArtifacts(fake).gateway();
+     */
+    gateway(): ArtifactGateway {
+        const { EngineArtifactGateway } = FakeArtifacts.load<GatewayModule>('engine-artifact-gateway.js');
+        return new EngineArtifactGateway(this.port, () => Promise.resolve({
+            get: type => ({ content: type === 'Variables' ? 'variables' : 'code' }),
+        }));
+    }
+
+    /**
+     * Builds the gateway of the types.
+     *
+     * @returns The package's gateway over the port.
+     *
+     * @example
+     * await new FakeArtifacts(fake).types().list();
+     */
+    types(): TypesGateway {
+        const { EngineTypesGateway } = FakeArtifacts.load<TypesModule>('engine-types-gateway.js');
+        return new EngineTypesGateway(this.port);
+    }
+
+    /**
+     * What a read of this reply gives the screens, at once, for suites that need no engine.
+     *
+     * @param reply - A raw `artifact.read` reply.
+     * @param root - The vault it is placed in.
+     * @returns The parsed file.
+     *
+     * @example
+     * FakeArtifacts.parse(recordedRead('edit-1'), '/v').filePath;
+     */
+    static parse(reply: EngineArtifact, root: string): ReadNote {
+        const { EngineArtifactGateway } = FakeArtifacts.load<GatewayModule>('engine-artifact-gateway.js');
+        const vault = new SessionVault();
+        vault.select(root);
+        return new NoteMapper(new VaultPlaces(vault, { write: () => undefined }), variableMapper)
+            .toParsed(EngineArtifactGateway.note(reply, reply.frontmatter.artifactType === 'Variables'));
+    }
+
+    /**
+     * A prefill that answers with a recorded op case, through the package's gateway.
+     *
+     * @param name - Case of `artifact.prefill`.
+     * @returns The call that a capture takes.
+     *
+     * @example
+     * await captureEditor(selection, 'Snippet', FakeArtifacts.prefill('selection_tsx'));
+     */
+    static prefill(name: string): PrefillFn {
+        const result = loadOpCases().find(c => c.method === 'artifact.prefill' && c.name === name)?.expect;
+        const rendering = new RenderingFeature().create(new FakeEngine().on('artifact.prefill', () => ({ result })));
+        return async source => forms.fromDraft(await rendering.draftFrom(source));
+    }
+
+    /**
+     * Loads one gateway module of the package.
+     *
+     * @param file - Its file name.
+     * @returns The module.
+     *
+     * @example
+     * FakeArtifacts.load<TypesModule>('engine-types-gateway.js');
+     */
+    private static load<Module>(file: string): Module {
+        const core = path.dirname(require.resolve('md-artifacts-client-lib-ts/core'));
+        // eslint-disable-next-line @typescript-eslint/no-require-imports -- a path the package does not export
+        return require(path.join(core, 'gateways', file)) as Module;
     }
 }
 

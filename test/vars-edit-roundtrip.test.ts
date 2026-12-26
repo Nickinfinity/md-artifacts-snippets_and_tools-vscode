@@ -1,6 +1,7 @@
 import * as assert from 'node:assert';
-import { variablesFileToEditPayload, editPayloadToModel } from '../src/services/varset.service.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
+import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import { recordedRead } from './recorded.js';
 
 /**
@@ -13,9 +14,18 @@ import { recordedRead } from './recorded.js';
  * conformance cases).
  */
 suite('vars edit — recorded read -> VarsEditPayload -> model', () => {
+    const mapper = new VarSetMapper(new VariableMapper());
+
+    /** A recorded read as a parsed file: the same content, in arrays of its own. */
+    function parsed(name: string): ParsedArtifactFile {
+        const read = recordedRead(name);
+        const { layout: _layout, ...file } = read;
+        return { ...file, vars: [...read.vars], blocks: read.blocks.map(b => ({ ...b, vars: [...b.vars] })) };
+    }
+
     function adapt(name: string) {
-        const original = toParsedArtifactFile(recordedRead(name), '/v');
-        const model = editPayloadToModel(variablesFileToEditPayload(original), original);
+        const original = parsed(name);
+        const model = mapper.editPayloadToModel(mapper.variablesFileToEditPayload(original), original);
         return { original, model };
     }
 
@@ -63,7 +73,7 @@ suite('vars edit — recorded read -> VarsEditPayload -> model', () => {
     });
 
     test('a heading-less file gains no heading through the adapter', () => {
-        const payload = variablesFileToEditPayload(toParsedArtifactFile(recordedRead('fx-ve-single-subset'), '/v'));
+        const payload = mapper.variablesFileToEditPayload(parsed('fx-ve-single-subset'));
         assert.strictEqual(payload.subSets.length, 1);
         assert.strictEqual(payload.subSets[0]?.heading, '', 'heading-less source must carry an empty heading in the payload');
     });

@@ -4,8 +4,8 @@ import * as path from 'node:path';
 import { renderVarSetFormHtml, buildVarSetFormClientJs } from '../src/ui/panels/varsetForm/varsetForm.render.js';
 import { handleVarSetFormMessage, type VarSetFormCallbacks } from '../src/ui/panels/varsetForm/varsetForm.panel.js';
 import { makeWebviewDom } from './webview-dom-harness.js';
-import { toParsedArtifactFile } from '../src/engine/adapt.js';
-import { editPayloadToModel } from '../src/services/varset.service.js';
+import { editPayloadToModel } from '../src/app/bridge.services.js';
+import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 import type { VarsEditPayload } from '../src/types/varset.types.js';
 
@@ -201,7 +201,7 @@ suite('varset form — sub-set controls: panel', () => {
         assert.deepStrictEqual(got?.subSets, []);
 
         // The reopen-as-blank half is the engine's (vars.list shape: empty → blank, recorded `shape-empty-flat`).
-        const original = toParsedArtifactFile(recordedRead('vars-blank-new'), '/v');
+        const original = FakeArtifacts.parse(recordedRead('vars-blank-new'), '/v');
         assert.deepStrictEqual(editPayloadToModel(got!, original).blocks, []);
     });
 

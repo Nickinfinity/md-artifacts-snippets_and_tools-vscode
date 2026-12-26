@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { renderCodeHtml, renderCodeRowsHtml } from '../src/services/render.service.js';
+import { renderCodeHtml, renderCodeRowsHtml } from '../src/app/bridge.services.js';
 import {
     renderPreviewHtml,
     renderMultiBlockPreviewHtml,
@@ -21,7 +21,7 @@ function countMatches(html: string, pattern: RegExp): number {
  * Unit tests for renderCodeHtml(code: string, fenceLang?: string): string.
  *
  * The function does NOT exist yet — all tests here should fail until
- * src/services/render.service.ts is implemented and exported.
+ * src/shared/code-highlighter.ts is implemented and exported.
  *
  * Expected HTML contract:
  *   <div class="code-block-wrapper">   ← outer wrapper, one per call

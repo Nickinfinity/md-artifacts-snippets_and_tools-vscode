@@ -1,8 +1,6 @@
 import * as vscode from 'vscode';
-import { extractSubSets, getVarsFileShape, type VarsFileShape } from '../../services/varset.service.js';
-import { getVarSetScanner } from '../panels/varsetPicker.panel.js';
-import { getVaultRootUri } from '../../services/config.service.js';
-import { getEntry } from '../../services/artifact-type-config.service.js';
+import { extractSubSets, getEntry, getVarsFileShape, type VarsFileShape } from '../../app/bridge.services.js';
+import { getVariablesStore } from '../../app/bridge.js';
 import type { ParsedArtifactFile } from '../../types/parsed-artifact.types.js';
 
 /**
@@ -151,7 +149,7 @@ function truncateValue(value: string): string {
  * that scans and passes results in, so this stays testable with a plain
  * fixture array.
  *
- * @param files - Parsed `artifactType: Variables` files, e.g. from `VarSetScanner.scan`.
+ * @param files - Parsed `artifactType: Variables` files, e.g. from `VariablesStore.files`.
  * @returns Flat, parent-linked `VariableNode[]` in file → sub-set → var order.
  *
  * @example
@@ -259,16 +257,11 @@ export function filterVariableNodes(nodes: VariableNode[], query: string): Varia
  * Read-only `TreeDataProvider` for the `md-artifacts.variablesView`
  * (contributed in `package.json`, registered in `extension.ts`).
  *
- * Scans the vault's `Variables/` directory through the *shared*
- * `VarSetScanner` singleton (`getVarSetScanner()`, `varsetPicker.panel.ts`) —
- * not a private instance. That scanner's cache is also invalidated by the
- * Save-as-Variable-Set flow (`varSetController.ts`); a second instance here
- * would give this tree its own cache that flow never invalidates, so it
- * would go stale after a save the picker itself sees immediately. Flattens
- * the scan result with `buildVariableNodes` and answers
- * `getChildren`/`getTreeItem` from that flat list. `refresh()` invalidates
- * the shared cache and fires `onDidChangeTreeData`; T16's CRUD commands call
- * it after a vault write.
+ * Lists the vault's `Variables/` files through the app's one `VariablesStore`,
+ * which the Save-as-Variable-Set flow (`varSetController.ts`) invalidates too: a
+ * second store would keep this tree stale after such a save. `refresh()` drops
+ * the store's cache and so fires `onDidChangeTreeData`; the commands call it
+ * after a vault write.
  *
  * @example
  * const provider = new VariablesViewProvider();
@@ -284,7 +277,7 @@ export class VariablesViewProvider implements vscode.TreeDataProvider<VariableNo
     /** Fired by `refresh()` — mutation commands (T16) trigger a re-render through this. */
     readonly onDidChangeTreeData = this.changeEmitter.event;
 
-    private readonly scanner = getVarSetScanner();
+    private readonly store = getVariablesStore();
     private nodes: VariableNode[] = [];
     private filter = '';
 
@@ -292,7 +285,7 @@ export class VariablesViewProvider implements vscode.TreeDataProvider<VariableNo
     get filterText(): string { return this.filter; }
 
     /**
-     * Sets the search text and redraws. Re-uses the scanner cache, so typing
+     * Sets the search text and redraws. Re-uses the cache of the store, so typing
      * does not re-read the vault.
      *
      * @param query - Search text; `''` clears.
@@ -307,23 +300,23 @@ export class VariablesViewProvider implements vscode.TreeDataProvider<VariableNo
     }
 
     /**
-     * Re-renders the tree whenever the shared scanner cache is invalidated —
+     * Re-renders the tree whenever the app's one `VariablesStore` is invalidated —
      * by this provider's own `refresh()`, or by any other caller (creating a
      * variable set through the preview, for one).
      *
      * The listener fires `changeEmitter` **directly** and must never call
-     * `refresh()`: the scanner's emit is synchronous inside `invalidate()`, so
+     * `refresh()`: the store's call is synchronous inside `invalidate()`, so
      * `refresh() → invalidate() → listener → refresh()` would recurse forever.
      * That is also why `refresh()` below no longer fires the emitter itself.
      */
-    private readonly scannerSub: vscode.Disposable =
-        this.scanner.onDidInvalidate(() => { this.changeEmitter.fire(); });
+    private readonly storeSub: vscode.Disposable =
+        this.store.onChange(() => { this.changeEmitter.fire(); });
 
     /**
-     * Invalidates the scanner cache, which re-renders the tree from disk.
+     * Invalidates the variables store, which re-renders the tree from disk.
      *
-     * The re-render is not spelled here: `invalidate()` fires
-     * `onDidInvalidate`, `scannerSub` hears it and fires `changeEmitter`. Adding
+     * The re-render is not spelled here: `invalidate()` calls the
+     * `onChange` listeners, `storeSub` is one and fires `changeEmitter`. Adding
      * an explicit `changeEmitter.fire()` back would double-fire every refresh.
      *
      * @returns void
@@ -332,15 +325,15 @@ export class VariablesViewProvider implements vscode.TreeDataProvider<VariableNo
      * provider.refresh();
      */
     refresh(): void {
-        this.scanner.invalidate();
+        this.store.invalidate();
     }
 
     /**
-     * Releases this provider's subscription to the process-wide scanner.
+     * Releases this provider's subscription to the app's `VariablesStore`.
      *
      * One `Disposable`, not an array — there is exactly one subscription. The
-     * scanner is a module singleton, so a provider that never disposes leaks a
-     * listener onto it for the life of the host.
+     * store lives as long as the app, so a provider that never disposes leaks a
+     * listener onto it until then.
      *
      * @returns void
      *
@@ -348,7 +341,7 @@ export class VariablesViewProvider implements vscode.TreeDataProvider<VariableNo
      * context.subscriptions.push(provider);
      */
     dispose(): void {
-        this.scannerSub.dispose();
+        this.storeSub.dispose();
     }
 
     /**
@@ -366,13 +359,7 @@ export class VariablesViewProvider implements vscode.TreeDataProvider<VariableNo
      */
     async getChildren(element?: VariableNode): Promise<VariableNode[]> {
         if (!element) {
-            const vaultRoot = getVaultRootUri();
-            if (!vaultRoot) {
-                this.nodes = [];
-                return [];
-            }
-            const variablesDirUri = vscode.Uri.joinPath(vaultRoot, getEntry('Variables').dir);
-            const files = await this.scanner.scan(variablesDirUri);
+            const files = await this.store.files(); // none without a vault
             this.nodes = filterVariableNodes(buildVariableNodes(files), this.filter);
             return this.nodes.filter(n => n.parentId === null);
         }

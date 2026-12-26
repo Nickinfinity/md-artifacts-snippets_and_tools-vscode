@@ -18,11 +18,13 @@
  * compensating heuristic for this — a wrong correction is worse than a
  * known, honest offset.
  *
- * `vscode`-free: the workbench-command runner is injected (`CommandRunner`),
+ * `vscode`-free: commands run through the injected `CommandRunner` port,
  * so this unit-tests without an extension host.
  */
 
+import type { CommandRunner } from '../ports/command-runner.js';
 import { MAX_PANE_WIDTH_PX } from '../types/constants.js';
+import type { PaneLayout } from './pane-layout.js';
 
 /**
  * The undocumented workbench command ids this controller drives.
@@ -39,10 +41,11 @@ export const PANE_WIDTH_COMMANDS = {
     narrow: 'workbench.action.decreaseViewWidth',
 } as const;
 
-/** Runs one workbench command by id. Injected so this module never calls `vscode.commands.executeCommand` itself. */
-export type CommandRunner = (commandId: string) => Promise<void>;
-
-/** What the webview can measure about itself; `undefined` when it did not answer. */
+/**
+ * What the webview can measure about itself; `undefined` when it did not answer.
+ *
+ * DTO
+ */
 export interface PaneMetrics {
     /** The pane's own width in CSS px (`window.innerWidth` inside the webview). */
     paneWidth: number;
@@ -55,20 +58,6 @@ export type PaneMeasurer = () => Promise<PaneMetrics | undefined>;
 
 /** Fraction of `availWidth` the pane is widened towards. */
 export const TARGET_WIDTH_FRACTION = 1 / 3;
-
-/**
- * The width to widen towards: one third of the screen, capped.
- *
- * @param availWidth - `screen.availWidth` as reported by the webview.
- * @returns The target width in CSS px.
- *
- * @example
- * targetWidthPx(3840); // → 700 (a third would be 1280)
- * targetWidthPx(1440); // → 480
- */
-export function targetWidthPx(availWidth: number): number {
-    return Math.min(availWidth * TARGET_WIDTH_FRACTION, MAX_PANE_WIDTH_PX);
-}
 
 /**
  * Hard ceiling on closed-loop widen steps.
@@ -84,39 +73,18 @@ export const MAX_WIDEN_STEPS = 24;
 export const SETTLE_MS = 50;
 
 /**
- * Normalises an untrusted step count — e.g. read from user `settings.json`,
- * which VS Code does not hard-enforce against the `package.json` schema —
- * into a safe, whole, non-negative number of commands to run.
- *
- * Non-finite input (`NaN`, `Infinity`, a non-number) becomes `0`, the
- * safest no-op. A negative count clamps to `0` rather than running a
- * backwards loop. A fractional count truncates towards zero (`3.7` → `3`)
- * rather than rounding, so this never runs a fraction of a command.
- *
- * @param raw - The configured step count; not assumed pre-validated.
- * @returns A whole number `>= 0`.
- * @example
- * normalizeStepCount(3.7);  // 3
- * normalizeStepCount(-2);   // 0
- * normalizeStepCount(NaN);  // 0
- */
-export function normalizeStepCount(raw: number): number {
-    if (typeof raw !== 'number' || !Number.isFinite(raw)) { return 0; }
-    return Math.max(0, Math.trunc(raw));
-}
-
-/**
  * Widens the main pane for a preview, then restores it afterwards, by
  * running equal and opposite step counts through an injected command
  * runner — never by reading a width (see module doc: there is no API to
  * read one).
  *
+ * Pattern: Command (invoker)
+ *
  * @example
- * const calls: string[] = [];
- * const controller = new PaneWidthController(async id => { calls.push(id); }, 3);
+ * const controller = new PaneWidthController(commands, new PaneLayout(), 3);
  * await controller.widenForPreview();
  * await controller.restoreAfterPreview();
- * // calls: 3x increaseViewWidth, then 3x decreaseViewWidth
+ * // runs 3x increaseViewWidth, then 3x decreaseViewWidth
  */
 export class PaneWidthController {
     private readonly steps: number;
@@ -150,15 +118,32 @@ export class PaneWidthController {
     private shrinkCmd: string = PANE_WIDTH_COMMANDS.narrow;
 
     /**
-     * @param run - Injected workbench-command runner — `vscode.commands.executeCommand` at the real call site; this module never imports `vscode`.
-     * @param steps - Configured step count, normalised via `normalizeStepCount` at construction.
+     * @param commands - Runs the workbench commands; this module never imports `vscode`.
+     * @param layout - Normalises the step count.
+     * @param steps - Configured step count, normalised at construction.
+     * @param measure - Asks the webview for its width; without it the steps run open-loop.
+     * @example
+     * new PaneWidthController(commands, new PaneLayout(), 3);
      */
     constructor(
-        private readonly run: CommandRunner,
+        private readonly commands: CommandRunner,
+        layout: PaneLayout,
         steps: number,
         private readonly measure?: PaneMeasurer,
     ) {
-        this.steps = normalizeStepCount(steps);
+        this.steps = layout.steps(steps);
+    }
+
+    /**
+     * The width to widen towards: one third of the screen, capped.
+     *
+     * @param availWidth - `screen.availWidth` as reported by the webview.
+     * @returns The target width in CSS px.
+     * @example
+     * this.targetWidthPx(1440); // → 480
+     */
+    private targetWidthPx(availWidth: number): number {
+        return Math.min(availWidth * TARGET_WIDTH_FRACTION, MAX_PANE_WIDTH_PX);
     }
 
     /**
@@ -180,7 +165,7 @@ export class PaneWidthController {
         const first = await measure();
         if (!first || first.availWidth <= 0) { return 0; }
 
-        const target = targetWidthPx(first.availWidth);
+        const target = this.targetWidthPx(first.availWidth);
         if (first.paneWidth >= target) { return 0; }
 
         const probed = await this.probeDirection(measure, first.paneWidth);
@@ -318,14 +303,14 @@ export class PaneWidthController {
      * this controller can fail only silently and harmlessly.
      *
      * @param commandId - One of {@link PANE_WIDTH_COMMANDS}.
-     * @returns Resolves always, whether or not `run` rejected.
+     * @returns Resolves always, whether or not the command rejected.
      *
      * @example
      * await this.runStep(PANE_WIDTH_COMMANDS.widen);
      */
     private async runStep(commandId: string): Promise<void> {
         try {
-            await this.run(commandId);
+            await this.commands.run(commandId);
         } catch {
             // Silent and harmless by design — see module doc.
         }
