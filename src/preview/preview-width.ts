@@ -1,5 +1,6 @@
 import type { WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
 import type { SettingsStore } from '../settings/settings-store.js';
+import type { FocusAfter } from '../shared/pane-focus.js';
 import type { PaneLayout } from '../shared/pane-layout.js';
 import type { PaneMeasurer, PaneMetrics, PaneWidthController } from '../shared/pane-width-controller.js';
 
@@ -18,7 +19,7 @@ const MEASURE_TIMEOUT_MS = 600;
  *
  * @example
  * const width = new PreviewWidth(msg => host.post(msg), settings, layout,
- *     measure => new PaneWidthController(commands, layout, settings.previewWidthSteps(), measure));
+ *     measure => new PaneWidthController(commands, focus, layout, settings.previewWidthSteps(), measure));
  */
 export class PreviewWidth {
     /**
@@ -41,7 +42,7 @@ export class PreviewWidth {
      *                    does not exist before this object does.
      *
      * @example
-     * new PreviewWidth(post, settings, layout, measure => new PaneWidthController(commands, layout, 3, measure));
+     * new PreviewWidth(post, settings, layout, measure => new PaneWidthController(commands, focus, layout, 3, measure));
      */
     constructor(
         private readonly post: (msg: WebviewMessage) => void,
@@ -65,12 +66,12 @@ export class PreviewWidth {
     /**
      * Undoes the widen by the same count.
      *
-     * @returns Resolves when the restore settles.
-     *
+     * @param focusAfter - Who has the focus afterwards.
+     * @returns Resolves once every narrow step has run.
      * @example
-     * void width.restore();
+     * void width.restore('editor');
      */
-    restore(): Promise<void> { return this.paneWidth.restoreAfterPreview(); }
+    restore(focusAfter: FocusAfter = 'pane'): Promise<void> { return this.paneWidth.restoreAfterPreview(focusAfter); }
 
     /**
      * Hands a `paneMetrics` reply to whatever measurement is in flight.

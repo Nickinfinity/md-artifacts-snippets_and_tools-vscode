@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1291 passing after VSX-292)
+npm run test           # Compile + lint + run all tests (1302 passing after the VSX-237 resize fix)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -138,7 +138,7 @@ the regression this table exists to prevent.
 | Webview transport (queue-while-hidden, dispose ≠ cancel) | package `WebviewChannel` | `main-view-integration.test.ts` |
 | Temp edit files | `shared/scratch-files.ts` — `ScratchFiles` (names, folders, sweep) · `shared/scratch-editor.ts` — `ScratchEditor` (first user: `BlockEditSession`) | `scratch-file.service.test.ts` · `scratch-editor.test.ts` |
 | Capture shape | `types/artifact-form.types.ts` — `CaptureResult` | compiler |
-| Pane width / Variables height | `shared/pane-width-controller.ts` · `shared/pane-layout.ts` | `pane-width.service.test.ts` · `pane-layout.service.test.ts` |
+| Pane width / Variables height | `shared/pane-width-controller.ts` · `shared/pane-focus.ts` · `shared/pane-layout.ts` | `pane-width.service.test.ts` · `pane-focus.test.ts` · `pane-resize-host.test.ts` (real workbench) · `pane-layout.service.test.ts` |
 | Modal confirmation | package `VsConfirmPrompt` (`confirmModal` of the bridge) | `edit-artifact.test.ts` · `preview-buttons.test.ts` |
 | Block-code writes | `preview/block-writer.ts` — `BlockWriter` (→ `artifact.patch`); `preview/staged-edit.ts` asks first | `preview-buttons.test.ts` · `preview-persist-engine.test.ts` · `staged-edit.test.ts` |
 | Max pane width / code-area min height | `constants.ts` — `MAX_PANE_WIDTH_PX`, `CODE_BLOCK_MIN_LINES` | `preview-buttons.test.ts` |

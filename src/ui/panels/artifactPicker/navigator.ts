@@ -178,7 +178,7 @@ class ArtifactNavigator {
             // Only dispose the popup when the user dismissed the picker (Escape /
             // click-outside).  If handleAccept set keepPopupOnHide = true the popup
             // is being handed off to interactive mode — leave it alive.
-            if (!this.keepPopupOnHide) { this.preview.dispose(); }
+            if (!this.keepPopupOnHide) { void this.preview.dispose(this.invocationSurface); }
             this.watchSub.dispose();
             this.qp.dispose();
         });
@@ -394,7 +394,7 @@ class ArtifactNavigator {
         if (isIndexArtifact(artifact.frontmatter)) { await this.runIndex(artifact); return; }
 
         if (opensForEdit(artifact.frontmatter.artifactType)) {
-            this.openEditForm(artifact);
+            void this.openEditForm(artifact);
             return;
         }
 
@@ -416,13 +416,15 @@ class ArtifactNavigator {
      * an error the user sees, so the root is checked up front instead.
      *
      * @param artifact - The parsed `artifactType: Variables` file to edit.
-     * @returns void
+     * @returns Resolves once the pane is narrow again and the form is asked for.
      *
      * @example
-     * this.openEditForm(parsedVariablesFile);
+     * void this.openEditForm(parsedVariablesFile);
      */
-    private openEditForm(artifact: ParsedArtifactFile): void {
+    private async openEditForm(artifact: ParsedArtifactFile): Promise<void> {
+        const ended = this.preview.dispose();
         this.qp.hide();
+        await ended;   // the resize moves the focus, the form needs it
         void openVarsEditForm(artifact, this.extensionUri);
     }
 
@@ -444,7 +446,7 @@ class ArtifactNavigator {
             indexDirUri: vscode.Uri.joinPath(vscode.Uri.file(artifact.filePath), '..'),
             workspaceRoot, clickedRelPath, vaultRootFs: this.rootUri.fsPath,
             chooseDestination: (step, candidates) => chooseStepDestination({ workspaceRoot, candidates, targetName: path.posix.basename(step.relPath) }),
-            previewStep: (a, d) => this.preview.previewOnce(a, d), closePicker: () => this.qp.hide(), disposePreview: () => this.preview.dispose(),
+            previewStep: (a, d) => this.preview.previewOnce(a, d), closePicker: () => this.qp.hide(), disposePreview: () => { void this.preview.dispose(); },
         });
         await runner.run(artifact);
     }

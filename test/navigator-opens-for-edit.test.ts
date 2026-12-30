@@ -61,7 +61,7 @@ suite('navigator — opensForEdit routing (source order)', () => {
         // call placed on any wrong branch, so it is deliberately not used here.
         assert.ok(acceptSlice.includes('this.openEditForm('), 'handleAccept does not call this.openEditForm(');
 
-        const openEditFormStart = source.indexOf('private openEditForm(');
+        const openEditFormStart = source.indexOf('private async openEditForm(');
         assert.ok(openEditFormStart >= 0, 'openEditForm method not found');
         const openEditFormNextMember = source.indexOf('\n    private ', openEditFormStart);
         assert.ok(openEditFormNextMember >= 0, 'no next private member after openEditForm');

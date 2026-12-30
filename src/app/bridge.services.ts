@@ -18,6 +18,7 @@ import { PreviewView } from '../preview/preview-view.js';
 import { PreviewWidth } from '../preview/preview-width.js';
 import { SettingsStore } from '../settings/settings-store.js';
 import { CodeHighlighter } from '../shared/code-highlighter.js';
+import { PaneFocus } from '../shared/pane-focus.js';
 import { PaneLayout } from '../shared/pane-layout.js';
 import { PaneWidthController } from '../shared/pane-width-controller.js';
 import { ReorderButtonsView } from '../shared/reorder-buttons-view.js';
@@ -48,6 +49,9 @@ export const forms = new FormModelMapper(variableMapper);
 export const settings = new SettingsStore(layout, vscode.workspace);
 /** The one open preview: a second object would break *Apply to preview*. */
 export const previewTarget = new PreviewTarget();
+const commands = new VsCommandRunner(vscode.commands);
+/** Lends the focus to the side bar for a resize; `SnippetsApp` names the tree that takes it. */
+export const paneFocus = new PaneFocus(commands);
 const folders = new FolderBrowser(vscode.window, new VsInputPrompt(vscode.window), vscode.workspace.fs);
 /** Where a workspace file goes; `SnippetsApp` hands the same object to `CreateFile`. */
 export const destinations = new DestinationPicker(folders, new VsChoicePrompt(vscode.window), vscode.workspace);
@@ -109,7 +113,7 @@ export { MAX_VARS_HEIGHT_FRACTION, MIN_VARS_HEIGHT_FRACTION } from '../shared/pa
  */
 export function createPreviewWidth(post: (msg: WebviewMessage) => void): PreviewWidth {
 	return new PreviewWidth(post, settings, layout, measure =>
-		new PaneWidthController(new VsCommandRunner(vscode.commands), layout, settings.previewWidthSteps(), measure));
+		new PaneWidthController(commands, paneFocus, layout, settings.previewWidthSteps(), measure));
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────

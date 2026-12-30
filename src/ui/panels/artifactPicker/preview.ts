@@ -5,6 +5,7 @@ import { createPreviewWidth, isTerminalOnly, scratchFiles, setPreviewTarget, Var
 import { BatchGate } from '../../../preview/batch-gate.js';
 import { BlockEditSession } from '../../../preview/block-edit-session.js';
 import type { PreviewWidth } from '../../../preview/preview-width.js';
+import type { FocusAfter } from '../../../shared/pane-focus.js';
 import { StagedEdit } from '../../../preview/staged-edit.js';
 import { VarSetPanel } from '../../../preview/var-set-panel.js';
 import { VariableSources } from '../../../preview/variable-sources.js';
@@ -64,7 +65,7 @@ export class PreviewPanelController {
 
     /**
      * The restore `dispose()` started. Edit awaits it so the form does not take
-     * focus mid-restore (the width commands act on the focused part).
+     * focus mid-restore (the resize commands act on the focused part).
      */
     private narrowed: Promise<void> = Promise.resolve();
 
@@ -91,7 +92,7 @@ export class PreviewPanelController {
             batch:              this.batch,
             getCurrentArtifact,
             getBlockRef:        () => this.currentBlockRef,
-            dispose:            () => { this.dispose(); },
+            dispose:            () => { void this.dispose(); },
             closePicker:        cb.closePicker,
         });
         this.varSet = new VarSetPanel({
@@ -172,9 +173,16 @@ export class PreviewPanelController {
         });
     }
 
-    /** Ends the preview session and returns the pane to `idle`. */
-    dispose(): void {
-        if (!this.open) { return; }
+    /**
+     * Ends the preview session and returns the pane to `idle`.
+     *
+     * @param focusAfter - Who has the focus once the pane is narrow again.
+     * @returns Resolves once it is. Whatever opens next and takes the focus waits for it.
+     * @example
+     * await controller.dispose();
+     */
+    dispose(focusAfter: FocusAfter = 'pane'): Promise<void> {
+        if (!this.open) { return this.narrowed; }
         // Released here, on the one path every preview-end funnels through —
         // never from a teardown hook. A sidebar *hide* disposes a WebviewView
         // (H2), so a preview that died without releasing would leave the
@@ -194,9 +202,10 @@ export class PreviewPanelController {
         // abort) and the `open` guard above makes it once-per-session, so this
         // is the one place the widen is undone. Fire-and-forget: `dispose()` is
         // sync by contract, and a failed narrow must never break an insert.
-        this.narrowed = this.width.restore();
+        this.narrowed = this.width.restore(focusAfter);
         this.cb.endPreview();
         this.cb.onDispose();
+        return this.narrowed;
     }
 
     /** `MultiIndexRunner`'s per-step hook: arms the batch gate, shows the preview,
@@ -354,7 +363,7 @@ export class PreviewPanelController {
     }
 
     /** Cancel: settles the batch gate `skipped` when armed (D5); else disposes as before. */
-    private cancel(): void { if (this.batch.isArmed) { this.batch.settle({ kind: 'skipped' }); return; } this.dispose(); }
+    private cancel(): void { if (this.batch.isArmed) { this.batch.settle({ kind: 'skipped' }); return; } void this.dispose(); }
 
     /**
      * Opens the artifact in the create/edit form, the same panel and column a
@@ -365,15 +374,14 @@ export class PreviewPanelController {
      * the form is now the editing surface, so leaving the pane in preview mode
      * behind it would show a stale copy of what the user is editing. The form
      * opens only after the width restore settles: the form takes focus, and
-     * `decreaseViewWidth` acts on the focused part, so the remaining steps
+     * `decreaseViewSize` acts on the focused part, so the remaining steps
      * would otherwise shrink the editor group.
      */
     private async handleFullEdit(): Promise<void> {
         const artifact = this.currentArtifact;
         if (!artifact) { return; }
         const filePath = artifact.filePath;
-        this.dispose();
-        await this.narrowed;
+        await this.dispose();
         void vscode.commands.executeCommand(EDIT_ARTIFACT_COMMAND_ID, filePath);
     }
 }

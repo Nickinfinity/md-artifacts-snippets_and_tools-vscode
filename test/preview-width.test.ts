@@ -44,7 +44,7 @@ class WidthFixture {
             },
             settings,
             layout,
-            measure => new PaneWidthController(commands, layout, settings.previewWidthSteps(), measure),
+            measure => new PaneWidthController(commands, { available: () => true, enter: async () => { /* not here */ }, leave: async () => { /* not here */ } }, layout, settings.previewWidthSteps(), measure),
         );
     }
 

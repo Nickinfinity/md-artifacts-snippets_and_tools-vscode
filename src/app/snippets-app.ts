@@ -49,7 +49,7 @@ import { SCRATCH_SUBDIR as FORM_BLOCK_SUBDIR } from '../ui/panels/artifactForm/b
 import { pickerLog } from '../ui/panels/artifactPicker/shared.js';
 import { VariablesStore } from '../variables/variables-store.js';
 import { connectBridge, type DeliveryParts, type PreviewParts } from './bridge.js';
-import { destinations, forms, kinds, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
+import { destinations, forms, kinds, paneFocus, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
 import { SNIPPETS_MESSAGES } from './snippets-messages.js';
 
 /** Shown with an engine that was not found; the version is the one this extension is built against. */
@@ -285,6 +285,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		const provider = this.own(new VariablesViewProvider());
 		// createTreeView, not registerTreeDataProvider: search writes the header description.
 		const view = this.own(this.window.createTreeView(VariablesViewProvider.viewType, { treeDataProvider: provider }));
+		paneFocus.track(view, main.viewTarget());
 		return { provider, view };
 	}
 

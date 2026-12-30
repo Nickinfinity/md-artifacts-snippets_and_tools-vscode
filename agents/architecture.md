@@ -53,6 +53,7 @@ src/
 │   ├── code-highlighter.ts           # renderCode(Rows)Html (hljs), label + THE `<VK-xxx>` token syntax — VK_TOKEN_RE
 │   ├── scratch-files.ts              # THE temp edit files (extension storage, O-10) + slug for their names
 │   ├── scratch-editor.ts             # One temp file open beside a panel (first user: BlockEditSession)
+│   ├── pane-focus.ts                 # Lends the focus to the side bar for a resize
 │   ├── pane-width-controller.ts      # THE pane-resize rule — closed-loop widen, equal-and-opposite restore
 │   ├── html-part.ts                  # HtmlPart — a piece of markup a view takes by constructor
 │   ├── tags-field-view.ts · tags-field.clientJs.ts · reorder-buttons-view.ts · reorder.clientJs.ts  # shared form controls
@@ -278,22 +279,27 @@ exists because of that and is the one test that would have caught it.
 
 ### The pane resize — measured, not assumed
 
-`WebviewView` exposes **no** width member and the workbench width commands are
-undocumented internals that act on the **focused** view. Two facts cost real
-debugging here, both now pinned by tests:
+`WebviewView` exposes **no** width member and the workbench resize commands are
+undocumented internals. Two facts cost real debugging here, both now pinned by
+tests:
 
 - **The extension host cannot read the pane's width — but the webview can.**
   It is a real DOM, so `window.innerWidth` inside `PREVIEW_CLIENT_JS` measures
   the pane and posts it back (`measurePane` → `paneMetrics`). The plan's
   premise that "the width cannot be read back" is true only of the *host* API.
   This is what makes the widen closed-loop instead of a blind step count.
-- **The commands frequently land on the editor group, not the pane** — in which
-  case `increaseViewWidth` *shrinks* the sidebar, exactly inverting the intent.
-  Focus cannot be forced (the QuickPick holds it during hover previews), so
-  `PaneWidthController` **probes**: one step, re-measure, and if the pane got
-  smaller it undoes the probe and swaps the two ids for the session. Restore
-  uses whichever id is the opposite of the one that worked, so the
-  equal-and-opposite guarantee survives either polarity.
+- **`increaseViewSize` resizes the part that has the focus, and a focused webview
+  does not count** (the workbench sees only its iframe). So `PaneFocus` gives the
+  focus to the Variables tree around the steps, then back to the picker or the
+  pane; on Escape it goes to the editor or terminal the picker came from.
+  `increaseViewWidth` is no way out: it resizes the *editor*, and since VS Code
+  1.151 the side bar does not give way. With the Variables section collapsed there
+  is no widening: focusing it would open it, and no command closes it again (collapsed
+  *during* a preview, the restore does open it).
+  `test/pane-resize-host.test.ts` measures the real pane, so a VS Code release
+  that changes this turns the suite red.
+- The first step is measured, the rest run in one go, and a step that did not
+  widen the pane is taken back. Restore undoes the steps that moved it.
 
 Target is `min(screen.availWidth / 3, MAX_PANE_WIDTH_PX)`. `screen.availWidth`
 is the **screen**, not the VS Code window — the two differ when the window is
