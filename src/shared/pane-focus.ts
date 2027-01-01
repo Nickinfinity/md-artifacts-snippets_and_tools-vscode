@@ -21,7 +21,7 @@ const FOCUS_COMMANDS: Record<FocusAfter, string> = {
  *
  * @example
  * const focus = new PaneFocus(commands);
- * focus.track(variablesTree, main.viewTarget());
+ * focus.track(variablesTree, mainPane);
  */
 export class PaneFocus {
     private variables: { readonly visible: boolean } | undefined;
@@ -40,7 +40,7 @@ export class PaneFocus {
      * @param variables - The tree that takes the focus. `visible` is `false` while its section is collapsed.
      * @param main - The main pane, which tells a collapsed section from another container.
      * @example
-     * focus.track(view, main.viewTarget());
+     * focus.track(view, mainPane);
      */
     track(variables: { readonly visible: boolean }, main: { visible(): boolean }): void {
         this.variables = variables;

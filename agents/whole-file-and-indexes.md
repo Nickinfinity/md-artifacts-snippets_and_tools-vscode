@@ -35,8 +35,8 @@ literal as a bug.
   typed name — is the engine's. The single-block rule is the engine's too.
   Both share its private rules: a hostile `target:`/`extension:` **throws**, never
   sanitised.
-- `ui/panels/artifactPicker/preview.actions.ts` — `handleInsert` branches once on
-  `writesWholeFile(type)` into the shared `handleCreateFile`;
+- `preview/preview-delivery.ts` — `PreviewDelivery.insert` branches once on
+  `writesWholeFile(type)` into `CreateFile`;
   `preview/preview-view.ts` labels the button from the same call, so label and
   behaviour cannot drift. `navigator.ts` routes 2+ block files with
   `forcesSingleBlock(type)`, so a malformed multi-block template lands on the
@@ -62,15 +62,14 @@ with a code per link).
 
 | File | Owns |
 |---|---|
-| `artifactPicker/multiIndex.ts` | `MultiIndexRunner` — asks `index.plan`, previews each step, carries a submitted value into later steps' defaults (one-line inline), `summariseRun` |
+| `delivery/index-run-flow.ts` | `IndexRunFlow` — asks `index.plan`, a destination for each step, checks it, delivers through `StepDelivery`, carries a submitted value into later steps' defaults, shows the result |
 | `delivery/destination-picker.ts` | `DestinationPicker.choose` — QuickPick over the engine's candidates + `Browse…` |
 | `preview/batch-gate.ts` | `BatchGate` — the one-shot promise the sequencer awaits |
 | `delivery/create-file.ts` | `CreateFile` — one path for single and batch writes (`artifact.write_file`) |
-| `ui/views/createIndexRunner.ts` | Create-from-capture index through `index.create` |
-| `types/multi-index.types.ts` | `IndexStep` · `DestCandidate` · `BatchOutcome` · `RunTally` |
+| `types/multi-index.types.ts` | `DestCandidate` · `BatchOutcome` · `RunTally` |
 
-**The runner never imports `preview.ts`** — the preview step arrives as the
-`previewStep` callback (callback-bag rule). `navigator.ts` composes both in
+**The flow knows no preview**: it delivers through the port `StepDelivery`, which
+`PreviewController` implements. `navigator.ts` hands its preview in, in
 **one** branch of the accept handler (`isIndexArtifact` → `runIndex`).
 
 **Non-obvious invariants:**
@@ -81,7 +80,7 @@ with a code per link).
 - Every step runs in its own try/catch: one bad link is a skip with a warning;
   only an explicit `aborted` (the panel closed) stops the run.
 - An index is never written verbatim: the picker routes it to a run, and
-  `handleInsert` refuses a Create File click on a merely-hovered index.
+  `PreviewDelivery.insert` refuses a Create File click on a merely-hovered index.
 
 **🔒 Security — re-check when touching this.** Vault-authored link text drives
 writes into the **workspace**. Three layers, each **rejecting, never
@@ -89,8 +88,8 @@ sanitising**: (1) the engine refuses a hostile link in `index.plan` (`..`,
 absolute paths, drive letters / schemes → `rejected`, never a step); (2) the
 chosen destination must sit inside the workspace folder — `isWithinRoot`
 (`FolderBrowser.isWithinRoot`, over the package's `VaultPath.isWithin`)
-immediately before the write, and `createIndexRunner` checks the vault the same
-way; (3) the engine contains `artifact.write_file` / `index.create` to the
+right after the choice, with no `await` before the delivery, and `CreateFile` checks
+it again; (3) the engine contains `artifact.write_file` to the
 `workspaceRoot` it is given (never vault-derived). The IDE analyser does no
 taint analysis here; a manual trace is the only check.
 

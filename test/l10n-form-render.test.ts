@@ -5,7 +5,7 @@ import * as path from 'node:path';
 /**
  * T6.2b guard: no hardcoded visible text remains in the form/main-view/
  * settings renderers (`form.html.ts`, `form.blocks.ts`, `form.helpers.ts`,
- * `mainView.render.ts`, `settings.panel.ts`).
+ * `idle-view.ts`, `settings.panel.ts`).
  *
  * `stripComments` is load-bearing, not hygiene — several of these files carry
  * JSDoc `@example`s that spell the exact visible text being localised (e.g.
@@ -97,22 +97,22 @@ suite('l10n — form/main-view/settings renderers (T6.2b)', () => {
             'labelForDeleteEntire is not routed through vscode.l10n.t');
     });
 
-    test('mainView.render.ts carries no hardcoded visible text', () => {
-        const src = read('ui/views/mainView.render.ts');
+    test('idle-view.ts carries no hardcoded visible text', () => {
+        const src = read('views/idle-view.ts');
         const hardcoded = [
             'aria-label="Filter artifact types"', 'placeholder="Filter…"',
             'aria-label="Clear filter"', 'title="Clear filter"',
             '>New</button>', '>Open</button>', '>Settings</span>',
         ];
         for (const s of hardcoded) {
-            assert.ok(!src.includes(s), `${s} is still hardcoded in mainView.render.ts`);
+            assert.ok(!src.includes(s), `${s} is still hardcoded in idle-view.ts`);
         }
     });
 
     // Standing regression guard, already green on arrival per the orchestrator's
     // anchor check — W3's D-9 already dropped the `Create ` concatenation.
-    test('mainView.render.ts never rebuilds a label with a "Create " concatenation', () => {
-        assert.doesNotMatch(read('ui/views/mainView.render.ts'), /`Create \$\{/,
+    test('idle-view.ts never rebuilds a label with a "Create " concatenation', () => {
+        assert.doesNotMatch(read('views/idle-view.ts'), /`Create \$\{/,
             'a label is still built by concatenation');
     });
 

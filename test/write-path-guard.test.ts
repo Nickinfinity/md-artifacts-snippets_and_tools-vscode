@@ -16,13 +16,13 @@ const WRITE_PATH_FILES = [
     'ui/panels/artifactForm/panel.ts',
     'ui/panels/artifactForm/panel.helpers.ts',
     'ui/panels/varsetForm/varsetForm.panel.ts',
-    'ui/panels/artifactPicker/preview.ts',
-    'ui/panels/artifactPicker/preview.actions.ts',
+    'preview/preview-controller.ts',
+    'preview/preview-delivery.ts',
     'preview/staged-edit.ts',
     'preview/block-edit-session.ts',
     'preview/block-writer.ts',
     'delivery/create-file.ts',
-    'ui/panels/artifactPicker/multiIndex.ts',
+    'delivery/index-run-flow.ts',
     'preview/var-set-panel.ts',
 ] as const;
 

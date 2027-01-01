@@ -1,5 +1,5 @@
 import { EngineRequestError, VaultPath } from 'md-artifacts-client-lib-ts/core';
-import { Html, type WebviewMessage } from 'md-artifacts-client-lib-ts/vscode';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { DestinationPicker } from '../delivery/destination-picker.js';
@@ -11,16 +11,11 @@ import { VsChoicePrompt } from '../ports/choice-prompt.js';
 import { VsCommandRunner } from '../ports/command-runner.js';
 import { VsInputPrompt } from '../ports/input-prompt.js';
 import { CodeBlockView } from '../preview/code-block-view.js';
-import { EmptyPreviewView } from '../preview/empty-preview-view.js';
-import { MultiBlockPreviewView } from '../preview/multi-block-preview-view.js';
 import { PreviewTarget } from '../preview/preview-target.js';
-import { PreviewView } from '../preview/preview-view.js';
-import { PreviewWidth } from '../preview/preview-width.js';
 import { SettingsStore } from '../settings/settings-store.js';
 import { CodeHighlighter } from '../shared/code-highlighter.js';
 import { PaneFocus } from '../shared/pane-focus.js';
 import { PaneLayout } from '../shared/pane-layout.js';
-import { PaneWidthController } from '../shared/pane-width-controller.js';
 import { ReorderButtonsView } from '../shared/reorder-buttons-view.js';
 import { ScratchFiles } from '../shared/scratch-files.js';
 import { TagsFieldView } from '../shared/tags-field-view.js';
@@ -49,9 +44,8 @@ export const forms = new FormModelMapper(variableMapper);
 export const settings = new SettingsStore(layout, vscode.workspace);
 /** The one open preview: a second object would break *Apply to preview*. */
 export const previewTarget = new PreviewTarget();
-const commands = new VsCommandRunner(vscode.commands);
 /** Lends the focus to the side bar for a resize; `SnippetsApp` names the tree that takes it. */
-export const paneFocus = new PaneFocus(commands);
+export const paneFocus = new PaneFocus(new VsCommandRunner(vscode.commands));
 const folders = new FolderBrowser(vscode.window, new VsInputPrompt(vscode.window), vscode.workspace.fs);
 /** Where a workspace file goes; `SnippetsApp` hands the same object to `CreateFile`. */
 export const destinations = new DestinationPicker(folders, new VsChoicePrompt(vscode.window), vscode.workspace);
@@ -62,10 +56,6 @@ const highlighter = new CodeHighlighter(html);
 export const codeBlockView = new CodeBlockView(html, highlighter);
 export const tagsFieldView = new TagsFieldView(html);
 export const reorderButtonsView = new ReorderButtonsView(html);
-/** The three pages of the preview. */
-export const previewView = new PreviewView(html, kinds, highlighter, codeBlockView);
-export const multiBlockPreviewView = new MultiBlockPreviewView(html, highlighter);
-export const emptyPreviewView = new EmptyPreviewView(html);
 
 // ── Artifact types ──────────────────────────────────────────────────────────
 
@@ -76,19 +66,16 @@ export const getTypeSingular = kinds.getTypeSingular.bind(kinds);
 export const canMultiBlock = kinds.canMultiBlock.bind(kinds);
 export const getAllTypes = kinds.getAllTypes.bind(kinds);
 export const getCreateFormTypes = kinds.getCreateFormTypes.bind(kinds);
-export const writesWholeFile = kinds.writesWholeFile.bind(kinds);
-export const insertTarget = kinds.insertTarget.bind(kinds);
-export const isTerminalOnly = kinds.isTerminalOnly.bind(kinds);
 export const opensForEdit = kinds.opensForEdit.bind(kinds);
-export const getBrowseTypes = kinds.getBrowseTypes.bind(kinds);
 export const forcesSingleBlock = kinds.forcesSingleBlock.bind(kinds);
 export const getTypeForDir = kinds.getTypeForDir.bind(kinds);
 export const getCreateTypesForSurface = kinds.getCreateTypesForSurface.bind(kinds);
 export const getIndexCapableTypes = kinds.getIndexCapableTypes.bind(kinds);
+export const createId = KindPresenter.createId;
+export const insertId = KindPresenter.insertId;
 
 // ── Variables files and forms ───────────────────────────────────────────────
 
-export type { VarsFileShape } from '../variables/var-set-mapper.js';
 export const getVarsFileShape = varSets.shapeOf.bind(varSets);
 export const extractSubSets = varSets.extractSubSets.bind(varSets);
 export const subSetLabel = varSets.subSetLabel.bind(varSets);
@@ -103,19 +90,6 @@ export const extractVars = highlighter.extractVars.bind(highlighter);
 export const labelForVar = highlighter.label.bind(highlighter);
 export { MAX_VARS_HEIGHT_FRACTION, MIN_VARS_HEIGHT_FRACTION } from '../shared/pane-layout.js';
 
-/**
- * The pane measures of one preview.
- *
- * @param post - Sends a message to the page.
- * @returns A new object.
- * @example
- * const width = createPreviewWidth(msg => { host.post(msg); });
- */
-export function createPreviewWidth(post: (msg: WebviewMessage) => void): PreviewWidth {
-	return new PreviewWidth(post, settings, layout, measure =>
-		new PaneWidthController(commands, paneFocus, layout, settings.previewWidthSteps(), measure));
-}
-
 // ── Settings ────────────────────────────────────────────────────────────────
 
 export const getPreviewWidthSteps = settings.previewWidthSteps.bind(settings);
@@ -125,17 +99,13 @@ export const resetMainPaneSettings = settings.reset.bind(settings);
 
 // ── Open preview ────────────────────────────────────────────────────────────
 
-export const setPreviewTarget = previewTarget.set.bind(previewTarget);
 export const getPreviewTarget = previewTarget.get.bind(previewTarget);
 
 // ── Folders and values ──────────────────────────────────────────────────────
 
 export const pickDestFolder = folders.browse.bind(folders);
-export const isWithinRoot = FolderBrowser.isWithinRoot.bind(FolderBrowser);
 export const runCommonChecks = FolderBrowser.checkCommonName.bind(FolderBrowser);
 export const resolveDestination = destinations.resolve.bind(destinations);
-export const chooseStepDestination = destinations.choose.bind(destinations);
-export { VariablesSnapshot } from '../delivery/variables-snapshot.js';
 
 // ── Paths ───────────────────────────────────────────────────────────────────
 // Kept as they were until their last callers become classes (T7.1, T8.2, W10): `VaultPath.fromRelative`

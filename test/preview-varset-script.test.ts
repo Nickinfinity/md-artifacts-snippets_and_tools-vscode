@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
+import { PREVIEW_CLIENT_JS } from '../src/preview/preview.clientJs.js';
 import { makePreviewDom } from './webview-dom-harness.js';
 
 /**

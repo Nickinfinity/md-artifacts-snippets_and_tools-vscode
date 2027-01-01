@@ -221,14 +221,19 @@ suite('l10n sources — src/commands', () => {
 });
 
 /** Folders of plain classes, and the only files in them that may import `vscode`. */
-const CLASS_FOLDERS: readonly string[] = ['kinds', 'notes', 'preview', 'settings', 'shared', 'variables'];
+const CLASS_FOLDERS: readonly string[] = ['kinds', 'notes', 'preview', 'settings', 'shared', 'variables', 'views'];
 const VSCODE_USERS: readonly string[] = [
     'preview/batch-gate.ts',
     'preview/block-edit-session.ts',
     'preview/code-block-view.ts',
     'preview/empty-preview-view.ts',
     'preview/multi-block-preview-view.ts',
+    'preview/preview-controller.ts',
+    'preview/preview-delivery.ts',
+    'preview/preview-pane.ts',
+    'preview/preview-session.ts',
     'preview/preview-view.ts',
+    'preview/preview.clientJs.ts',
     'preview/staged-edit.ts',
     'preview/var-set-diff-view.ts',
     'preview/var-set-panel.ts',
@@ -239,6 +244,9 @@ const VSCODE_USERS: readonly string[] = [
     'shared/tags-field-view.ts',
     'shared/tags-field.clientJs.ts',
     'variables/variables-store.ts',
+    'variables/variables-tree.ts',
+    'views/idle-view.ts',
+    'views/main-pane.ts',
 ];
 
 suite('l10n sources — the class folders', () => {
@@ -253,7 +261,7 @@ suite('l10n sources — the class folders', () => {
 });
 
 // These folders sit outside the three scans above, so a raw-literal toast there would pass the gate.
-for (const folder of ['app', 'delivery', 'kinds', 'notes', 'ports', 'preview', 'settings', 'shared', 'variables']) {
+for (const folder of ['app', 'delivery', 'kinds', 'notes', 'ports', 'preview', 'settings', 'shared', 'variables', 'views']) {
     suite(`l10n sources — src/${folder}`, () => {
         test(`every .ts under src/${folder} routes its user-facing strings through vscode.l10n.t`, () => {
             const files = collectTsFiles(path.join(srcRoot, folder));

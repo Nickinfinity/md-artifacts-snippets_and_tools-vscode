@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { getVaultRootUri } from '../app/bridge.js';
 import { ADD_TO_BLANK_COMMAND_ID, defaultIO, type CommandIO } from './variables.command.helpers.js';
 import { handleAddVar, handleNewSubSet } from './variables.command.js';
-import type { VariableNode, VariablesViewProvider } from '../ui/views/variablesView.provider.js';
+import type { VariableNode, VariablesTree } from '../variables/variables-tree.js';
 
 /** What the blank file's Add… quick-pick returns. */
 type BlankChoice = vscode.QuickPickItem & { choice: 'variable' | 'subset' };
@@ -28,7 +28,7 @@ type BlankChoice = vscode.QuickPickItem & { choice: 'variable' | 'subset' };
  */
 export async function handleAddToBlank(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -64,7 +64,7 @@ export async function handleAddToBlank(
  * @example
  * registerAddToBlankCommand(context, variablesProvider);
  */
-export function registerAddToBlankCommand(context: vscode.ExtensionContext, provider: VariablesViewProvider): void {
+export function registerAddToBlankCommand(context: vscode.ExtensionContext, provider: VariablesTree): void {
     context.subscriptions.push(vscode.commands.registerCommand(
         ADD_TO_BLANK_COMMAND_ID, (node?: VariableNode) => handleAddToBlank(node, provider)));
 }

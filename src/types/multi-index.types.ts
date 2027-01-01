@@ -3,27 +3,13 @@
  * `index: true`, whose body links sibling artifacts that a single run scaffolds.
  *
  * Deliberately `vscode`-free (`CLAUDE.md`: no `vscode` imports in `src/types/`).
- * The runner's callback bag needs `Uri` and therefore lives beside the runner,
- * exactly as `PreviewCallbacks` lives beside the preview controller.
+ * What needs a `Uri` lives beside the class that uses it, in `delivery/`.
  */
-
-/**
- * One resolved entry of a template index, in document order.
- *
- * @example
- * { raw: 'dir_2/subdir1/Button', relPath: 'dir_2/subdir1/Button.md', relDir: 'dir_2/subdir1' }
- */
-export interface IndexStep {
-    /** Raw link text as written in the index body — used in messages. */
-    readonly raw: string;
-    /** Vault path of the target, relative to the index file's own directory. POSIX. */
-    readonly relPath: string;
-    /** Directory part of `relPath`; `''` when the target sits beside the index. POSIX. */
-    readonly relDir: string;
-}
 
 /**
  * One offered destination folder, workspace-folder-relative (POSIX, `''` = workspace root).
+ *
+ * Pattern: DTO
  *
  * @example
  * { relPath: 'src/app/dir_1', label: 'src/app/dir_1', detail: 'Suggested — mirrors the index' }
@@ -53,6 +39,8 @@ export type BatchOutcome =
 
 /**
  * Tally for the closing notification.
+ *
+ * Pattern: DTO
  *
  * @example
  * { written: 3, skipped: 0, aborted: false }

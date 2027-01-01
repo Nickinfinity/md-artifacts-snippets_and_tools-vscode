@@ -180,3 +180,17 @@ suite('ARTIFACTS ↔ type-config agreement', () => {
         assert.deepStrictEqual([...kinds.getAllTypes()].sort(), ARTIFACTS.map(e => e.type).sort());
     });
 });
+
+suite('KindPresenter: the command of a type that a page names', () => {
+    test('a known type gives its id', () => {
+        assert.strictEqual(kinds.createCommand('AIAgentsConfig'), 'md-artifacts.create.aiagentsconf');
+        assert.strictEqual(kinds.browseCommand('Snippet'), 'md-artifacts.insert.snippets');
+    });
+
+    test('a type without that list, and any other text, gives nothing', () => {
+        for (const type of ['Variables', 'snippet', 'constructor', '__proto__', '', 'md-artifacts.settings']) {
+            assert.strictEqual(kinds.createCommand(type), undefined, type);
+            assert.strictEqual(kinds.browseCommand(type), undefined, type);
+        }
+    });
+});

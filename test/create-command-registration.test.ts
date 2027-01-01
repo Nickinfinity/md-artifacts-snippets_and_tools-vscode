@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { startVarsEngine } from './vars-engine.js';
 import { setSessionVault } from '../src/app/bridge.js';
+import { VariablesTree } from '../src/variables/variables-tree.js';
 import { createCommandId, deriveCreateSurfaceEntries } from '../src/commands/create-from-surface.command.js';
 
 /**
@@ -132,12 +133,11 @@ suite('create surface registration — extension host', () => {
 		);
 
 		for (const id of treeIds) {
-			// The id may be spelled via the provider's `viewType` constant rather
+			// The id may be spelled via the `viewType` constant of the tree rather
 			// than a literal, so accept either — what must not happen is a
 			// contributed view no code path names at all.
-			const constantName = `${id.split('.').pop() ?? ''}`;
 			assert.ok(
-				source.includes(id) || new RegExp(`${constantName}`, 'i').test(source),
+				source.includes(id) || (id === VariablesTree.viewType && source.includes('createTreeView(VariablesTree.viewType')),
 				`${id} is contributed but snippets-app.ts never names it — the view renders permanently empty with no error`,
 			);
 		}

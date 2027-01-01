@@ -97,7 +97,7 @@ the confirmation stays as the backstop: `SendToTerminal`
 asks only when the content
 carries a line feed **and** the type's `contexts` include
 `'terminal'` — `Command` and `AIPrompt` both prompt; the `containsEscape`
-refusal still runs first. The class does not check the target again: `PreviewActions` picks it
+refusal still runs first. The class does not check the target again: `PreviewDelivery` picks it
 through `KindPresenter.insertTarget` only. The question is a modal with the line count and a truncated
 preview; Cancel or Escape sends nothing.
 

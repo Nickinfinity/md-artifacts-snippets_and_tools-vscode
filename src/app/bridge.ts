@@ -2,19 +2,16 @@ import {
 	EngineRequestError, type ArtifactGateway, type ErrorReporter, type GuardedCreate, type RequestPort, type SessionVault,
 } from 'md-artifacts-client-lib-ts/core';
 import type { DraftSource, RenderGateway } from 'md-artifacts-client-lib-ts/features/rendering';
-import type { ConfirmPrompt, ConfirmQuestion, MessageCatalog, VaultWatcher } from 'md-artifacts-client-lib-ts/vscode';
+import type { ConfirmPrompt, ConfirmQuestion, VaultWatcher } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
-import type { CreateFile } from '../delivery/create-file.js';
-import type { DeliveryAction } from '../delivery/delivery-action.js';
-import type { DeliveryFlow } from '../delivery/delivery-flow.js';
+import type { IndexRunFlow } from '../delivery/index-run-flow.js';
 import type { ContextKeys } from '../kinds/context-keys.js';
 import type { NoteMapper } from '../notes/note-mapper.js';
-import type { BlockWriter } from '../preview/block-writer.js';
-import type { VarSetPanelParts } from '../preview/var-set-panel.js';
+import type { PreviewController } from '../preview/preview-controller.js';
+import type { PreviewSession } from '../preview/preview-session.js';
 import type { ArtifactFormModel } from '../types/artifact-form.types.js';
-import type { EngineErrorData, EngineMethod, EngineParams, EngineResult } from '../types/engine.types.js';
+import type { EngineMethod, EngineParams, EngineResult } from '../types/engine.types.js';
 import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
-import type { VariablesStore } from '../variables/variables-store.js';
 import { forms } from './bridge.services.js';
 
 /**
@@ -23,58 +20,26 @@ import { forms } from './bridge.services.js';
  */
 
 /**
- * What can happen to the note of a preview.
- *
- * Pattern: DTO
- *
- * @example
- * const { flow, copy } = getDelivery();
- */
-export interface DeliveryParts {
-	readonly flow: Pick<DeliveryFlow, 'run'>;
-	readonly insert: DeliveryAction;
-	readonly terminal: DeliveryAction;
-	readonly copy: DeliveryAction;
-	readonly createFile: Pick<CreateFile, 'run'>;
-}
-
-/**
- * What a preview needs from the app. `PreviewPanelController` adds the objects of its own page.
- *
- * Pattern: DTO
- *
- * @example
- * const { writer, confirm } = getPreviewParts();
- */
-export interface PreviewParts {
-	readonly writer: BlockWriter;
-	readonly confirm: ConfirmPrompt;
-	readonly varSet: Omit<VarSetPanelParts, 'form' | 'preview'>;
-}
-
-/**
  * The objects of the app that the functions below stand on.
  *
  * Pattern: DTO
  *
  * @example
- * const parts: BridgeParts = { port, vault, watcher, catalog, errors, confirm, writes, artifacts, rendering, notes, store, contextKeys, delivery, preview };
+ * const parts: BridgeParts = { port, vault, watcher, errors, confirm, writes, artifacts, rendering, notes, contextKeys, createPreview, indexRuns };
  */
 export interface BridgeParts {
 	readonly port: RequestPort;
 	readonly vault: SessionVault;
 	readonly watcher: Pick<VaultWatcher, 'onChange'>;
-	readonly catalog: Pick<MessageCatalog, 'error'>;
 	readonly errors: ErrorReporter;
 	readonly confirm: ConfirmPrompt;
 	readonly writes: GuardedCreate;
 	readonly artifacts: ArtifactGateway;
 	readonly rendering: RenderGateway;
 	readonly notes: NoteMapper;
-	readonly store: VariablesStore;
 	readonly contextKeys: ContextKeys;
-	readonly delivery: DeliveryParts;
-	readonly preview: PreviewParts;
+	readonly createPreview: (session: PreviewSession) => PreviewController;
+	readonly indexRuns: Pick<IndexRunFlow, 'run'>;
 }
 
 /** A note as read: every write takes its `ref`, and a save hands its `layout` back. */
@@ -171,18 +136,6 @@ async function orNotify<T>(send: () => Promise<T>): Promise<T | undefined> {
 // ── Messages and questions ──────────────────────────────────────────────────
 
 /**
- * The text of an engine error. Plain text: callers escape at their sink.
- *
- * @param err - Code with its params.
- * @returns One localised line.
- * @example
- * engineErrorMessage({ code: 'path.not_found', params: { path: 'a.md' } });
- */
-export function engineErrorMessage(err: EngineErrorData): string {
-	return parts().catalog.error(err);
-}
-
-/**
  * Asks a modal question.
  *
  * @param question - Message, label of the confirming button, optional consequences.
@@ -229,30 +182,31 @@ export async function sendWrite<M extends WriteMethod>(method: M, params: Engine
 	}
 }
 
-// ── Delivery ────────────────────────────────────────────────────────────────
+// ── Preview and index run ───────────────────────────────────────────────────
 
 /**
- * What Insert, Copy and Create File use.
+ * Builds the preview of one opening of the picker.
  *
- * @returns The parts of the app.
+ * @param session - What the picker gives it.
+ * @returns A new controller over the one main pane.
  * @throws EngineRequestError `client.unavailable` when no app is connected.
  * @example
- * const { flow, copy } = getDelivery();
+ * const preview = createPreview({ editor, surface: 'editor', onSaved, closePicker });
  */
-export function getDelivery(): DeliveryParts {
-	return parts().delivery;
+export function createPreview(session: PreviewSession): PreviewController {
+	return parts().createPreview(session);
 }
 
 /**
- * What a preview needs from the app.
+ * Runs template indexes.
  *
- * @returns The parts of the app.
+ * @returns The one flow of the app.
  * @throws EngineRequestError `client.unavailable` when no app is connected.
  * @example
- * const { writer } = getPreviewParts();
+ * await indexRuns().run(index, { workspaceRoot, from: '', steps: preview });
  */
-export function getPreviewParts(): PreviewParts {
-	return parts().preview;
+export function indexRuns(): Pick<IndexRunFlow, 'run'> {
+	return parts().indexRuns;
 }
 
 // ── Notes and variable sets ─────────────────────────────────────────────────
@@ -323,18 +277,6 @@ export async function updateNote(read: Pick<ReadNote, 'ref'> & Pick<ParsedArtifa
 export async function prefillNote(source: DraftSource): Promise<Partial<ArtifactFormModel> | undefined> {
 	const draft = await orNotify(() => parts().rendering.draftFrom(source));
 	return draft && forms.fromDraft(draft);
-}
-
-/**
- * The listing of the Variables files.
- *
- * @returns The one store of the app.
- * @throws EngineRequestError `client.unavailable` when no app is connected.
- * @example
- * getVariablesStore().invalidate();
- */
-export function getVariablesStore(): VariablesStore {
-	return parts().store;
 }
 
 /**

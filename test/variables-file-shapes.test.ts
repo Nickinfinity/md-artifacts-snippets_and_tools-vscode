@@ -4,8 +4,8 @@ import { handleAddToBlank } from '../src/commands/variables-add-blank.command.js
 import type { CommandIO } from '../src/commands/variables.command.helpers.js';
 import { getVarsFileShape } from '../src/app/bridge.services.js';
 import { FakeArtifacts } from './fake-engine.js';
-import { VariablesViewProvider, buildVariableNodes, type VariableNode } from '../src/ui/views/variablesView.provider.js';
-import { startVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
+import type { VariableNode } from '../src/variables/variables-tree.js';
+import { fakeTree, startVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
 import { recordedRead } from './recorded.js';
 
 /**
@@ -34,7 +34,7 @@ function io(inputs: (string | undefined)[], pick?: number): { io: CommandIO; err
 
 /** The pane rows for a recorded engine read — the shape the engine reported, adapted at the one edge. */
 function rows(name: string): [string, string][] {
-    return buildVariableNodes([FakeArtifacts.parse(recordedRead(name), VAULT.fsPath)]).map(n => [n.kind, n.label]);
+    return fakeTree().buildVariableNodes([FakeArtifacts.parse(recordedRead(name), VAULT.fsPath)]).map(n => [n.kind, n.label]);
 }
 const shapeOf = (name: string): string => getVarsFileShape(FakeArtifacts.parse(recordedRead(name), VAULT.fsPath));
 
@@ -68,7 +68,7 @@ suite('Variables file shapes — transitions from the pane (requests; the shape 
     test('blank → flat: Add… → Variable sends vars.var.add with no subset', async () => {
         const file = eng.serve('Variables/local.md', HEADER);
         const { io: bag, errors } = io(['host', 'localhost'], 0);
-        await handleAddToBlank(fileNode(file, 'blank'), new VariablesViewProvider(), bag, VAULT);
+        await handleAddToBlank(fileNode(file, 'blank'), fakeTree(), bag, VAULT);
         assert.deepStrictEqual(errors, []);
         assert.deepStrictEqual(sent('vars.var.add'), [{ path: 'Variables/local.md', expectedHash: eng.hashOf(HEADER), name: 'VK-host', value: 'localhost' }]);
     });
@@ -76,26 +76,26 @@ suite('Variables file shapes — transitions from the pane (requests; the shape 
     test('blank → sets: Add… → Sub-set sends vars.subset.add, name pre-filled with the set title', async () => {
         const file = eng.serve('Variables/local.md', HEADER);
         const { io: bag, errors } = io(['Local Dev'], 1);
-        await handleAddToBlank(fileNode(file, 'blank'), new VariablesViewProvider(), bag, VAULT);
+        await handleAddToBlank(fileNode(file, 'blank'), fakeTree(), bag, VAULT);
         assert.deepStrictEqual(errors, []);
         assert.deepStrictEqual(sent('vars.subset.add'), [{ path: 'Variables/local.md', expectedHash: eng.hashOf(HEADER), heading: 'Local Dev' }]);
     });
 
     test('blank: cancelling the Add… pick sends nothing', async () => {
         const file = eng.serve('Variables/local.md', HEADER);
-        await handleAddToBlank(fileNode(file, 'blank'), new VariablesViewProvider(), io([]).io, VAULT);
+        await handleAddToBlank(fileNode(file, 'blank'), fakeTree(), io([]).io, VAULT);
         assert.strictEqual(eng.fake.received.filter(r => r.method.startsWith('vars.')).length, 0);
     });
 
     test('flat stays flat: adding a variable from the file row sends no subset (the engine writes no heading)', async () => {
         const file = eng.serve('Variables/local.md', FLAT);
-        await handleAddVar(fileNode(file, 'flat'), new VariablesViewProvider(), io(['port', '80']).io, VAULT);
+        await handleAddVar(fileNode(file, 'flat'), fakeTree(), io(['port', '80']).io, VAULT);
         assert.deepStrictEqual(sent('vars.var.add'), [{ path: 'Variables/local.md', expectedHash: eng.hashOf(FLAT), name: 'VK-port', value: '80' }]);
     });
 
     test('flat → sets: New sub-set sends only the heading; the engine names the untitled block "Default" (vars.subset.add/flat_default)', async () => {
         const file = eng.serve('Variables/local.md', FLAT);
-        await handleNewSubSet(fileNode(file, 'flat'), new VariablesViewProvider(), io(['Prod']).io, VAULT);
+        await handleNewSubSet(fileNode(file, 'flat'), fakeTree(), io(['Prod']).io, VAULT);
         assert.deepStrictEqual(sent('vars.subset.add'), [{ path: 'Variables/local.md', expectedHash: eng.hashOf(FLAT), heading: 'Prod' }]);
     });
 });

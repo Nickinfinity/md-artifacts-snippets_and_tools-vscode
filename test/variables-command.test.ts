@@ -8,8 +8,8 @@ import {
     handleRenameVar, handleRenameSubSet, handleDeleteVar, handleDeleteSubSet, handleDeleteFile,
 } from '../src/commands/variables.command.js';
 import { fileNodePath, subsetIndex, varIndex, type CommandIO } from '../src/commands/variables.command.helpers.js';
-import { VariablesViewProvider, type VariableNode } from '../src/ui/views/variablesView.provider.js';
-import { startVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
+import type { VariableNode, VariablesTree } from '../src/variables/variables-tree.js';
+import { fakeTree, startVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
 
 /**
  * The `md-artifacts.variables.*` tree commands, through the engine: every edit is one `vars.*` request
@@ -41,7 +41,7 @@ function makeIO(opts: { inputs?: (string | undefined)[]; confirmResult?: boolean
 }
 
 /** Counts `refresh()` calls on a real provider without touching its I/O. */
-function spyRefresh(provider: VariablesViewProvider): () => number {
+function spyRefresh(provider: VariablesTree): () => number {
     let count = 0;
     const original = provider.refresh.bind(provider);
     provider.refresh = () => { count += 1; original(); };
@@ -52,13 +52,13 @@ const WRITES = ['vars.file.new', 'vars.meta.tags', 'vars.subset.add', 'vars.subs
     'vars.var.add', 'vars.var.rename', 'vars.var.set', 'vars.var.delete', 'artifact.delete'];
 
 suite('Variables pane commands (engine)', () => {
-    let eng: VarsEngine, provider: VariablesViewProvider, refreshes: () => number;
+    let eng: VarsEngine, provider: VariablesTree, refreshes: () => number;
     let sets: string, setsMd: string, flat: string, flatMd: string;
     const writes = (): number => WRITES.reduce((n, m) => n + eng.calls(m).length, 0);
 
     setup(() => {
         eng = startVarsEngine();
-        provider = new VariablesViewProvider();
+        provider = fakeTree();
         refreshes = spyRefresh(provider);
         setsMd = recordedSource('vars-sets');
         flatMd = recordedSource('vars-flat');

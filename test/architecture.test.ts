@@ -15,26 +15,25 @@ const LAYERS: readonly Layer[] = [
 	{
 		path: 'app/', mayImport: [
 			'node:', 'vscode', PACKAGE, 'app/', 'commands/', 'delivery/', 'kinds/', 'notes/', 'ports/', 'preview/',
-			'settings/', 'shared/', 'types/', 'ui/', 'variables/',
+			'settings/', 'shared/', 'types/', 'ui/', 'variables/', 'views/',
 		],
 	},
-	{ path: 'commands/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'types/', 'ui/'] },
+	{ path: 'commands/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'types/', 'ui/', 'variables/'] },
 	{ path: 'ui/', mayImport: ['node:', 'vscode', PACKAGE, 'app/', 'commands/', 'preview/', 'shared/', 'types/', 'ui/'] },
-	{ path: 'delivery/', mayImport: ['node:', 'vscode', PACKAGE, 'delivery/', 'kinds/', 'ports/', 'shared/', 'types/'] },
+	{ path: 'delivery/', mayImport: ['node:', 'vscode', PACKAGE, 'delivery/', 'kinds/', 'notes/', 'ports/', 'shared/', 'types/'] },
 	{ path: 'ports/', mayImport: ['vscode'] },
 	{ path: 'kinds/', mayImport: [PACKAGE, 'kinds/', 'ports/', 'types/'] },
 	{ path: 'notes/', mayImport: [PACKAGE, 'notes/', 'shared/', 'types/'] },
 	{
-		// The two files of `ui/` hold frozen script texts; the rule compares a target with a `/` added.
 		path: 'preview/', mayImport: [
 			'vscode', PACKAGE, 'delivery/', 'kinds/', 'notes/', 'ports/', 'preview/', 'settings/', 'shared/', 'types/', 'variables/',
-			'ui/panels/artifactPicker/preview.clientJs.js/', 'ui/panels/artifactPicker/webviewSnippets.js/',
 		],
 	},
 	{ path: 'settings/', mayImport: ['vscode', PACKAGE, 'settings/', 'shared/'] },
 	{ path: 'variables/', mayImport: ['vscode', PACKAGE, 'shared/', 'types/', 'variables/'] },
 	{ path: 'shared/', mayImport: ['node:', 'vscode', 'highlight.js', PACKAGE, 'ports/', 'shared/', 'types/'] },
 	{ path: 'types/', mayImport: [PACKAGE, 'types/'] },
+	{ path: 'views/', mayImport: ['vscode', PACKAGE, 'kinds/', 'ports/', 'preview/', 'shared/', 'types/', 'views/'] },
 ];
 
 /**

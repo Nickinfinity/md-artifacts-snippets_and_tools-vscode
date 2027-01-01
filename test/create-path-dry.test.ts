@@ -7,7 +7,7 @@ import { ARTIFACTS } from '../src/types/constants.js';
  * Drift guard: no per-type branching on the create path (VSX-214).
  *
  * The create path — `create-from-surface.command.ts`, the three `capture/`
- * modules, the `mainView.*` renderers,
+ * modules, the idle page of the main pane,
  * and the create form's own HTML builder — is designed so that adding a new
  * `ARTIFACTS` entry needs no new branch here: every decision reads
  * `getEntry`/`getLanguageMode`/`writesWholeFile` etc. from
@@ -80,10 +80,10 @@ const srcRoot = path.resolve(__dirname, '..', '..', 'src');
 /**
  * Whether a `src`-relative (forward-slash) path belongs to the create path,
  * per the scope carved out for this guard: `create-*` commands, the capture
- * trio, the `mainView.*` renderers, and
+ * trio, the idle page of the main pane, and
  * the create form's HTML builder — deliberately narrower than `commands/**`
  * + `ui/views/**`, which would sweep in the Variables CRUD path
- * (`variables.command.ts`, `variablesView.provider.ts`) that legitimately
+ * (`variables.command.ts`, `variables-tree.ts`) that legitimately
  * switches on node *kind*, not artifact type.
  *
  * `form.html.ts` is named explicitly rather than by a directory prefix:
@@ -102,7 +102,7 @@ function isCreatePathFile(relPath: string): boolean {
     return (
         /^commands\/create-[^/]+\.ts$/.test(relPath) ||
         relPath.startsWith('commands/capture/') ||
-        /^ui\/views\/mainView\.[^/]+\.ts$/.test(relPath) ||
+        relPath === 'views/idle-view.ts' ||
         relPath === 'ui/panels/artifactForm/form.html.ts'
     );
 }
@@ -239,7 +239,7 @@ suite('create path — no per-type branching (drift guard)', () => {
         assert.ok(CREATE_PATH_FILES.length > 0, 'CREATE_PATH_FILES is empty — the discovery glob matched nothing');
 
         const basenames = CREATE_PATH_FILES.map(f => path.basename(f));
-        for (const expected of ['create-from-surface.command.ts', 'editor.capture.ts', 'mainView.render.ts', 'form.html.ts']) {
+        for (const expected of ['create-from-surface.command.ts', 'editor.capture.ts', 'idle-view.ts', 'form.html.ts']) {
             assert.ok(basenames.includes(expected), `expected ${expected} in CREATE_PATH_FILES, got: ${basenames.join(', ')}`);
         }
     });

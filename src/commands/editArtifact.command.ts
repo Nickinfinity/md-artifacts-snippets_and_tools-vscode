@@ -1,10 +1,8 @@
 import * as vscode from 'vscode';
 import { getVaultRootUri, readNoteOrNotify } from '../app/bridge.js';
 import { artifactToFormModel, getCreateFormTypes, toVaultPath } from '../app/bridge.services.js';
+import { EDIT_ARTIFACT_COMMAND_ID } from '../types/constants.js';
 import { openArtifactFormPanel } from '../ui/panels/artifactForm/panel.js';
-
-/** Command id the preview pane's Edit action runs. */
-export const EDIT_ARTIFACT_COMMAND_ID = 'md-artifacts.editArtifact';
 
 /**
  * Registers the edit-artifact command.

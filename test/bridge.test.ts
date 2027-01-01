@@ -1,7 +1,6 @@
 import * as assert from 'node:assert';
 import { EngineRequestError, GuardedCreate, NoteRef, SessionVault } from 'md-artifacts-client-lib-ts/core';
 import { RenderingFeature } from 'md-artifacts-client-lib-ts/features/rendering';
-import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
 import { FakeEngineClient } from 'md-artifacts-client-lib-ts/testing';
 import {
 	CLIENT_MESSAGES, ErrorPresenter, MessageCatalog, ModalConflictPrompt,
@@ -10,17 +9,16 @@ import {
 import { VARIABLES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/variables';
 import * as vscode from 'vscode';
 import {
-	confirmModal, connectBridge, createNote, engineErrorMessage, getEngine, getSessionVault, handleWriteError,
+	confirmModal, connectBridge, createNote, getEngine, getSessionVault, handleWriteError,
 	onVaultChanged, requestOrNotify, sendWrite, setSessionVault, updateNote, type BridgeParts,
 } from '../src/app/bridge.js';
 import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
-import { kinds, variableMapper, varSets } from '../src/app/bridge.services.js';
+import { kinds, variableMapper } from '../src/app/bridge.services.js';
 import { ContextKeys } from '../src/kinds/context-keys.js';
 import { NoteMapper } from '../src/notes/note-mapper.js';
 import { VsCommandRunner } from '../src/ports/command-runner.js';
 import { VaultPlaces } from '../src/shared/vault-places.js';
 import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
-import { VariablesStore } from '../src/variables/variables-store.js';
 import { FakeArtifacts } from './fake-engine.js';
 
 const model: ArtifactFormModel = {
@@ -37,25 +35,25 @@ suite('bridge', () => {
 	const count = (method: string): number => engine.received.filter(r => r.method === method).length;
 	const refuse = (code: string, params: Record<string, string>): EngineRequestError => new EngineRequestError({ code, params });
 
+	const catalog = new MessageCatalog([CLIENT_MESSAGES, VARIABLES_MESSAGES, SNIPPETS_MESSAGES]);
+
 	/** The parts of an app over one fake; what the app would show ends in the arrays above. */
 	const parts = (port: BridgeParts['port'] = engine as unknown as BridgeParts['port']): BridgeParts => {
 		const say = (message: string): Promise<string | undefined> => { toasts.push(message); return picked; };
 		const notifier: Notifier = { error: say, warning: say, info: say };
 		const confirm: ConfirmPrompt = { ask: async question => { questions.push(question); return answer; } };
-		const catalog = new MessageCatalog([CLIENT_MESSAGES, VARIABLES_MESSAGES, SNIPPETS_MESSAGES]);
 		const errors = new ErrorPresenter(notifier, catalog, 'install it', () => undefined);
 		const conflicts = new ModalConflictPrompt(confirm);
 		const vault = new SessionVault();
 		const onChange = ((listener: () => void) => ({ dispose: vault.onChange(listener) })) as BridgeParts['watcher']['onChange'];
-		const gateways = new FakeArtifacts(port), artifacts = gateways.gateway(), variables = new VariablesFeature().create(port);
+		const gateways = new FakeArtifacts(port), artifacts = gateways.gateway();
 		const places = new VaultPlaces(vault, { write: () => undefined });
 		return {
-			port, vault, watcher: { onChange }, catalog, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
+			port, vault, watcher: { onChange }, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
 			artifacts, rendering: new RenderingFeature().create(port), notes: new NoteMapper(places, variableMapper),
-			store: new VariablesStore(variables, { onChange }, places, vault, varSets),
 			contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
-			preview: {} as BridgeParts['preview'],
-			delivery: {} as BridgeParts['delivery'],  // no function of the bridge calls them
+			createPreview: () => { throw new Error('not used here'); },
+			indexRuns: { run: async () => undefined },
 		};
 	};
 	const connect = (given = parts()): vscode.Disposable => {
@@ -127,9 +125,8 @@ suite('bridge', () => {
 	});
 
 	test('texts come from the catalog, the own code included', () => {
-		connect();
-		assert.strictEqual(engineErrorMessage({ code: 'vars.bad_title', params: {} }), 'Invalid title.');
-		assert.strictEqual(engineErrorMessage({ code: 'render.contains_escape', params: {} }), 'Output contains terminal escape characters.');
+		assert.strictEqual(catalog.error({ code: 'vars.bad_title', params: {} }), 'Invalid title.');
+		assert.strictEqual(catalog.error({ code: 'render.contains_escape', params: {} }), 'Output contains terminal escape characters.');
 	});
 
 	test('confirmModal hands on exactly what it was asked, and its answer is the result', async () => {
@@ -209,12 +206,12 @@ suite('bridge', () => {
 		assert.strictEqual(questions.length, 0);
 	});
 
-	test('other engine error: one toast with engineErrorMessage text', async () => {
+	test('other engine error: one toast with the text of the catalog', async () => {
 		const data = { code: 'vars.var_not_found', params: { name: 'VK-x' } };
 		engine.on('vars.var.rename', new EngineRequestError(data));
 		connect();
 		await sendWrite('vars.var.rename', { path: 'Variables/a.md', expectedHash: 'h', name: 'VK-x', newName: 'VK-y' });
-		assert.deepStrictEqual(toasts, [engineErrorMessage(data)]);
+		assert.deepStrictEqual(toasts, [catalog.error(data)]);
 		assert.strictEqual(toasts[0], 'Variable not found: VK-x');
 		assert.strictEqual(questions.length, 0);
 	});

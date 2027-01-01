@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { insertId } from '../app/bridge.services.js';
 import { ARTIFACTS } from '../types/constants.js';
 import type { Artifact } from '../types/artifact.types.js';
 import { openArtifactPicker } from '../ui/panels/artifactPicker.panel.js';
@@ -22,7 +23,7 @@ import type { InvocationSurface } from '../types/delivery.types.js';
  * artifactCommandId('AIAgentsConf') // → 'md-artifacts.insert.aiagentsconf'
  */
 export function artifactCommandId(dir: string): string {
-    return `md-artifacts.insert.${dir.toLowerCase()}`;
+    return insertId(dir);
 }
 
 /**
@@ -93,9 +94,6 @@ export function artifactTerminalCommandId(dir: string): string {
 export function registerInsertCommands(context: vscode.ExtensionContext): void {
     // One iteration per artifact — command ID and display name come entirely from ARTIFACTS.
     // No artifact name, dir, or label is hardcoded in this file.
-    // storageUri is workspace-scoped (undefined with no folder open) — fall back to
-    // the always-defined globalStorageUri so block-edit temp files have a home.
-    const storageUri = context.storageUri ?? context.globalStorageUri;
 
     // VS Code passes (uri, uris[]) to an Explorer context-menu command. Forward
     // the invoked URI so the Template "Insert Template" flow can resolve
@@ -107,7 +105,7 @@ export function registerInsertCommands(context: vscode.ExtensionContext): void {
             commandId,
             (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
                 const destUri = uris?.[0] ?? uri;
-                void openArtifactPicker(artifact.dir, artifact.name, context.extensionUri, storageUri, destUri, surface);
+                void openArtifactPicker(artifact.dir, artifact.name, context.extensionUri, destUri, surface);
             },
         );
         context.subscriptions.push(disposable);

@@ -11,8 +11,8 @@ const MEASURE_TIMEOUT_MS = 600;
  * Pane width plumbing for one preview session: the widen/restore loop, the
  * `measurePane` round trip, and the Variables-height message pair.
  *
- * Composed by `PreviewPanelController` via a callback bag. It has no lifecycle
- * hook of its own: the controller's `dispose()` calls {@link restore} exactly
+ * Composed by `PreviewController`. It has no lifecycle
+ * hook of its own: the controller's `end()` calls {@link restore} exactly
  * once behind its `open` guard.
  *
  * Pattern: Adapter
@@ -26,9 +26,8 @@ export class PreviewWidth {
      * Resolver for an in-flight `measure` round trip.
      *
      * The measurement rides the **session** message handler rather than a
-     * subscription of its own: `onWebviewMessage` is a single-handler setter,
-     * not a multicast event, so a second subscriber silently replaces the
-     * first and disposing it clears the handler outright.
+     * subscription of its own: `PreviewPane.listen` holds one router, so a second
+     * one silently replaces the first.
      */
     private pendingMeasure: ((m: PaneMetrics | undefined) => void) | undefined;
     /** Widens the pane for the session and narrows it back by the same count. */

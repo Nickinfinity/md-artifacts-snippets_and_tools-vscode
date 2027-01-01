@@ -1,4 +1,4 @@
-import { WEBVIEW_ESC_LBL_JS } from '../ui/panels/artifactPicker/webviewSnippets.js';
+import { WEBVIEW_ESC_LBL_JS } from '../shared/webviewSnippets.js';
 
 /**
  * Debounce window (ms) shared by the code area's local re-render and the

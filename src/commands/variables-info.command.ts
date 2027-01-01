@@ -5,7 +5,7 @@ import { openInfoPanel } from '../ui/panels/infoPanel/infoPanel.js';
 import { VIEW_INFO_COMMAND_ID, resolveTarget, defaultIO, type CommandIO, type ResolvedTarget } from './variables.command.helpers.js';
 import type { InfoField, InfoModel, InfoSection } from '../types/info.types.js';
 import type { ParsedVar } from '../types/parsed-artifact.types.js';
-import type { VariableNode } from '../ui/views/variablesView.provider.js';
+import type { VariableNode } from '../variables/variables-tree.js';
 
 /** Variables as `name: value` info lines, in file order. */
 function varFields(vars: readonly ParsedVar[]): InfoField[] {

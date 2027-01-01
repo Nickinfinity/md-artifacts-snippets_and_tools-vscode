@@ -5,7 +5,7 @@ import type { EngineParams, SubsetRef } from '../types/engine.types.js';
 import type { VarSubSet } from '../types/varset.types.js';
 import type { ParsedArtifactFile, ParsedVar } from '../types/parsed-artifact.types.js';
 import type { ArtifactFormModel, ArtifactFormBlock } from '../types/artifact-form.types.js';
-import type { VariableNode, VariableNodeKind, VariablesViewProvider } from '../ui/views/variablesView.provider.js';
+import type { VariableNode, VariableNodeKind, VariablesTree } from '../variables/variables-tree.js';
 import { confirmTextFor } from './variables.confirm.helpers.js';
 
 /**
@@ -368,7 +368,7 @@ export async function sendVarsEdit<M extends VarsEditMethod>(
     target: ResolvedTarget,
     method: M,
     extra: Omit<EngineParams<M>, 'path' | 'expectedHash'>,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
 ): Promise<boolean> {
     // narrowing: spread of generic Omit<> is not assignable to EngineParams<M> inside the body
     const params = { path: target.relPath, expectedHash: target.hash, ...extra } as EngineParams<M>;

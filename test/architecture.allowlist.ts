@@ -7,13 +7,12 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		'extension.ts': ['activate', 'deactivate'],
 		// Read by the manifest guards.
 		'types/constants.ts': ['VARIABLES_ROW_ACTIONS', 'VARIABLES_INLINE_WHEN'],
-		'ui/views/variablesView.provider.ts': ['VARIABLE_CONTEXT_VALUES'],
+		'variables/variables-tree.ts': ['VARIABLE_CONTEXT_VALUES'],
 	},
 	'module-state': {
 		'app/bridge.ts': ['connected'],  // the bridge goes in H11.1
 		'ui/panels/artifactForm/panel.ts': ['currentController'],
 		'ui/panels/infoPanel/infoPanel.ts': ['current'],
-		'ui/views/mainView.provider.ts': ['activeProvider'],
 	},
 	'pattern-doc': {
 		'commands/capture/editor.capture.ts': ['EditorSelection'],
@@ -26,25 +25,16 @@ const BY_RULE: Readonly<Record<string, Readonly<Record<string, readonly string[]
 		'types/artifact.types.ts': ['ArtifactTypeFormConfig', 'Artifact'],
 		'types/engine.types.ts': ['VksRecord', 'EngineErrorData', 'EngineVar', 'RegionLayout', 'Layout', 'EngineBlock', 'EngineArtifact', 'TreeFile', 'SubsetRef', 'Subset', 'VarsFile', 'RenderWarning', 'Rendered', 'WriteResult', 'ModelBlock', 'EngineModel', 'Batch', 'EngineOps'],
 		'types/info.types.ts': ['InfoField', 'InfoSection', 'InfoModel'],
-		'types/multi-index.types.ts': ['IndexStep', 'DestCandidate', 'RunTally'],
 		'types/parsed-artifact.types.ts': ['ParsedFrontmatter', 'ParsedVar', 'ParsedBlock', 'ParsedArtifactFile'],
 		'types/varset.types.ts': ['VarSubSet', 'ApplyChange', 'ApplyResult', 'VarSetFormPayload', 'VarsEditPayload', 'VarsEditWirePayload'],
 		'ui/panels/artifactForm/blockExpand.ts': ['FormBlockExpandCallbacks', 'FormBlockExpandController'],
 		'ui/panels/artifactForm/form.html.ts': ['BuildFormHtmlArgs'],
 		'ui/panels/artifactForm/panel.helpers.ts': ['SaveIO'],
 		'ui/panels/artifactForm/panel.ts': ['OpenFormOpts', 'ArtifactFormController'],
-		'ui/panels/artifactPicker/multiIndex.ts': ['MultiIndexCallbacks', 'MultiIndexRunner'],
 		'ui/panels/artifactPicker/navigator.helpers.ts': ['ArtifactItem'],
 		'ui/panels/artifactPicker/navigator.ts': ['ArtifactNavigator'],
-		'ui/panels/artifactPicker/preview.actions.ts': ['PreviewActionsCallbacks', 'PreviewActions'],
-		'ui/panels/artifactPicker/preview.ts': ['PreviewPanelController'],
-		'ui/panels/artifactPicker/preview.types.ts': ['PreviewCallbacks'],
 		'ui/panels/settings.panel.ts': ['SettingsPanelLike'],
 		'ui/panels/varsetForm/varsetForm.panel.ts': ['VarSetFormCallbacks', 'OpenVarSetFormOpts'],
-		'ui/views/mainView.preview.ts': ['ViewTarget'],
-		'ui/views/mainView.provider.ts': ['MainViewProvider'],
-		'ui/views/mainView.render.ts': ['CreateItem'],
-		'ui/views/variablesView.provider.ts': ['VariableNode', 'VariablesViewProvider'],
 	},
 };
 

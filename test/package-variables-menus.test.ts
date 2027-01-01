@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { VARIABLE_CONTEXT_VALUES } from '../src/ui/views/variablesView.provider.js';
+import { VARIABLE_CONTEXT_VALUES } from '../src/variables/variables-tree.js';
 import { VARIABLES_ROW_ACTIONS, VARIABLES_MENU_CATEGORIES, VARIABLES_INLINE_WHEN } from '../src/types/constants.js';
 
 /**

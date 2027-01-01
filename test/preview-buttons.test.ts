@@ -2,9 +2,9 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CODE_BLOCK_MIN_LINES } from '../src/types/constants.js';
-import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
+import { PREVIEW_CLIENT_JS } from '../src/preview/preview.clientJs.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { previewView } from '../src/app/bridge.services.js';
+import { MainPanePages } from './main-pane-pages.js';
 import { FakeArtifacts } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
 
@@ -21,6 +21,8 @@ import { recordedRead } from './recorded.js';
  * An id may only be dereferenced unguarded if the markup always renders it.
  */
 /** The rendered preview document for a minimal single-block artifact. */
+const previewView = new MainPanePages().single;
+
 function renderedHtml(): string {
     const parsed = FakeArtifacts.parse(recordedRead('buttons-1'), '/v');
     return previewView.render({ artifact: parsed }, { nonce: 'test-nonce', cspSource: 'https://csp', styles: new Html().styleLinks(['https://css']) });

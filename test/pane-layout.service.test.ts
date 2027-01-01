@@ -160,10 +160,10 @@ suite('PaneLayout', () => {
  */
 suite('variables resize — wiring', () => {
 
-    const previewSource = ['ui/panels/artifactPicker/preview.ts', 'preview/preview-width.ts']
+    const previewSource = ['preview/preview-controller.ts', 'preview/preview-width.ts']
         .map(f => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8')).join('\n');
     const clientSource = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'preview.clientJs.ts'),
+        path.join(__dirname, '..', '..', 'src', 'preview', 'preview.clientJs.ts'),
         'utf8',
     );
     const renderSource = fs.readFileSync(
@@ -186,7 +186,7 @@ suite('variables resize — wiring', () => {
 
     test('the drag posts a fraction and the extension persists it clamped', () => {
         assert.ok(clientSource.includes("command: 'varsHeightChanged'"), 'the drag never reports back');
-        assert.ok(previewSource.includes("cmd === 'varsHeightChanged'"), 'nothing handles the drag message');
+        assert.ok(previewSource.includes("WebviewAction('varsHeightChanged'"), 'nothing handles the drag message');
         assert.ok(
             previewSource.includes('setVariablesHeightFraction('),
             'the dragged height is never persisted',

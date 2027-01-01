@@ -7,7 +7,7 @@ import { requestOrNotify, setSessionVault } from '../src/app/bridge.js';
 import { artifactToFormModel } from '../src/app/bridge.services.js';
 import type { ReadNote } from '../src/app/bridge.js';
 import { FakeArtifacts } from './fake-engine.js';
-import { EDIT_ARTIFACT_COMMAND_ID } from '../src/commands/editArtifact.command.js';
+import { EDIT_ARTIFACT_COMMAND_ID } from '../src/types/constants.js';
 import { deleteWithConfirm, pruneVarsForSave, saveToEngine, type SaveIO } from '../src/ui/panels/artifactForm/panel.helpers.js';
 import type { OpenFormOpts } from '../src/ui/panels/artifactForm/panel.js';
 import type { EngineArtifact, EngineModel } from '../src/types/engine.types.js';

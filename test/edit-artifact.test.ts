@@ -68,7 +68,7 @@ suite('edit mode — wiring', () => {
         'utf8',
     );
     const previewSource = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'ui', 'panels', 'artifactPicker', 'preview.ts'),
+        path.join(__dirname, '..', '..', 'src', 'preview', 'preview-controller.ts'),
         'utf8',
     );
     const extensionSource = fs.readFileSync(

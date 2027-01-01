@@ -165,7 +165,7 @@ export type VariablesRowActions = { inline: readonly string[] } & Record<Variabl
  * **THE rules for what each Variables-pane row can do** — the single source for
  * which actions a set, a sub-set or a variable offers, per file shape.
  *
- * Keyed by the row's `contextValue` (`variablesView.provider.ts`'s
+ * Keyed by the row's `contextValue` (`variables-tree.ts`'s
  * `VARIABLE_CONTEXT_VALUES`; a file row's value is its shape — see
  * `getVarsFileShape`). Values are `md-artifacts.variables.<suffix>` command
  * suffixes. `package.json`'s `view/item/context` menus are the static mirror VS
@@ -238,3 +238,9 @@ export const VARIABLES_INLINE_WHEN: Readonly<Record<string, string>> = {
     applyToPreview: 'md-artifacts.previewActive',
     applyToEditor:  'editorIsOpen',
 };
+
+/** Opens a note in the form. Takes the path of its file. */
+export const EDIT_ARTIFACT_COMMAND_ID = 'md-artifacts.editArtifact';
+
+/** Opens the settings screen. */
+export const SETTINGS_COMMAND_ID = 'md-artifacts.settings';

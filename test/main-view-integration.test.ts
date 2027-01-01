@@ -1,15 +1,12 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
-import { MainViewProvider } from '../src/ui/views/mainView.provider.js';
+import { Html, WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
+import { MainPanePages } from './main-pane-pages.js';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { ARTIFACTS } from '../src/types/constants.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
-import { PreviewPanelController } from '../src/ui/panels/artifactPicker/preview.js';
-import { ensureView, type MainViewPreviewState } from '../src/ui/views/mainView.preview.js';
-import type { PreviewParts } from '../src/app/bridge.js';
-import { getPreviewTarget } from '../src/app/bridge.services.js';
-
-/** These cases write no block and apply no set, so the preview gets nothing from an app. */
-const NO_APP = {} as PreviewParts;
+import { IdleView } from '../src/views/idle-view.js';
+import { MainPane } from '../src/views/main-pane.js';
 
 /** A minimal single-block artifact whose code renders visible `.code-line-row`s. */
 function fakeArtifact(): ParsedArtifactFile {
@@ -24,23 +21,16 @@ function fakeArtifact(): ParsedArtifactFile {
     } as unknown as ParsedArtifactFile;
 }
 
-/**
- * Integration gates for ORCH-7's wiring (ledger #116).
- *
- * Every Wave 7 slice was verified against its own fake and **nothing verified
- * a join** — which is the shape all three of the wave's seam defects share
- * (#104 nothing owned the call site, #109 the sheet overrode nothing, #113 the
- * postcondition nobody checked). These drive the real `MainViewProvider`, so
- * they fail on exactly the joins a slice-scoped test cannot reach.
- */
-
 /** What the fake view adds to a `WebviewView`. */
-type FakeView = vscode.WebviewView & { setVisible(v: boolean): void; fireDispose(): void; shows: boolean[]; posted: unknown[] };
+type FakeView = vscode.WebviewView & {
+    setVisible(v: boolean): void; fireDispose(): void; send(message: unknown): void; shows: boolean[]; posted: unknown[];
+};
 
 /** Minimal stand-in for the `WebviewView` VS Code hands `resolveWebviewView`. */
 function fakeView(): FakeView {
     const disposeListeners: Array<() => void> = [];
     const visibilityListeners: Array<() => void> = [];
+    const messageListeners = new Set<(m: unknown) => void>();
     let visible = true;
     const shows: boolean[] = [];
     const posted: unknown[] = [];
@@ -51,7 +41,10 @@ function fakeView(): FakeView {
             cspSource: 'vscode-webview:',
             asWebviewUri: (u: vscode.Uri) => u,
             postMessage: async (m: unknown) => { posted.push(m); return true; },
-            onDidReceiveMessage: () => new vscode.Disposable(() => { /* no listeners in this fake */ }),
+            onDidReceiveMessage: (l: (m: unknown) => void) => {
+                messageListeners.add(l);
+                return new vscode.Disposable(() => { messageListeners.delete(l); });
+            },
         },
         get visible() { return visible; },
         onDidChangeVisibility: (l: () => void) => { visibilityListeners.push(l); return new vscode.Disposable(() => { /* kept for the test's lifetime */ }); },
@@ -61,347 +54,222 @@ function fakeView(): FakeView {
         show: (preserveFocus?: boolean) => { shows.push(preserveFocus === true); },
         setVisible(v: boolean) { visible = v; for (const l of visibilityListeners) { l(); } },
         fireDispose() { for (const l of disposeListeners) { l(); } },
+        send(message: unknown) { for (const l of messageListeners) { l(message); } },
     };
     return view as unknown as FakeView;
 }
 
+/** A pane whose commands are only recorded. */
+function fakePane(): { pane: MainPane; ran: string[] } {
+    const html = new Html();
+    const kinds = new KindPresenter(ARTIFACTS);
+    const ran: string[] = [];
+    const pane = new MainPane(
+        new WebviewChannel(new Set()),
+        new MainPanePages().all,
+        html, vscode.Uri.file('/ext'), kinds,
+        { run: async id => { ran.push(id); } },
+        { report: () => { /* no engine here */ } },
+        { write: () => { /* not read */ } },
+    );
+    return { pane, ran };
+}
+
+/** A router that keeps what it is given. */
+function recordingRouter(): { got: unknown[]; route(raw: unknown): Promise<void> } {
+    const got: unknown[] = [];
+    return { got, route: async raw => { got.push(raw); } };
+}
+
+/** Identifies the idle page by a marker: every render has a new nonce. */
+const isIdle = (view: FakeView): boolean => view.webview.html.includes('codicon-add');
+
+/**
+ * The joins of the main pane (ledger #116): surface, channel, views and routers
+ * together, through a real `MainPane`.
+ */
 suite('ORCH-7 integration — main pane joins (ledger #116)', () => {
 
-    // ── Gate 1: focus() must not settle before resolveWebviewView has run ────
+    test('resolveWebviewView on a new pane gives the idle page', () => {
+        const { pane } = fakePane();
+        const view = fakeView();
+        pane.resolveWebviewView(view);
+        assert.ok(isIdle(view));
+        assert.deepStrictEqual(view.webview.options, {
+            enableScripts: true,
+            localResourceRoots: [vscode.Uri.joinPath(vscode.Uri.file('/ext'), 'src', 'ui')],
+        });
+    });
+
+    test('a message of the page after end reaches no listener', () => {
+        const { pane } = fakePane();
+        const view = fakeView();
+        const router = recordingRouter();
+        pane.resolveWebviewView(view);
+        pane.listen(router);
+        view.send({ command: 'cancel' });
+        pane.end();
+        view.send({ command: 'insert' });
+        assert.deepStrictEqual(router.got, [{ command: 'cancel' }]);
+    });
+
+    test('a listener still gets messages after the view was hidden and made anew', () => {
+        const { pane } = fakePane();
+        const first = fakeView();
+        const router = recordingRouter();
+        pane.resolveWebviewView(first);
+        pane.listen(router);
+        first.fireDispose();
+        const next = fakeView();
+        pane.resolveWebviewView(next);
+        next.send({ command: 'cancel' });
+        assert.deepStrictEqual(router.got, [{ command: 'cancel' }]);
+    });
+
+    test('after end, a view made anew shows the idle page', () => {
+        const { pane } = fakePane();
+        const first = fakeView();
+        pane.resolveWebviewView(first);
+        pane.show({ kind: 'single', artifact: fakeArtifact() });
+        first.fireDispose();
+        pane.end();
+        const next = fakeView();
+        pane.resolveWebviewView(next);
+        assert.ok(isIdle(next));
+        assert.ok(!next.webview.html.includes('code-line-row'));
+    });
+
+    test('the idle commands run in both modes and do not reach the listener', () => {
+        const { pane, ran } = fakePane();
+        const view = fakeView();
+        const router = recordingRouter();
+        pane.resolveWebviewView(view);
+        pane.listen(router);
+        view.send({ command: 'createType', type: 'Snippet' });
+        pane.show({ kind: 'empty' });
+        view.send({ command: 'browseType', type: 'Snippet' });
+        view.send({ command: 'openSettings' });
+        assert.deepStrictEqual(ran, ['md-artifacts.create.snippets', 'md-artifacts.insert.snippets', 'md-artifacts.settings']);
+        assert.deepStrictEqual(router.got, []);
+    });
+
+    test('a createType that names no type runs no command', () => {
+        const { pane, ran } = fakePane();
+        const view = fakeView();
+        pane.resolveWebviewView(view);
+        view.send({ command: 'createType', type: 'constructor' });
+        view.send({ command: 'createType', type: 7 });
+        view.send({ command: 'browseType', type: 'Variables' });
+        view.send(null);
+        assert.deepStrictEqual(ran, []);
+    });
+
+    test('a listener that was replaced cannot stop its successor', () => {
+        const { pane } = fakePane();
+        const view = fakeView();
+        const router = recordingRouter();
+        pane.resolveWebviewView(view);
+        const first = pane.listen(recordingRouter());
+        const second = pane.listen(router);
+        first.dispose();
+        view.send({ command: 'cancel' });
+        second.dispose();
+        view.send({ command: 'cancel' });
+        assert.strictEqual(router.got.length, 1);
+    });
+
+    // ── Gate 1: reveal() must not settle before resolveWebviewView has run ───
 
     test('focus() does not settle until the view has actually resolved', async () => {
-        const provider = new MainViewProvider(vscode.Uri.file('/ext'));
+        const { pane } = fakePane();
         let settled = false;
-        const pending = provider.focus().then(() => { settled = true; });
+        const pending = pane.reveal().then(() => { settled = true; });
 
-        // Yield generously. `executeCommand('<viewId>.focus')` may well settle in
-        // here — that is the whole point: it reports the reveal, not the provider
-        // callback, so settling on it alone would post into a view that does not
-        // exist yet.
+        // The focus command settles when the reveal does, not when the provider
+        // callback runs; settling on it alone would post into no view.
         await new Promise(r => setTimeout(r, 50));
-        assert.strictEqual(settled, false, 'focus() settled before resolveWebviewView fired');
+        assert.strictEqual(settled, false, 'reveal() settled before resolveWebviewView fired');
 
-        provider.resolveWebviewView(fakeView());
+        pane.resolveWebviewView(fakeView());
         await pending;
         assert.strictEqual(settled, true);
     });
 
     test('ensureView reveals (preserveFocus) a resolved-but-hidden view, and leaves a visible one alone', async () => {
-        const provider = new MainViewProvider(vscode.Uri.file('/ext'));
+        const { pane } = fakePane();
         const view = fakeView();
-        provider.resolveWebviewView(view);
+        pane.resolveWebviewView(view);
         view.setVisible(false);
-        await ensureView(provider.viewTarget());
+        assert.strictEqual(pane.visible(), false);
+        await pane.reveal();
         assert.deepStrictEqual(view.shows, [true]);
 
         const shown = fakeView();
-        const p2 = new MainViewProvider(vscode.Uri.file('/ext'));
-        p2.resolveWebviewView(shown);
-        await ensureView(p2.viewTarget());
+        const other = fakePane().pane;
+        other.resolveWebviewView(shown);
+        assert.strictEqual(other.visible(), true);
+        await other.reveal();
         assert.deepStrictEqual(shown.shows, []);
     });
 
-    test('viewTarget().resolved is a live thunk, not a snapshot', () => {
-        const provider = new MainViewProvider(vscode.Uri.file('/ext'));
-        const target = provider.viewTarget();
-        assert.strictEqual(target.resolved(), false);
-        provider.resolveWebviewView(fakeView());
-        assert.strictEqual(target.resolved(), true, 'resolved() froze at its call-time value');
-    });
-
     test('a hide-dispose re-arms resolution, so the next focus() waits for the new view', async () => {
-        const provider = new MainViewProvider(vscode.Uri.file('/ext'));
+        const { pane } = fakePane();
         const view = fakeView();
-        provider.resolveWebviewView(view);
-        assert.strictEqual(provider.viewTarget().resolved(), true);
-
+        pane.resolveWebviewView(view);
         view.fireDispose();
-        assert.strictEqual(provider.viewTarget().resolved(), false, 'dispose left resolved() true');
+        assert.strictEqual(pane.visible(), false);
 
         let settled = false;
-        const pending = provider.focus().then(() => { settled = true; });
+        const pending = pane.reveal().then(() => { settled = true; });
         await new Promise(r => setTimeout(r, 50));
-        assert.strictEqual(settled, false, 'focus() reused the previous session’s settled promise');
-        provider.resolveWebviewView(fakeView());
+        assert.strictEqual(settled, false, 'reveal() reused the previous view’s settled promise');
+        pane.resolveWebviewView(fakeView());
         await pending;
     });
 
     // ── Gate 4: preview ⇄ idle ────────────────────────────────────────────────
 
     test('showPreview renders preview mode; endPreview returns the pane to idle', () => {
-        const provider = new MainViewProvider(vscode.Uri.file('/ext'));
+        const { pane } = fakePane();
         const view = fakeView();
-        provider.resolveWebviewView(view);
+        pane.resolveWebviewView(view);
+        assert.ok(isIdle(view), 'idle mode did not render the create rows');
 
-        // Identify the mode by a stable marker, never by byte-identity: every
-        // render mints a fresh CSPRNG nonce, so two idle renders differ by
-        // design and an equality assertion here could only ever fail.
-        const isIdle = () => view.webview.html.includes('codicon-add');
+        pane.show({ kind: 'empty' });
+        assert.ok(!isIdle(view), 'preview mode still shows the create rows');
 
-        assert.ok(isIdle(), 'idle mode did not render the create rows');
-
-        provider.showPreview({ kind: 'empty' });
-        assert.ok(!isIdle(), 'preview mode still shows the create rows');
-
-        provider.endPreview();
-        assert.ok(isIdle(), 'endPreview did not restore the create list');
-    });
-
-    test('endPreview clears the state, so a later setMode cannot resurrect the artifact', () => {
-        const provider = new MainViewProvider(vscode.Uri.file('/ext'));
-        const view = fakeView();
-        provider.resolveWebviewView(view);
-
-        // Start from a REAL artifact, not the empty state. Starting empty makes
-        // the assertion unfalsifiable — "not clearing" and "clearing" both leave
-        // the state empty — which is exactly how this test first passed against
-        // an endPreview that cleared nothing (ledger #117).
-        provider.showPreview({ kind: 'single', artifact: fakeArtifact() });
-        assert.ok(view.webview.html.includes('code-line-row'),
-            'fixture did not render a code area, so the assertion below proves nothing');
-
-        provider.endPreview();
-        provider.setMode('preview');
-
-        assert.ok(!view.webview.html.includes('codicon-add'), 'setMode did not enter preview');
-        assert.ok(!view.webview.html.includes('code-line-row'),
-            'preview after endPreview re-rendered the previous artifact instead of the empty state');
+        pane.end();
+        assert.ok(isIdle(view), 'end did not restore the create list');
     });
 
     // ── Gate 2: no cross-session leakage across an artifact swap ─────────────
 
     test('a message queued for artifact A never reaches artifact B', () => {
+        const { pane } = fakePane();
         const view = fakeView();
         view.setVisible(false);
-        const host = new WebviewChannel(new Set());
-        host.attach(view);
+        pane.resolveWebviewView(view);
 
-        // Artifact A's update arrives while the pane is hidden, so it queues.
-        host.post({ command: 'fileUpdated', artifact: 'A' });
-
-        // The user hovers artifact B: the preview swaps and the queue is dropped,
-        // because A's message addresses a document that no longer exists.
-        host.clear();
-
+        // Artifact A's update arrives while the pane is hidden, so it waits.
+        pane.post({ command: 'fileUpdated', artifact: 'A' });
+        pane.show({ kind: 'single', artifact: fakeArtifact() });
         view.setVisible(true);
 
         assert.deepStrictEqual(view.posted, [], 'A stale message reached the sink after the swap');
     });
 
     test('clear is non-terminal — the host still works afterwards', () => {
+        const { pane } = fakePane();
         const view = fakeView();
         view.setVisible(false);
-        const host = new WebviewChannel(new Set());
-        host.attach(view);
+        pane.resolveWebviewView(view);
 
-        host.post({ command: 'fileUpdated', artifact: 'A' });
-        host.clear();
-        host.post({ command: 'fileUpdated', artifact: 'B' });
-
+        pane.post({ command: 'fileUpdated', artifact: 'A' });
+        pane.clear();
+        pane.post({ command: 'fileUpdated', artifact: 'B' });
         view.setVisible(true);
 
         assert.deepStrictEqual(view.posted, [{ command: 'fileUpdated', artifact: 'B' }],
-            'clear either killed the host or failed to drop A');
-    });
-
-    // ── Gate 2b: the SWAP PATH clears the queue, not just the method ─────────
-
-    test('showPreview itself clears the queue — the wiring, not just clear()', async () => {
-        // The first Gate 2 tests called `clear()` by hand, so deleting both
-        // of its call sites left the suite green: the method was covered and the
-        // *wiring* was not. Same shape as #117, one layer out (ledger #119).
-        const view = fakeView();
-        view.setVisible(false);
-        const host = new WebviewChannel(new Set());
-        host.attach(view);
-        const rendered: MainViewPreviewState[] = [];
-
-        const controller = new PreviewPanelController({
-            extensionUri: vscode.Uri.file('/ext'),
-            targetEditor: undefined,
-            setCache: () => { /* no cache in this test */ },
-            onDispose: () => { /* no navigator here */ },
-            host,
-            ensureView: async () => { /* pane already "live" via the fake target */ },
-            endPreview: () => { /* not exercised */ },
-            showPreviewState: state => { rendered.push(state); },
-            onWebviewMessage: () => new vscode.Disposable(() => { /* no inbound traffic */ }),
-            closePicker: () => { /* not exercised */ },
-            storageUri: vscode.Uri.file('/storage'),
-            invocationSurface: 'editor',
-        }, NO_APP);
-
-        // Artifact A's update queues while the pane is hidden.
-        host.post({ command: 'fileUpdated', artifact: 'A' });
-
-        // The user picks artifact B. Nobody calls clear() by hand here —
-        // showPreview must do it.
-        await controller.showPreview(fakeArtifact());
-
-        view.setVisible(true);
-
-        // Asserted by command rather than on an empty array: `showPreview` now
-        // also posts the pane-width `measurePane` handshake, which is expected
-        // traffic. The defect this test exists for is unchanged — A's stale
-        // update must never survive the swap — and still fails it.
-        assert.deepStrictEqual(
-            view.posted.filter(m => (m as { command?: string }).command === 'fileUpdated'),
-            [],
-            "artifact A's queued message reached the sink after switching to B — showPreview did not clear the queue");
-        assert.strictEqual(rendered.length, 1, 'showPreview did not render');
-    });
-
-    // ── Gate 2c: the width probe must not unseat the session message handler ──
-
-    test('Cancel still routes after showPreview — the width probe leaves one live handler', async () => {
-        // Shipped defect: the pane-width measurement subscribed its own handler
-        // through `onWebviewMessage`, which is a single-handler *setter* and not
-        // a multicast event. The probe replaced the session handler and its
-        // disposal cleared the slot outright, so Cancel, Edit and Insert all went
-        // dead in the real pane while all 1163 tests stayed green — nothing here
-        // routed a user action *after* a render.
-        const host = new WebviewChannel(new Set());
-        host.attach(fakeView());
-
-        let handler: ((msg: Record<string, unknown>) => void) | undefined;
-        let subscriptions = 0;
-        let disposed = false;
-
-        const controller = new PreviewPanelController({
-            extensionUri: vscode.Uri.file('/ext'),
-            targetEditor: undefined,
-            setCache: () => { /* no cache in this test */ },
-            onDispose: () => { disposed = true; },
-            host,
-            ensureView: async () => { /* pane already "live" */ },
-            endPreview: () => { /* not exercised */ },
-            showPreviewState: () => { /* rendering covered elsewhere */ },
-            onWebviewMessage: h => {
-                subscriptions++;
-                handler = h;
-                return new vscode.Disposable(() => { handler = undefined; });
-            },
-            closePicker: () => { /* not exercised */ },
-            storageUri: vscode.Uri.file('/storage'),
-            invocationSurface: 'editor',
-        }, NO_APP);
-
-        await controller.showPreview(fakeArtifact());
-
-        assert.strictEqual(subscriptions, 1,
-            'the width probe added a second subscriber — onWebviewMessage is a setter, so it unseated the session handler');
-        assert.ok(handler, 'no live message handler after showPreview');
-
-        handler?.({ command: 'cancel' });
-        assert.ok(disposed, 'Cancel did not reach the controller after a render');
-    });
-
-    // ── Gate 1b: every render re-ensures, so a hide-dispose cannot kill the pane ──
-
-    test('showPreview re-ensures the view on every render, not once per session', async () => {
-        // Hiding an activity-bar view disposes it. With an `if (this.open) return`
-        // fast path in ensureHost, the next showPreview re-attached nothing and
-        // rendered into a nulled view: no HTML change, no error, no log — a
-        // permanently dead pane (ledger #119). Counting the calls is what pins it.
-        let ensureViewCalls = 0;
-        const rendered: MainViewPreviewState[] = [];
-        const host = new WebviewChannel(new Set());
-
-        const controller = new PreviewPanelController({
-            extensionUri: vscode.Uri.file('/ext'),
-            targetEditor: undefined,
-            setCache: () => { /* no cache in this test */ },
-            onDispose: () => { /* no navigator here */ },
-            host,
-            ensureView: async () => { ensureViewCalls++; },
-            endPreview: () => { /* not exercised */ },
-            showPreviewState: state => { rendered.push(state); },
-            onWebviewMessage: () => new vscode.Disposable(() => { /* no inbound traffic */ }),
-            closePicker: () => { /* not exercised */ },
-            storageUri: vscode.Uri.file('/storage'),
-            invocationSurface: 'editor',
-        }, NO_APP);
-
-        await controller.showPreview(fakeArtifact());
-        await controller.showPreview(fakeArtifact());
-
-        assert.strictEqual(ensureViewCalls, 2,
-            'the second render skipped ensureView — after a hide-dispose that leaves the pane dead');
-        assert.strictEqual(rendered.length, 2);
-    });
-
-    // ── Gate 1c: the Variables-pane target is claimed and released in step ──
-
-    /**
-     * Builds a controller whose pane is live unless `ensureView` throws.
-     *
-     * @param ensureView - Stand-in for the pane reveal; throw to drive the failure path.
-     * @returns A controller wired to inert fakes.
-     */
-    function targetController(ensureView: () => Promise<void> = async () => { /* pane live */ }) {
-        return new PreviewPanelController({
-            extensionUri: vscode.Uri.file('/ext'),
-            targetEditor: undefined,
-            setCache: () => { /* no cache here */ },
-            onDispose: () => { /* no navigator here */ },
-            host: new WebviewChannel(new Set()),
-            ensureView,
-            endPreview: () => { /* not exercised */ },
-            showPreviewState: () => { /* rendering covered elsewhere */ },
-            onWebviewMessage: () => new vscode.Disposable(() => { /* no inbound traffic */ }),
-            closePicker: () => { /* not exercised */ },
-            storageUri: vscode.Uri.file('/storage'),
-            invocationSurface: 'editor',
-        }, NO_APP);
-    }
-
-    test('dispose() releases the Variables-pane target (H1.4)', async () => {
-        // Ledger #23. A WebviewView is disposed by a mere sidebar *hide*, so a
-        // preview that dies without releasing leaves the Variables pane holding
-        // a target whose applyVarSet posts into a webview that is gone. The
-        // release rides `dispose()` — the path every preview-end funnels
-        // through — never a teardown hook that a hide never reaches.
-        const controller = targetController();
-
-        await controller.showPreview(fakeArtifact());
-        assert.notStrictEqual(getPreviewTarget(), undefined, 'showPreview did not claim the target');
-
-        controller.dispose();
-        assert.strictEqual(getPreviewTarget(), undefined,
-            'dispose() left the target claimed — the Variables pane still holds a dead preview');
-    });
-
-    test('a failed ensureHost claims nothing (H1.4)', async () => {
-        // `this.open` is set *inside* `ensureHost`, so when it fails
-        // `dispose()`'s `if (!this.open) return` never runs the release. A claim
-        // placed before that check would therefore leak for the life of the host.
-        const controller = targetController(async () => { throw new Error('pane reveal failed'); });
-
-        await controller.showPreview(fakeArtifact());
-
-        assert.strictEqual(getPreviewTarget(), undefined,
-            'a preview whose pane never opened claimed the target anyway — nothing will ever release it');
-    });
-
-    test('a multi-block preview does not inherit the single-block claim (H1.4)', async () => {
-        // Sequenced deliberately: asserting `undefined` after a bare
-        // `showMultiBlockPreview` would pass with zero implementation, because
-        // nothing ever claimed. The real hazard is a *stale* target surviving
-        // the switch — `showPreview` tears down at its top but never disposes —
-        // so the single-block claim has to happen first for this to mean
-        // anything. A multi-block pane renders no variable inputs, so a set
-        // applied into it has nothing to land on.
-        const controller = targetController();
-
-        await controller.showPreview(fakeArtifact());
-        assert.notStrictEqual(getPreviewTarget(), undefined,
-            'showPreview did not claim — the rest of this test would be vacuous');
-
-        controller.dispose();
-        assert.strictEqual(getPreviewTarget(), undefined, 'dispose() did not release before the switch');
-
-        await controller.showMultiBlockPreview(fakeArtifact());
-        assert.strictEqual(getPreviewTarget(), undefined,
-            'a multi-block preview claimed the Variables-pane target — it renders no variable inputs');
+            'clear either killed the channel or failed to drop A');
     });
 });

@@ -6,12 +6,13 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { EngineRequestError, type Feature, type MdaClient, type MdaClientFactory, type MdaClientSettings } from 'md-artifacts-client-lib-ts/core';
 import { SnippetsApp } from '../src/app/snippets-app.js';
-import { getDelivery, getEngine, getSessionVault, requestOrNotify } from '../src/app/bridge.js';
+import { createPreview, getEngine, getSessionVault, requestOrNotify } from '../src/app/bridge.js';
 import { getAllTypes } from '../src/app/bridge.services.js';
 import { CopyToClipboard } from '../src/delivery/copy-to-clipboard.js';
 import { InsertAtCursor } from '../src/delivery/insert-at-cursor.js';
 import { SendToTerminal } from '../src/delivery/send-to-terminal.js';
-import { getMainViewProvider, setMainViewProvider } from '../src/ui/views/mainView.provider.js';
+import type { PreviewControllerParts } from '../src/preview/preview-controller.js';
+import type { PreviewDeliveryParts } from '../src/preview/preview-delivery.js';
 
 const ROOT = path.resolve(__dirname, '../..');
 const INSTALL = 'cargo install --git https://github.com/Nickinfinity/md-artifacts-cli --tag v0.14.0 mda';
@@ -34,6 +35,7 @@ class Harness {
     readonly toasts: string[] = [];
     readonly disposed: string[] = [];
     readonly views: string[] = [];
+    viewOptions: unknown;
     readonly requests: string[] = [];
     settings: MdaClientSettings | undefined;
     restarts = 0;
@@ -41,7 +43,6 @@ class Harness {
     pick: string | undefined;
     readonly app: SnippetsApp;
     private readonly context: vscode.ExtensionContext;
-    private readonly provider = getMainViewProvider();
     private readonly real = {
         register: vscode.commands.registerCommand,
         execute: vscode.commands.executeCommand,
@@ -73,7 +74,7 @@ class Harness {
         } as unknown as MdaClient;
         const factory: Pick<MdaClientFactory, 'create'> = { create: () => client };
         const window = {
-            registerWebviewViewProvider: (id: string) => { this.views.push(id); return this.keeps(id); },
+            registerWebviewViewProvider: (id: string, _pane: unknown, options: unknown) => { this.views.push(id); this.viewOptions = options; return this.keeps(id); },
             createTreeView: (id: string) => { this.views.push(id); return this.keeps(id) as unknown as vscode.TreeView<never>; },
         } as unknown as Pick<typeof vscode.window, 'registerWebviewViewProvider' | 'createTreeView'>;
         const seen = (s: MdaClientSettings): void => { this.settings = s; };
@@ -92,7 +93,6 @@ class Harness {
         commands['registerCommand'] = this.real.register;
         commands['executeCommand'] = this.real.execute;
         PACKAGE_WINDOW['showErrorMessage'] = this.real.error;
-        setMainViewProvider(this.provider);
     }
 
     private keeps(name: string): vscode.Disposable {
@@ -108,6 +108,8 @@ suite('app start', () => {
             const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { contributes: { commands: { command: string }[] } };
             assert.deepStrictEqual(manifest.contributes.commands.map(c => c.command).filter(id => !run.commands.includes(id)), []);
             assert.deepStrictEqual(run.atStart, { commands: run.commands.length, views: 2 }, 'commands and views come before the vault');
+            assert.deepStrictEqual(run.views, ['md-artifacts.mainView', 'md-artifacts.variablesView']);
+            assert.deepStrictEqual(run.viewOptions, { webviewOptions: { retainContextWhenHidden: true } }, 'a hidden pane keeps what the user typed');
             assert.strictEqual(run.disposed.length, 0);
             assert.deepStrictEqual(run.settings?.requiredKinds, getAllTypes());
             assert.ok(run.executed.includes('md-artifacts.settings'), 'no vault opens Settings');
@@ -120,10 +122,29 @@ suite('app start', () => {
         const run = new Harness('client.unavailable');
         try {
             await run.app.activate();
-            const { insert, terminal, copy } = getDelivery();
+            const preview = createPreview({ editor: undefined, surface: 'editor', onSaved: () => undefined, closePicker: () => undefined });
+            const { insert, terminal, copy } = (preview['parts'].delivery as unknown as { parts: PreviewDeliveryParts }).parts;
             assert.ok(insert instanceof InsertAtCursor);
             assert.ok(terminal instanceof SendToTerminal);
             assert.ok(copy instanceof CopyToClipboard);
+        } finally { run.close(); }
+    });
+
+    test('the parts of one preview share its note and its gate, two previews share neither', async () => {
+        const run = new Harness('client.unavailable');
+        try {
+            await run.app.activate();
+            const build = (): { own: PreviewControllerParts; delivery: PreviewDeliveryParts } => {
+                const own = createPreview({ editor: undefined, surface: 'editor', onSaved: () => undefined, closePicker: () => undefined })['parts'];
+                return { own, delivery: (own.delivery as unknown as { parts: PreviewDeliveryParts }).parts };
+            };
+            const first = build();
+            const second = build();
+            assert.strictEqual(first.delivery.shown, first.own.shown);
+            assert.strictEqual(first.delivery.batch, first.own.batch, 'an index step would never end');
+            assert.notStrictEqual(first.own.shown, second.own.shown);
+            assert.notStrictEqual(first.own.batch, second.own.batch);
+            assert.strictEqual(first.own.pane, second.own.pane);
         } finally { run.close(); }
     });
 

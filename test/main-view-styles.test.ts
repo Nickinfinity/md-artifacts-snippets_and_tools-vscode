@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { STYLE_FILES_BY_MODE } from '../src/ui/views/mainView.provider.js';
+import { STYLE_FILES_BY_MODE } from '../src/views/main-pane.js';
 
 /**
  * Pins the main pane's stylesheet arrays — **order, not membership**.

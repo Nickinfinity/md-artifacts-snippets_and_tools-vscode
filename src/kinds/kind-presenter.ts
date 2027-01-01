@@ -1,6 +1,6 @@
 import type { Artifact, ArtifactContext, ArtifactsArray, ArtifactTypeFormConfig, LanguageMode } from '../types/artifact.types.js';
 import type { InsertTarget, InvocationSurface } from '../types/delivery.types.js';
-import type { ArtifactType } from '../types/parsed-artifact.types.js';
+import type { ArtifactType, ParsedFrontmatter } from '../types/parsed-artifact.types.js';
 
 /**
  * What the extension knows about each artifact type, answered from the table it
@@ -399,5 +399,66 @@ export class KindPresenter {
      */
     getIndexCapableTypes(): ArtifactType[] {
         return this.getCreateTypesForSurface('explorer').filter(t => this.getEntry(t).writesFile === true);
+    }
+
+    // ── Commands ─────────────────────────────────────────────────────────────
+
+    /**
+     * The id of the create command of a folder. `package.json` holds the same ids.
+     *
+     * @param dir - The folder of a type.
+     * @returns The id.
+     * @example
+     * KindPresenter.createId('Snippets'); // 'md-artifacts.create.snippets'
+     */
+    static createId(dir: string): string { return `md-artifacts.create.${dir.toLowerCase()}`; }
+
+    /**
+     * The id of the insert command of a folder. `package.json` holds the same ids.
+     *
+     * @param dir - The folder of a type.
+     * @returns The id.
+     * @example
+     * KindPresenter.insertId('Snippets'); // 'md-artifacts.insert.snippets'
+     */
+    static insertId(dir: string): string { return `md-artifacts.insert.${dir.toLowerCase()}`; }
+
+    /**
+     * The command that creates a note of a type. Takes what a page sent, so it looks the text up and
+     * never builds an id of it.
+     *
+     * @param type - Untrusted text.
+     * @returns The id, or `undefined` for a type without a create form and for any other text.
+     * @example
+     * kinds.createCommand('Variables'); // undefined
+     */
+    createCommand(type: string): string | undefined {
+        const known = this.getCreateFormTypes().find(t => t === type);
+        return known && KindPresenter.createId(this.getEntry(known).dir);
+    }
+
+    /**
+     * The command that lists the notes of a type. Takes what a page sent, as `createCommand` does.
+     *
+     * @param type - Untrusted text.
+     * @returns The id, or `undefined` for a type that the picker does not list and for any other text.
+     * @example
+     * kinds.browseCommand('Snippet'); // 'md-artifacts.insert.snippets'
+     */
+    browseCommand(type: string): string | undefined {
+        const known = this.getBrowseTypes().find(t => t === type);
+        return known && KindPresenter.insertId(this.getEntry(known).dir);
+    }
+
+    /**
+     * Whether a note is a template index. `index: true` alone is not enough: a run can only write files.
+     *
+     * @param frontmatter - Of the note.
+     * @returns `true` only for a type that writes whole files.
+     * @example
+     * kinds.isIndex({ artifactType: 'Template', index: true }); // true
+     */
+    isIndex(frontmatter: Pick<ParsedFrontmatter, 'artifactType' | 'index'>): boolean {
+        return frontmatter.index === true && this.writesWholeFile(frontmatter.artifactType);
     }
 }

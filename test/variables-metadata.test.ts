@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import type * as vscode from 'vscode';
-import { useVarsEngine, recordedSource, VAULT } from './vars-engine.js';
+import { fakeTree, useVarsEngine, recordedSource, VAULT } from './vars-engine.js';
 import { recordedRead } from './recorded.js';
 import { editPayloadToModel, variablesFileToEditPayload } from '../src/app/bridge.services.js';
 import { FakeArtifacts } from './fake-engine.js';
@@ -8,7 +8,7 @@ import { handleEditDescription, handleEditTags, parseTagList } from '../src/comm
 import type { CommandIO } from '../src/commands/variables.command.helpers.js';
 import { handleVarSetFormMessage, type VarSetFormCallbacks } from '../src/ui/panels/varsetForm/varsetForm.panel.js';
 import { renderVarSetFormHtml, buildVarSetFormClientJs } from '../src/ui/panels/varsetForm/varsetForm.render.js';
-import { VariablesViewProvider, buildVariableNodes, filterVariableNodes, type VariableNode } from '../src/ui/views/variablesView.provider.js';
+import type { VariableNode } from '../src/variables/variables-tree.js';
 import { makeWebviewDom } from './webview-dom-harness.js';
 import type { VarsEditPayload } from '../src/types/varset.types.js';
 
@@ -91,7 +91,7 @@ suite('Variables metadata — editor round trip', () => {
 });
 
 suite('Variables metadata — pane display and search', () => {
-    const nodes = buildVariableNodes([{ ...parse(), filePath: '/v/Variables/x.md' }]);
+    const nodes = fakeTree().buildVariableNodes([{ ...parse(), filePath: '/v/Variables/x.md' }]);
 
     test('file row shows tags beside the name and description + tags on hover', () => {
         const file = nodes[0];
@@ -107,7 +107,7 @@ suite('Variables metadata — pane display and search', () => {
     });
 
     test('search matches a tag, a set description and a sub-set description', () => {
-        const kept = (q: string) => filterVariableNodes(nodes, q).filter(n => n.kind !== 'var').map(n => n.label);
+        const kept = (q: string) => fakeTree().filterVariableNodes(nodes, q).filter(n => n.kind !== 'var').map(n => n.label);
         assert.ok(kept('collections').includes('JavaScript Array Domains'));
         assert.ok(kept('real-world').includes('JavaScript Array Domains'));
         assert.deepStrictEqual(kept('catalogue'), ['JavaScript Array Domains', 'Products']);
@@ -131,7 +131,7 @@ suite('Variables metadata — pane editing goes through the engine', () => {
     test('Edit Description… on a sub-set row sends vars.subset.describe with the sub-set ref', async () => {
         const file = eng().serve('Variables/x.md', SOURCE);
         const heading = parse().blocks[1].heading;
-        await handleEditDescription(subsetRow(file, 1), new VariablesViewProvider(), io(['Catalogue by `category`.']).io, VAULT);
+        await handleEditDescription(subsetRow(file, 1), fakeTree(), io(['Catalogue by `category`.']).io, VAULT);
         assert.deepStrictEqual(eng().calls('vars.subset.describe').map(c => c.params), [{
             path: 'Variables/x.md', expectedHash: eng().hashOf(SOURCE),
             subset: { index: 1, heading }, description: 'Catalogue by `category`.',
@@ -141,7 +141,7 @@ suite('Variables metadata — pane editing goes through the engine', () => {
     test('Edit Description… on a file row sends artifact.patch description', async () => {
         const file = eng().serve('Variables/x.md', SOURCE);
         eng().fake.on('artifact.patch', p => ({ result: { path: (p as { path: string }).path, hash: 'after' } }));
-        await handleEditDescription(fileRow(file), new VariablesViewProvider(), io(['Short.']).io, VAULT);
+        await handleEditDescription(fileRow(file), fakeTree(), io(['Short.']).io, VAULT);
         assert.deepStrictEqual(eng().calls('artifact.patch').map(c => c.params), [{
             path: 'Variables/x.md', expectedHash: eng().hashOf(SOURCE), edit: { field: 'description', value: 'Short.' },
         }]);
@@ -151,7 +151,7 @@ suite('Variables metadata — pane editing goes through the engine', () => {
         const src = recordedSource('vars-with-descriptions-multiline');
         const file = eng().serve('Variables/x.md', src);
         const { io: bag, errors } = io(['flattened']);
-        await handleEditDescription(subsetRow(file, 0), new VariablesViewProvider(), bag, VAULT);
+        await handleEditDescription(subsetRow(file, 0), fakeTree(), bag, VAULT);
         assert.strictEqual(errors.length, 1);
         assert.strictEqual(eng().calls('vars.subset.describe').length, 0);
         assert.strictEqual(eng().calls('artifact.patch').length, 0);
@@ -161,14 +161,14 @@ suite('Variables metadata — pane editing goes through the engine', () => {
         const file = eng().serve('Variables/x.md', SOURCE);
         const seen: (vscode.InputBoxOptions | undefined)[] = [];
         const bag: CommandIO = { ...io([]).io, showInputBox: o => { seen.push(o); return Promise.resolve(undefined); } };
-        await handleEditDescription(subsetRow(file, 1), new VariablesViewProvider(), bag, VAULT);
+        await handleEditDescription(subsetRow(file, 1), fakeTree(), bag, VAULT);
         assert.strictEqual(seen.length, 1);
         assert.strictEqual(seen[0]?.validateInput, undefined);
     });
 
     test('Edit Tags… parses the input and sends vars.meta.tags', async () => {
         const file = eng().serve('Variables/x.md', SOURCE);
-        await handleEditTags(fileRow(file), new VariablesViewProvider(), io(['#js, arrays  arrays']).io, VAULT);
+        await handleEditTags(fileRow(file), fakeTree(), io(['#js, arrays  arrays']).io, VAULT);
         assert.deepStrictEqual(eng().calls('vars.meta.tags').map(c => c.params), [{
             path: 'Variables/x.md', expectedHash: eng().hashOf(SOURCE), tags: ['js', 'arrays'],
         }]);

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { CODE_BLOCK_CLIENT_JS, INPUT_DEBOUNCE_MS } from '../../../preview/code-block.clientJs.js';
+import { CODE_BLOCK_CLIENT_JS, INPUT_DEBOUNCE_MS } from './code-block.clientJs.js';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
 
 const html = new Html();

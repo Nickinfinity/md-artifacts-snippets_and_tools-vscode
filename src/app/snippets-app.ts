@@ -8,7 +8,7 @@ import { RenderingFeature, type RenderGateway } from 'md-artifacts-client-lib-ts
 import { VariablesFeature } from 'md-artifacts-client-lib-ts/features/variables';
 import {
 	CLIENT_MESSAGES, ErrorPresenter, ExtensionApp, Html, MessageCatalog, ModalConflictPrompt, OutputChannelLog,
-	VaultWatcher, VsConfirmPrompt, VsNotifier, type ConfirmPrompt, type Notifier,
+	VaultWatcher, VsConfirmPrompt, VsNotifier, WebviewChannel, type ConfirmPrompt, type Notifier, type WebviewMessage,
 } from 'md-artifacts-client-lib-ts/vscode';
 import { INDEXES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/indexes';
 import { RENDERING_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/rendering';
@@ -28,6 +28,7 @@ import { BlockLocator } from '../delivery/block-locator.js';
 import { CopyToClipboard } from '../delivery/copy-to-clipboard.js';
 import { CreateFile } from '../delivery/create-file.js';
 import { DeliveryFlow } from '../delivery/delivery-flow.js';
+import { IndexRunFlow } from '../delivery/index-run-flow.js';
 import { InsertAtCursor } from '../delivery/insert-at-cursor.js';
 import { OutputFileName } from '../delivery/output-file-name.js';
 import { SendToTerminal } from '../delivery/send-to-terminal.js';
@@ -35,21 +36,42 @@ import { ContextKeys } from '../kinds/context-keys.js';
 import { NoteMapper } from '../notes/note-mapper.js';
 import { VsClipboard } from '../ports/clipboard.js';
 import { VsCollisionPrompt } from '../ports/collision-prompt.js';
-import { VsCommandRunner } from '../ports/command-runner.js';
+import { VsCommandRunner, type CommandRunner } from '../ports/command-runner.js';
 import { VsDocumentOpener } from '../ports/document-opener.js';
 import { VsInputPrompt } from '../ports/input-prompt.js';
 import { VsTerminals } from '../ports/terminals.js';
+import { BatchGate } from '../preview/batch-gate.js';
 import { BlockEditSession } from '../preview/block-edit-session.js';
 import { BlockWriter } from '../preview/block-writer.js';
+import { EmptyPreviewView } from '../preview/empty-preview-view.js';
+import { MultiBlockPreviewView } from '../preview/multi-block-preview-view.js';
+import { PreviewController, type PreviewControllerParts } from '../preview/preview-controller.js';
+import { PreviewDelivery, type PreviewDeliveryParts } from '../preview/preview-delivery.js';
+import type { PreviewSession } from '../preview/preview-session.js';
+import { PreviewView } from '../preview/preview-view.js';
+import { PreviewWidth } from '../preview/preview-width.js';
+import { ShownNote } from '../preview/shown-note.js';
+import { StagedEdit } from '../preview/staged-edit.js';
 import { VarSetDiffView } from '../preview/var-set-diff-view.js';
+import { VarSetPanel, type VarSetFormOpener, type VarSetPanelParts } from '../preview/var-set-panel.js';
+import { VariableSources } from '../preview/variable-sources.js';
+import { CodeHighlighter } from '../shared/code-highlighter.js';
+import { PaneLayout } from '../shared/pane-layout.js';
+import { PaneWidthController } from '../shared/pane-width-controller.js';
+import { ScratchEditor } from '../shared/scratch-editor.js';
 import { VaultPlaces } from '../shared/vault-places.js';
-import { MainViewProvider, setMainViewProvider } from '../ui/views/mainView.provider.js';
-import { VariablesViewProvider, type VariableNode } from '../ui/views/variablesView.provider.js';
+import { SETTINGS_COMMAND_ID } from '../types/constants.js';
+import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
 import { SCRATCH_SUBDIR as FORM_BLOCK_SUBDIR } from '../ui/panels/artifactForm/blockExpand.js';
 import { pickerLog } from '../ui/panels/artifactPicker/shared.js';
+import { openVarSetFormPanel } from '../ui/panels/varsetForm/varsetForm.panel.js';
 import { VariablesStore } from '../variables/variables-store.js';
-import { connectBridge, type DeliveryParts, type PreviewParts } from './bridge.js';
-import { destinations, forms, kinds, paneFocus, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
+import { VariablesTree, type VariableNode } from '../variables/variables-tree.js';
+import { IdleView } from '../views/idle-view.js';
+import { MainPane } from '../views/main-pane.js';
+import { MainPaneView } from '../views/main-pane-view.js';
+import { connectBridge } from './bridge.js';
+import { codeBlockView, destinations, forms, kinds, paneFocus, previewTarget, scratchFiles, settings as settingsStore, variableMapper, varSets } from './bridge.services.js';
 import { SNIPPETS_MESSAGES } from './snippets-messages.js';
 
 /** Shown with an engine that was not found; the version is the one this extension is built against. */
@@ -72,12 +94,26 @@ type SnippetsParts = {
 	readonly errors: ErrorPresenter;
 	readonly contextKeys: ContextKeys;
 	readonly variables: VariablesStore;
-	/** The opt-in contracts, asked for once; later waves hand them to their users. */
-	readonly features: {
-		readonly variables: ReturnType<VariablesFeature['create']>;
-		readonly rendering: ReturnType<RenderingFeature['create']>;
-		readonly indexes: ReturnType<IndexFeature['create']>;
-	};
+	readonly mainPane: MainPane;
+};
+
+/** What Insert, Copy and Create File use; one of each for all previews. */
+type DeliveryParts = Pick<PreviewDeliveryParts, 'flow' | 'insert' | 'terminal' | 'copy' | 'createFile'>;
+
+/**
+ * What every preview shares.
+ *
+ * Pattern: DTO
+ *
+ * @example
+ * const createPreview = (session: PreviewSession) => this.preview(shared, session);
+ */
+type PreviewShared = Pick<PreviewControllerParts, 'pane' | 'commands' | 'errors'> & {
+	readonly delivery: DeliveryParts;
+	readonly writer: BlockWriter;
+	readonly confirm: ConfirmPrompt;
+	readonly notifier: Notifier;
+	readonly varSet: Omit<VarSetPanelParts, 'preview'>;
 };
 
 /**
@@ -156,15 +192,28 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 		// It listens to the watcher itself, before the vault is set, so the first change is not missed.
 		const variables = this.own(new VariablesStore(features.variables, watcher, places, vault, varSets));
 
+		// ── Pane, preview and index run ──────────────────────────────────────────
+		const commands = new VsCommandRunner(vscode.commands);
+		const mainPane = this.mainPane(commands, errors);
+		const shared: PreviewShared = {
+			pane: mainPane, commands, confirm, errors, notifier,
+			delivery: this.delivery({ client, rendering: features.rendering, catalog, notifier, errors, confirm, writes }),
+			writer: new BlockWriter(client.artifacts, new BlockLocator(client.artifacts), pickerLog, writes, notes, forms),
+			varSet: {
+				variables: features.variables, store: variables, writes, errors, notifier, vault,
+				diff: new VarSetDiffView(new Html()), form: this.varSetForm(),
+			},
+		};
+
 		// Before any view is registered: the views and commands ask the engine through the bridge.
 		const port = client.use<RequestPort>({ create: raw => raw });
 		this.own(connectBridge({
-			port, vault, watcher, catalog, errors, confirm, writes, notes, contextKeys, store: variables,
+			port, vault, watcher, errors, confirm, writes, notes, contextKeys,
 			artifacts: client.artifacts, rendering: features.rendering,
-			delivery: this.delivery({ client, rendering: features.rendering, catalog, notifier, errors, confirm, writes }),
-			preview: this.preview({ client, notes, confirm, writes, varSet: { variables: features.variables, store: variables, writes, errors, notifier, vault } }),
+			createPreview: session => this.preview(shared, session),
+			indexRuns: new IndexRunFlow(features.indexes, client.artifacts, notes, destinations, catalog, notifier, pickerLog),
 		}));
-		return { client, vault, errors, contextKeys, variables, features };
+		return { client, vault, errors, contextKeys, variables, mainPane };
 	}
 
 	/**
@@ -196,35 +245,104 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 	}
 
 	/**
-	 * Builds what a preview takes from the app.
+	 * Builds the main pane, on its idle page.
 	 *
-	 * @param shared - The objects of `build` that it stands on.
-	 * @returns The parts.
+	 * @param commands - Runs what a row of the idle page asks for.
+	 * @param errors - Shows engine errors.
+	 * @returns The pane; `registerViews` gives it to VS Code.
 	 * @example
-	 * this.preview({ client, notes, confirm, writes, varSet });
+	 * const pane = this.mainPane(commands, errors);
 	 */
-	private preview({ client, notes, confirm, writes, varSet }: {
-		readonly client: MdaClient; readonly notes: NoteMapper; readonly confirm: ConfirmPrompt; readonly writes: GuardedCreate;
-		readonly varSet: Omit<PreviewParts['varSet'], 'diff'>;
-	}): PreviewParts {
+	private mainPane(commands: CommandRunner, errors: ErrorPresenter): MainPane {
+		const html = new Html();
+		const highlighter = new CodeHighlighter(html);
+		const pages = new MainPaneView(
+			new IdleView(html, kinds),
+			new PreviewView(html, kinds, highlighter, codeBlockView),
+			new MultiBlockPreviewView(html, highlighter),
+			new EmptyPreviewView(html),
+		);
+		// No message is an event here: the pane posts only states, and the last one counts.
+		return new MainPane(new WebviewChannel(new Set()), pages, html, this.context.extensionUri, kinds, commands, errors, pickerLog);
+	}
+
+	/**
+	 * Builds the preview of one opening of the picker. The note on screen comes first: the parts
+	 * read it, and none of them knows the controller.
+	 *
+	 * @param shared - The objects of `build` that every preview shares.
+	 * @param session - What the picker gives this one.
+	 * @returns The controller.
+	 * @example
+	 * const createPreview = (session: PreviewSession) => this.preview(shared, session);
+	 */
+	private preview({ pane, commands, delivery, writer, confirm, errors, notifier, varSet }: PreviewShared, session: PreviewSession): PreviewController {
+		const shown = new ShownNote();
+		const sources = new VariableSources();
+		const batch = new BatchGate();
+		const post = (message: WebviewMessage): void => { pane.post(message); };
+		const getCurrentArtifact = (): ParsedArtifactFile | undefined => shown.current?.note;
+		const languages = new LanguageCatalog(LANGUAGE_TABLES);
+		const layout = new PaneLayout();
+
+		const blockEdit = new BlockEditSession(
+			new ScratchEditor(scratchFiles(this.storage()), languages, vscode.window, vscode.workspace, vscode.languages),
+			languages, pickerLog,
+			{ getCurrentArtifact, getViewColumn: () => undefined, onCodeStaged: code => { staged.stageCode(code); } },
+		);
+		const staged = new StagedEdit({ shown, setCache: session.onSaved, postMessage: post }, blockEdit, writer, confirm, pickerLog);
+		return new PreviewController({
+			shown, sources, batch, blockEdit, staged, pane, commands, errors, session, kinds,
+			log: pickerLog, targets: previewTarget, window: vscode.window,
+			delivery: new PreviewDelivery({ ...delivery, shown, batch, session, kinds, notifier, log: pickerLog }),
+			width: new PreviewWidth(post, settingsStore, layout, measure =>
+				new PaneWidthController(commands, paneFocus, layout, settingsStore.previewWidthSteps(), measure)),
+			varSet: new VarSetPanel({
+				...varSet,
+				preview: {
+					getCurrentArtifact,
+					postMessage: message => { post(message as WebviewMessage); },
+					rememberAppliedSet: (name, variables) => { for (const variable of variables) { sources.set(variable, name); } },
+				},
+			}),
+		});
+	}
+
+	/**
+	 * The form that names a new variable set. Built here, because `preview/` may not import `ui/`.
+	 *
+	 * @returns The opener.
+	 * @example
+	 * const form = this.varSetForm();
+	 */
+	private varSetForm(): VarSetFormOpener {
 		return {
-			writer: new BlockWriter(client.artifacts, new BlockLocator(client.artifacts), pickerLog, writes, notes, forms),
-			confirm,
-			varSet: { ...varSet, diff: new VarSetDiffView(new Html()) },
+			// `post` and `close` are the panel's own: it owns the webview and overrides both.
+			open: (values, tags, write) => {
+				openVarSetFormPanel(this.context.extensionUri, { write, post: () => undefined, close: () => undefined }, { mode: 'create', values, tags });
+			},
 		};
 	}
 
+	/**
+	 * Where the scratch files go. The folder of the workspace does not exist with no folder open.
+	 *
+	 * @returns The storage folder.
+	 * @example
+	 * scratchFiles(this.storage());
+	 */
+	private storage(): vscode.Uri { return this.context.storageUri ?? this.context.globalStorageUri; }
+
 	/** @inheritdoc */
-	protected register({ contextKeys }: SnippetsParts): void {
+	protected register({ contextKeys, variables: store, mainPane }: SnippetsParts): void {
 		const context = this.context;
 		this.registerCommands(context);
-		const variables = this.registerViews(context.extensionUri);
+		const variables = this.registerViews(mainPane, store);
 		this.registerVariablesPane(context, variables.provider, variables.view, contextKeys);
 
 		// Scratch files orphaned by a crash or hard close; each subdir is named by its owning module.
-		const storageUri = context.storageUri ?? context.globalStorageUri;
 		for (const subdir of [BlockEditSession.SCRATCH_SUBDIR, FORM_BLOCK_SUBDIR]) {
-			void scratchFiles(storageUri).sweep(subdir);
+			void scratchFiles(this.storage()).sweep(subdir);
 		}
 	}
 
@@ -244,7 +362,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 
 		// Auto-open Settings on first use.
 		if (!vault.path) {
-			void vscode.commands.executeCommand('md-artifacts.settings');
+			void vscode.commands.executeCommand(SETTINGS_COMMAND_ID);
 			return;
 		}
 		// Warms the listing of the Variables pane.
@@ -269,23 +387,20 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 	 * Registers the main pane and the Variables tree. A contributed view with no provider is a
 	 * permanently empty pane that reports nothing.
 	 *
-	 * @param extensionUri - Where the pages of the main pane load from.
+	 * @param pane - The main pane.
+	 * @param variables - Lists the files of the tree.
 	 * @returns The tree and its provider, for the commands on them.
 	 * @example
-	 * const { provider, view } = this.registerViews(context.extensionUri);
+	 * const { provider, view } = this.registerViews(mainPane, variables);
 	 */
-	private registerViews(extensionUri: vscode.Uri): { provider: VariablesViewProvider; view: vscode.TreeView<VariableNode> } {
-		// The picker reaches the pane through this accessor.
-		const main = new MainViewProvider(extensionUri);
-		setMainViewProvider(main);
-		this.own(new vscode.Disposable(() => setMainViewProvider(undefined)));
-		this.own(this.window.registerWebviewViewProvider(MainViewProvider.viewType, main, { webviewOptions: { retainContextWhenHidden: true } }));
+	private registerViews(pane: MainPane, variables: VariablesStore): { provider: VariablesTree; view: vscode.TreeView<VariableNode> } {
+		this.own(this.window.registerWebviewViewProvider(MainPane.viewType, pane, { webviewOptions: { retainContextWhenHidden: true } }));
 
 		// The provider is owned too: it listens to the variables store.
-		const provider = this.own(new VariablesViewProvider());
+		const provider = this.own(new VariablesTree(variables, varSets));
 		// createTreeView, not registerTreeDataProvider: search writes the header description.
-		const view = this.own(this.window.createTreeView(VariablesViewProvider.viewType, { treeDataProvider: provider }));
-		paneFocus.track(view, main.viewTarget());
+		const view = this.own(this.window.createTreeView(VariablesTree.viewType, { treeDataProvider: provider }));
+		paneFocus.track(view, pane);
 		return { provider, view };
 	}
 
@@ -299,7 +414,7 @@ export class SnippetsApp extends ExtensionApp<SnippetsParts> {
 	 * @example
 	 * this.registerVariablesPane(context, provider, view, contextKeys);
 	 */
-	private registerVariablesPane(context: vscode.ExtensionContext, provider: VariablesViewProvider, view: vscode.TreeView<VariableNode>, contextKeys: ContextKeys): void {
+	private registerVariablesPane(context: vscode.ExtensionContext, provider: VariablesTree, view: vscode.TreeView<VariableNode>, contextKeys: ContextKeys): void {
 		registerVariablesCommands(context, provider);
 		registerVariablesSearchCommands(context, provider, view);
 		registerAddToBlankCommand(context, provider);

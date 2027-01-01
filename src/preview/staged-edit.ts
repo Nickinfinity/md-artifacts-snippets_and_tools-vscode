@@ -1,10 +1,10 @@
 import type { LogSink } from 'md-artifacts-client-lib-ts/core';
 import type { ConfirmPrompt } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
-import type { BlockRef } from '../types/delivery.types.js';
 import type { ParsedArtifactFile } from '../types/parsed-artifact.types.js';
 import type { BlockEditSession } from './block-edit-session.js';
 import type { BlockWriter } from './block-writer.js';
+import type { Shown, ShownNote } from './shown-note.js';
 
 /**
  * The preview that owns the staged code.
@@ -12,14 +12,12 @@ import type { BlockWriter } from './block-writer.js';
  * Pattern: Memento (originator port)
  *
  * @example
- * const preview: StagedPreview = { getCurrentArtifact, getBlockRef, setCache, setCurrentArtifact, postMessage };
+ * const preview: StagedPreview = { shown, setCache, postMessage };
  */
 export interface StagedPreview {
-    readonly getCurrentArtifact: () => ParsedArtifactFile | undefined;
-    /** Which fence in the source `.md` the preview's code belongs to. */
-    readonly getBlockRef: () => BlockRef;
+    /** The note and block on screen. */
+    readonly shown: Pick<ShownNote, 'current'>;
     readonly setCache: (uri: vscode.Uri, parsed: ParsedArtifactFile) => void;
-    readonly setCurrentArtifact: (artifact: ParsedArtifactFile) => void;
     readonly postMessage: (msg: { command: string; [key: string]: unknown }) => void;
 }
 
@@ -70,11 +68,12 @@ export class StagedEdit {
      * await staged.handleEditBlock();
      */
     async handleEditBlock(): Promise<void> {
-        const artifact = this.preview.getCurrentArtifact();
-        if (!artifact) { return; }
+        const shown = this.preview.shown.current;
+        if (!shown) { return; }
+        const artifact = shown.note;
         await this.session.start(
             artifact,
-            this.preview.getBlockRef(),
+            shown.block,
             this.stagedCode ?? artifact.code,
             artifact.frontmatter.language,
         );
@@ -94,7 +93,8 @@ export class StagedEdit {
     }
 
     /**
-     * Makes the edit permanent once the user agrees.
+     * Makes the edit permanent once the user agrees. When the preview switched in the meantime, the
+     * write only reaches the cache: the page and the staged code belong to the next note.
      *
      * @param msg - Webview message carrying the current `code`.
      * @returns Resolves once written or declined.
@@ -102,8 +102,9 @@ export class StagedEdit {
      * await staged.handleOverwrite({ code: 'echo hi' });
      */
     async handleOverwrite(msg: Record<string, unknown>): Promise<void> {
-        const artifact = this.preview.getCurrentArtifact();
-        if (!artifact) { return; }
+        const started = this.preview.shown.current;
+        if (!started) { return; }
+        const artifact = started.note;
         const code = typeof msg.code === 'string' ? msg.code : this.stagedCode;
         if (typeof code !== 'string') { return; }
 
@@ -116,17 +117,18 @@ export class StagedEdit {
         if (!ok) { return; }
 
         const sourceUri = vscode.Uri.file(artifact.filePath);
-        const blockRef = this.preview.getBlockRef();
+        const blockRef = started.block;
         const done = await this.writer.write({
             artifact, blockRef, code,
-            reload: () => this.reload(sourceUri, artifact, blockRef),
+            reload: () => this.reload(sourceUri, artifact, started),
         });
         if (!done) { return; } // the writer already told the user, or logged why not
         this.preview.setCache(sourceUri, done.file);
-        this.preview.setCurrentArtifact(done.current);
+        this.log.write(`[pane] overwrite → ${artifact.fileName}`);
+        if (this.preview.shown.current !== started) { return; }
+        started.note = done.current;
         this.stagedCode = undefined;
         this.preview.postMessage({ command: 'overwriteDone' });
-        this.log.write(`[pane] overwrite → ${artifact.fileName}`);
     }
 
     /**
@@ -134,17 +136,18 @@ export class StagedEdit {
      *
      * @param uri - The note's place.
      * @param artifact - The note that was on screen.
-     * @param blockRef - The block it showed.
+     * @param started - The showing that asked for the write.
      * @returns Resolves once the pane has the fresh note; nothing changes when the block is gone.
      * @example
-     * await this.reload(uri, artifact, blockRef);
+     * await this.reload(uri, artifact, started);
      */
-    private async reload(uri: vscode.Uri, artifact: ParsedArtifactFile, blockRef: BlockRef): Promise<void> {
+    private async reload(uri: vscode.Uri, artifact: ParsedArtifactFile, started: Shown): Promise<void> {
         const rel = artifact.ref?.path;
-        const fresh = rel === undefined ? undefined : await this.writer.reread(rel, blockRef);
+        const fresh = rel === undefined ? undefined : await this.writer.reread(rel, started.block);
         if (!fresh) { return; }
         this.preview.setCache(uri, fresh.file);
-        this.preview.setCurrentArtifact(fresh.current);
+        if (this.preview.shown.current !== started) { return; }
+        started.note = fresh.current;
         this.stagedCode = undefined;
         this.preview.postMessage({ command: 'fileUpdated', artifact: fresh.current });
     }

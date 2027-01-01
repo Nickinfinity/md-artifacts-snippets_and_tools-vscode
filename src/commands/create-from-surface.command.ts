@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { getSessionVault, prefillNote } from '../app/bridge.js';
-import { getCreateTypesForSurface, getEntry, getIndexCapableTypes } from '../app/bridge.services.js';
+import { createId, getCreateTypesForSurface, getEntry, getIndexCapableTypes } from '../app/bridge.services.js';
 import { openArtifactFormPanel } from '../ui/panels/artifactForm/panel.js';
 import type { ArtifactContext } from '../types/artifact.types.js';
 import type { ArtifactType } from '../types/parsed-artifact.types.js';
@@ -29,7 +29,7 @@ const MAX_CAPTURE_BYTES = 512 * 1024;
  * createCommandId('Snippets') // → 'md-artifacts.create.snippets'
  */
 export function createCommandId(dir: string): string {
-    return `md-artifacts.create.${dir.toLowerCase()}`;
+    return createId(dir);
 }
 
 /**

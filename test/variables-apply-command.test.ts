@@ -1,10 +1,10 @@
 import * as assert from 'node:assert';
 import type * as vscode from 'vscode';
 import { handleApplyToPreview, handleSaveCurrentValues, type ApplyDeps } from '../src/commands/variables-apply.command.js';
-import { setPreviewTarget } from '../src/app/bridge.services.js';
+import { previewTarget } from '../src/app/bridge.services.js';
 import type { PreviewVarTarget } from '../src/types/varset.types.js';
 import { resolveTarget, type CommandIO } from '../src/commands/variables.command.helpers.js';
-import type { VariableNode } from '../src/ui/views/variablesView.provider.js';
+import type { VariableNode } from '../src/variables/variables-tree.js';
 import { useVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
 
 /**
@@ -90,7 +90,7 @@ suite('Variables apply commands (engine)', () => {
             const filePath = writeFixture(vaultRoot, 'dev');
             const { deps } = makeDeps(vaultRoot);
             const target = fakeTarget();
-            const release = setPreviewTarget(target);
+            const release = previewTarget.set(target);
 
             try {
                 await handleApplyToPreview(subsetNode(filePath, 0), deps);
@@ -113,7 +113,7 @@ suite('Variables apply commands (engine)', () => {
                 currentValues: () => ({ 'VK-host': 'typed-value' }),
                 saveAsSet: async values => { saved.push(values); },
             };
-            const release = setPreviewTarget(target);
+            const release = previewTarget.set(target);
 
             try {
                 await handleSaveCurrentValues(deps);
@@ -133,7 +133,7 @@ suite('Variables apply commands (engine)', () => {
             const outsidePath = outside();
             const { deps } = makeDeps(VAULT);
             const target = fakeTarget();
-            const release = setPreviewTarget(target);
+            const release = previewTarget.set(target);
             try {
                 await handleApplyToPreview(subsetNode(outsidePath, 0), deps);
                 assert.strictEqual(target.applied.length, 0, 'a file outside Variables/ reached the preview');

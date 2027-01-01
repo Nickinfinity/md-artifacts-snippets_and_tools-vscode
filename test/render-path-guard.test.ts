@@ -8,7 +8,7 @@ const RENDER_PATH_FILES = [
     'delivery/delivery-flow.ts',
     'preview/preview-view.ts',
     'preview/multi-block-preview-view.ts',
-    'ui/panels/artifactPicker/preview.actions.ts',
+    'preview/preview-delivery.ts',
     'preview/var-set-panel.ts',
     'commands/variables-apply.command.ts',
 ] as const;

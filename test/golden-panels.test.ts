@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ResolvedTarget } from '../src/commands/variables.command.helpers.js';
 import type { ApplyChange } from '../src/types/varset.types.js';
-import type { VariableNode } from '../src/ui/views/variablesView.provider.js';
+import type { VariableNode } from '../src/variables/variables-tree.js';
 import { Golden } from './golden.js';
 import { SpanishTexts } from './spanish-texts.js';
 

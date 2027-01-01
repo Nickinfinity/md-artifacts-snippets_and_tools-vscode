@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
-import type * as Bridge from '../src/app/bridge.js';
 import type * as Navigator from '../src/ui/panels/artifactPicker/navigator.helpers.js';
 import type * as Dest from '../src/app/bridge.services.js';
-import type * as Variables from '../src/ui/views/variablesView.provider.js';
+import type * as Variables from '../src/variables/variables-tree.js';
 import { LANGUAGE_TABLES, LanguageCatalog } from 'md-artifacts-client-lib-ts/core';
 import type { ParsedArtifactFile, ParsedBlock, ParsedVar } from '../src/types/parsed-artifact.types.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
 import { Golden } from './golden.js';
 import { SpanishTexts } from './spanish-texts.js';
 
@@ -79,7 +80,7 @@ function destinationItems(dest: typeof Dest): Promise<unknown> {
         return Promise.resolve(undefined);
     };
     try {
-        return dest.chooseStepDestination({
+        return dest.destinations.choose({
             workspaceRoot: vscode.Uri.file('/vault/project'),
             candidates: [
                 { relPath: 'src/app', label: 'src/app', detail: 'Suggested — mirrors the index' },
@@ -112,24 +113,17 @@ const variableFiles: ParsedArtifactFile[] = [
 
 /** Flat node list, then what the provider renders for each node. */
 function variableRows(view: typeof Variables): unknown {
-    const nodes = view.buildVariableNodes(variableFiles);
-    // Loaded here: `SpanishTexts` gives the provider a bridge of its own. The provider only listens to the store.
-    const { connectBridge } = require('../src/app/bridge.js') as typeof Bridge;
-    const handle = connectBridge({ store: { onChange: () => new vscode.Disposable(() => undefined) } } as unknown as Bridge.BridgeParts);
-    const provider = new view.VariablesViewProvider();
-    try {
-        return { nodes, treeItems: nodes.map(n => provider.getTreeItem(n)) };
-    } finally {
-        provider.dispose();
-        handle.dispose();
-    }
+    const store = { files: async () => [], onChange: () => new vscode.Disposable(() => undefined), invalidate: () => undefined };
+    const tree = new view.VariablesTree(store, new VarSetMapper(new VariableMapper()));
+    const nodes = tree.buildVariableNodes(variableFiles);
+    return { nodes, treeItems: nodes.map(n => tree.getTreeItem(n)) };
 }
 
 suite('golden: lists and language lookups', () => {
     const load = {
         navigator: (): typeof Navigator => require('../src/ui/panels/artifactPicker/navigator.helpers.js'),
         dest: (): typeof Dest => require('../src/app/bridge.services.js'),
-        variables: (): typeof Variables => require('../src/ui/views/variablesView.provider.js'),
+        variables: (): typeof Variables => require('../src/variables/variables-tree.js'),
     };
 
     test('picker items', () => {

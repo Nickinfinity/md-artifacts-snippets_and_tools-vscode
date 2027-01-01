@@ -71,7 +71,7 @@ function isHardcoded(src: string, text: string): boolean {
 
 suite('l10n — webview client scripts (T6.1)', () => {
     test('preview.clientJs.ts source carries no raw literal for its two strings', () => {
-        const src = read('ui/panels/artifactPicker/preview.clientJs.ts');
+        const src = read('preview/preview.clientJs.ts');
         assert.ok(!isHardcoded(src, "'No variables defined.'"), 'No variables defined. is still a raw literal');
         assert.ok(!isHardcoded(src, "'from: '"), 'from:  is still a raw literal');
     });

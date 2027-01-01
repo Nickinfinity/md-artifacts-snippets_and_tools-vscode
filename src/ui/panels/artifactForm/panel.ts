@@ -4,7 +4,7 @@ import { FORM_CLIENT_JS } from './form.clientJs.js';
 import { defaultModel } from './form.helpers.js';
 import { pruneVarsForSave, confirmDiscardDraft, deleteWithConfirm, saveToEngine, validateArtifactFilename } from './panel.helpers.js';
 // Import cycle with editArtifact.command.ts is safe: the constant is read only at call time, never at module load.
-import { EDIT_ARTIFACT_COMMAND_ID } from '../../../commands/editArtifact.command.js';
+import { EDIT_ARTIFACT_COMMAND_ID } from '../../../types/constants.js';
 import { FormBlockExpandController, handleClearBlock, handleExpandMessage } from './blockExpand.js';
 import { formCodeBlockHtml } from './form.blocks.js';
 import type { ReadNote } from '../../../app/bridge.js';

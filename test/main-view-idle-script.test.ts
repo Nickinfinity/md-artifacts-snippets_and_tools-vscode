@@ -1,11 +1,14 @@
 import * as assert from 'node:assert';
 import { makeWebviewDom, type WebviewDom, type ElementStub } from './webview-dom-harness.js';
-import { renderIdleHtml, buildCreateItems, buildBrowseItems, IDLE_CLIENT_JS } from '../src/ui/views/mainView.render.js';
+import { Html } from 'md-artifacts-client-lib-ts/vscode';
+import { KindPresenter } from '../src/kinds/kind-presenter.js';
+import { ARTIFACTS } from '../src/types/constants.js';
+import { IdleView, IDLE_CLIENT_JS } from '../src/views/idle-view.js';
 
 /**
  * Behaviour tests for the idle pane's client script (T3.1, VSX Wave 3).
  *
- * Seeded from real `renderIdleHtml(...)` output (never a hand-written
+ * Seeded from real `IdleView` output (never a hand-written
  * fragment), so "the inactive list ships `hidden` server-side" is actually
  * asserted rather than merely true of the harness's own markup.
  *
@@ -17,7 +20,8 @@ import { renderIdleHtml, buildCreateItems, buildBrowseItems, IDLE_CLIENT_JS } fr
  * over here.
  */
 
-const HTML = renderIdleHtml(buildCreateItems(), 'base.css', "'self'", 'test-nonce', buildBrowseItems());
+const HTML = new IdleView(new Html(), new KindPresenter(ARTIFACTS))
+    .render(undefined, { nonce: 'test-nonce', cspSource: "'self'", styles: new Html().styleLinks(['base.css']) });
 
 function makeIdleDom(state?: { mode?: unknown; query?: unknown }): WebviewDom {
     return makeWebviewDom({ seedHtml: bodyOnly(HTML), script: IDLE_CLIENT_JS, state });

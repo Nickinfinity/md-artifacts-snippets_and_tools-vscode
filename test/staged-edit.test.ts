@@ -8,6 +8,7 @@ import { FormModelMapper } from '../src/notes/form-model-mapper.js';
 import { NoteMapper } from '../src/notes/note-mapper.js';
 import { BlockEditSession } from '../src/preview/block-edit-session.js';
 import { BlockWriter } from '../src/preview/block-writer.js';
+import { ShownNote } from '../src/preview/shown-note.js';
 import { StagedEdit } from '../src/preview/staged-edit.js';
 import { ScratchEditor } from '../src/shared/scratch-editor.js';
 import { ScratchFiles } from '../src/shared/scratch-files.js';
@@ -30,12 +31,11 @@ suite('staged edits and Overwrite (T5.2)', () => {
     let cached: string[];
     let started: unknown[][];
     let lines: string[];
-    let current: ParsedArtifactFile | undefined;
-    let blockRef: BlockRef;
+    let shown: ShownNote;
     let staged: StagedEdit;
 
     setup(async () => {
-        answer = true; reload = false; questions = []; posted = []; cached = []; started = []; lines = []; blockRef = TWO;
+        answer = true; reload = false; questions = []; posted = []; cached = []; started = []; lines = []; shown = new ShownNote();
         const vault = new SessionVault();
         vault.select(VAULT.fsPath);
         const log = { write: (line: string) => { lines.push(line); } };
@@ -50,13 +50,11 @@ suite('staged edits and Overwrite (T5.2)', () => {
         eng().serve('AIAgentsConf/multi.md', MULTI);
         eng().fake.on('artifact.patch', p => ({ result: { path: (p as { path: string }).path, hash: 'h2' } }));
         const file = notes.toParsed(await artifacts.read('AIAgentsConf/multi.md'));
-        current = blockAsArtifact(file.blocks[1]!, file);
+        shown.show(blockAsArtifact(file.blocks[1]!, file), TWO);
         staged = new StagedEdit(
             {
-                getCurrentArtifact: () => current,
-                getBlockRef: () => blockRef,
+                shown,
                 setCache: uri => { cached.push(uri.fsPath); },
-                setCurrentArtifact: artifact => { current = artifact; },
                 postMessage: message => { posted.push(message); },
             },
             { start: async (...args) => { started.push(args); } },
@@ -92,7 +90,7 @@ suite('staged edits and Overwrite (T5.2)', () => {
     });
 
     test('the heading is gone: neither patch nor update is sent', async () => {
-        blockRef = { kind: 'multi', heading: 'Gone' };
+        shown.show(shown.current!.note, { kind: 'multi', heading: 'Gone' });
         await staged.handleOverwrite({ code: 'echo 3' });
         assert.strictEqual(sent().length, 0);
         assert.deepStrictEqual(posted, []);
@@ -123,7 +121,7 @@ suite('staged edits and Overwrite (T5.2)', () => {
         posted = [];
         await staged.handleOverwrite({});
         assert.deepStrictEqual(posted.map(m => m.command), ['fileUpdated']);
-        assert.strictEqual(current?.frontmatter.title, 'Two');
+        assert.strictEqual(shown.current?.note.frontmatter.title, 'Two');
         assert.strictEqual(cached.length, 1);
         await staged.handleOverwrite({});
         assert.strictEqual(questions.length, 1, 'the staged code survived the reload');
@@ -153,10 +151,10 @@ suite('staged edits and Overwrite (T5.2)', () => {
             { getLanguages: async () => ['plaintext'], setTextDocumentLanguage: async d => d },
         );
         const session = new BlockEditSession(editor, catalog, { write: line => { lines.push(line); } }, {
-            getCurrentArtifact: () => current, getViewColumn: () => undefined, onCodeStaged: code => { codes.push(code); },
+            getCurrentArtifact: () => shown.current?.note, getViewColumn: () => undefined, onCodeStaged: code => { codes.push(code); },
         });
         const before = eng().fake.received.length;
-        await session.start(current!, TWO, 'echo 2', 'bash');
+        await session.start(shown.current!.note, TWO, 'echo 2', 'bash');
         text = 'echo saved';
         save!(doc(opened!));
         await session.teardown();

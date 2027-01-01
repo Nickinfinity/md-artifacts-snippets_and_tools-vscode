@@ -1,5 +1,9 @@
 import * as assert from 'node:assert';
-import { buildVariableNodes, filterVariableNodes, type VariableNode } from '../src/ui/views/variablesView.provider.js';
+import * as vscode from 'vscode';
+import type { VariableNode } from '../src/variables/variables-tree.js';
+import { VariablesTree } from '../src/variables/variables-tree.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
 import { resolveTarget, type CommandIO } from '../src/commands/variables.command.helpers.js';
 import { renderVarSetFormHtml, buildVarSetFormClientJs } from '../src/ui/panels/varsetForm/varsetForm.render.js';
 import { makeWebviewDom } from './webview-dom-harness.js';
@@ -26,6 +30,12 @@ const multi: ParsedArtifactFile = {
     ],
 };
 
+/** Building and filtering nodes reads no store: this one holds nothing. */
+const tree = new VariablesTree(
+    { files: () => Promise.resolve([]), onChange: () => new vscode.Disposable(() => undefined), invalidate: () => undefined },
+    new VarSetMapper(new VariableMapper()),
+);
+
 const quietIo = (errors: string[] = []): CommandIO => ({
     showInputBox: () => Promise.resolve(undefined),
     confirm: () => Promise.resolve(true),
@@ -35,7 +45,7 @@ const quietIo = (errors: string[] = []): CommandIO => ({
 
 suite('variables tree — one-sub-set set shows its vars directly', () => {
     test('no sub-set node; vars hang off the file; ids keep ::subset:0', () => {
-        const nodes = buildVariableNodes([single]);
+        const nodes = tree.buildVariableNodes([single]);
         assert.deepStrictEqual(nodes.map(n => n.kind), ['file', 'var', 'var']);
         assert.strictEqual(nodes[0].shape, 'flat');
         assert.ok(nodes.slice(1).every(n => n.parentId === single.filePath));
@@ -43,7 +53,7 @@ suite('variables tree — one-sub-set set shows its vars directly', () => {
     });
 
     test('a multi-sub-set set keeps its sub-set level', () => {
-        const nodes = buildVariableNodes([multi]);
+        const nodes = tree.buildVariableNodes([multi]);
         assert.deepStrictEqual(nodes.map(n => n.kind), ['file', 'subset', 'var', 'subset', 'var']);
         assert.strictEqual(nodes[0].shape, 'sets');
     });
@@ -79,8 +89,8 @@ suite('variables tree — resolveTarget accepts a one-sub-set file as sub-set 0'
 });
 
 suite('variables tree — search filter', () => {
-    const nodes = buildVariableNodes([single, multi]);
-    const ids = (q: string) => filterVariableNodes(nodes, q).map(n => n.id);
+    const nodes = tree.buildVariableNodes([single, multi]);
+    const ids = (q: string) => tree.filterVariableNodes(nodes, q).map(n => n.id);
 
     test('empty query keeps everything', () => assert.strictEqual(ids('  ').length, nodes.length));
 

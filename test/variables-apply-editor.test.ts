@@ -1,10 +1,9 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
 import { handleApplyToEditor, type ApplyDeps } from '../src/commands/variables-apply.command.js';
-import { previewTarget, setPreviewTarget } from '../src/app/bridge.services.js';
+import { previewTarget } from '../src/app/bridge.services.js';
 import type { PreviewVarTarget } from '../src/types/varset.types.js';
-import { engineErrorMessage } from '../src/app/bridge.js';
-import type { VariableNode } from '../src/ui/views/variablesView.provider.js';
+import type { VariableNode } from '../src/variables/variables-tree.js';
 import { useVarsEngine, recordedSource, VAULT } from './vars-engine.js';
 
 /**
@@ -100,7 +99,7 @@ suite('handleApplyToEditor', () => {
         editor.selections = [new vscode.Selection(0, 0, 0, 3), new vscode.Selection(1, 0, 1, 3)];
         await handleApplyToEditor(node, deps(root, editor, []));
         assert.strictEqual(editor.document.getText(), 'aaa\nbbb');
-        assert.deepStrictEqual(eng().toasts, [engineErrorMessage(err)]);
+        assert.deepStrictEqual(eng().toasts, ['Render limit exceeded: steps (max 9).']);
     });
 
     test('no editor open → tells the user, zero render.text', async () => {
@@ -133,7 +132,7 @@ suite('preview-open signal (drives md-artifacts.previewActive)', () => {
         const seen: boolean[] = [];
         const off = previewTarget.onChanged(a => { seen.push(a); });
         const target: PreviewVarTarget = { applyVarSet: () => { /* none */ }, currentValues: () => ({}), saveAsSet: async () => { /* none */ } };
-        const release = setPreviewTarget(target);
+        const release = previewTarget.set(target);
         release();
         off();
         assert.deepStrictEqual(seen, [true, false]);
@@ -143,8 +142,8 @@ suite('preview-open signal (drives md-artifacts.previewActive)', () => {
         const seen: boolean[] = [];
         const off = previewTarget.onChanged(a => { seen.push(a); });
         const mk = (): PreviewVarTarget => ({ applyVarSet: () => { /* none */ }, currentValues: () => ({}), saveAsSet: async () => { /* none */ } });
-        const releaseFirst = setPreviewTarget(mk());
-        const releaseSecond = setPreviewTarget(mk());
+        const releaseFirst = previewTarget.set(mk());
+        const releaseSecond = previewTarget.set(mk());
         releaseFirst();
         releaseSecond();
         off();

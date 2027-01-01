@@ -7,6 +7,7 @@ import type { ArtifactFormModel } from '../src/types/artifact-form.types.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import type { ApplyChange } from '../src/types/varset.types.js';
 import { Golden } from './golden.js';
+import { MainPanePages } from './main-pane-pages.js';
 import { InteractionRecorder, type Incoming, type RecordedPage } from './interaction-recorder.js';
 import { resolveNls } from './nls.helpers.js';
 import { SpanishTexts } from './spanish-texts.js';
@@ -46,8 +47,8 @@ const msg = (command: string, payload: Record<string, unknown> = {}, ...before: 
 
 /** Builds every page. Uses `require`, so that a Spanish run gets the Spanish texts. */
 function screens(): Record<string, RecordedPage[]> {
-    const main = require('../src/ui/views/mainView.render.js') as typeof import('../src/ui/views/mainView.render.js');
-    const preview = require('../src/ui/views/mainView.preview.js') as typeof import('../src/ui/views/mainView.preview.js');
+    const { all } = new MainPanePages();
+    const page = MainPanePages.page();
     const form = require('../src/ui/panels/artifactForm/form.html.js') as typeof import('../src/ui/panels/artifactForm/form.html.js');
     const blocks = require('../src/ui/panels/artifactForm/form.blocks.js') as typeof import('../src/ui/panels/artifactForm/form.blocks.js');
     const client = require('../src/ui/panels/artifactForm/form.clientJs.js') as typeof import('../src/ui/panels/artifactForm/form.clientJs.js');
@@ -55,9 +56,8 @@ function screens(): Record<string, RecordedPage[]> {
     const { VarSetDiffView } = require('../src/preview/var-set-diff-view.js') as typeof import('../src/preview/var-set-diff-view.js');
     const settings = require('../src/ui/panels/settings.panel.js') as typeof import('../src/ui/panels/settings.panel.js');
 
-    const idle = main.renderIdleHtml(main.buildCreateItems(), [], 'csp', 'n', main.buildBrowseItems());
-    const single = preview.renderMainViewPreviewHtml(
-        { kind: 'single', artifact, varSources: { 'VK-host': 'Dev' } }, [], 'csp', 'n');
+    const idle = all.render({ kind: 'idle' }, page);
+    const single = all.render({ kind: 'single', artifact, varSources: { 'VK-host': 'Dev' } }, page);
     const change: ApplyChange = { name: 'VK-host', before: 'localhost', after: 'b', action: 'overridden' };
     const showDiff = { command: 'showVarSetDiff', html: new VarSetDiffView(new Html()).html({ changes: [change], subSetName: 'Dev' }) };
     const diffShown = (dom: WebviewDom): void => dom.dispatch(showDiff);
@@ -120,8 +120,8 @@ function screens(): Record<string, RecordedPage[]> {
         ],
         'preview': [
             { name: 'single block', html: single, incoming: previewIncoming },
-            { name: 'multi block', html: preview.renderMainViewPreviewHtml({ kind: 'multi', artifact }, [], 'csp', 'n') },
-            { name: 'empty', html: preview.renderMainViewPreviewHtml({ kind: 'empty' }, [], 'csp', 'n') },
+            { name: 'multi block', html: all.render({ kind: 'multi', artifact }, page) },
+            { name: 'empty', html: all.render({ kind: 'empty' }, page) },
         ],
         'artifact-form': forms.map(([name, model]) => ({
             name,

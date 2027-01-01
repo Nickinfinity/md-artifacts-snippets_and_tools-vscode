@@ -1,29 +1,31 @@
 import * as assert from 'node:assert';
-import { NoteRef } from 'md-artifacts-client-lib-ts/core';
+import { NoteRef, SessionVault } from 'md-artifacts-client-lib-ts/core';
+import { IndexFeature } from 'md-artifacts-client-lib-ts/features/indexes';
+import { CLIENT_MESSAGES, MessageCatalog } from 'md-artifacts-client-lib-ts/vscode';
+import { INDEXES_MESSAGES } from 'md-artifacts-client-lib-ts/vscode/messages/indexes';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { FakeArtifacts, FakeEngine } from './fake-engine.js';
-import { engineErrorMessage, setSessionVault } from '../src/app/bridge.js';
-import { out } from '../src/ui/panels/artifactPicker/shared.js';
+import { FakeArtifacts, FakeEngine, RecordingNotifier } from './fake-engine.js';
 import { recordedRead } from './recorded.js';
-import { MultiIndexRunner, summariseRun } from '../src/ui/panels/artifactPicker/multiIndex.js';
-import type { MultiIndexCallbacks } from '../src/ui/panels/artifactPicker/multiIndex.js';
-import type { BatchOutcome, DestCandidate, IndexStep } from '../src/types/multi-index.types.js';
+import { variableMapper } from '../src/app/bridge.services.js';
+import { SNIPPETS_MESSAGES } from '../src/app/snippets-messages.js';
+import type { DestinationPicker } from '../src/delivery/destination-picker.js';
+import { IndexRunFlow } from '../src/delivery/index-run-flow.js';
+import type { StepDelivery } from '../src/delivery/step-delivery.js';
+import { NoteMapper } from '../src/notes/note-mapper.js';
+import { VaultPlaces } from '../src/shared/vault-places.js';
+import type { BatchOutcome, DestCandidate } from '../src/types/multi-index.types.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
 import type { EngineArtifact } from '../src/types/engine.types.js';
 
 /**
- * T6 — `MultiIndexRunner`, driven entirely through its callback bag: a
- * stubbed `chooseDestination` (returns the first candidate, i.e. the mirrored
- * folder) and a stubbed `previewStep` (returns `written` with fixed vars, or
- * whatever outcome a given scenario needs). No extension-host UI interaction
- * is required — that's exactly why the callback bag exists.
+ * `IndexRunFlow` over the package's index gateway and the fake engine, with a
+ * stubbed destination choice and a recording `StepDelivery`.
  *
- * The vault side is the engine's recorded `index.plan` / `artifact.read` replies
- * (the same link set the engine's op-cases exercise); the workspace side is a fresh temp directory per
- * test, cleaned up in `teardown`.
+ * The vault side is the engine's recorded `index.plan` / `artifact.read` replies;
+ * the workspace side is a fresh temp directory per test.
  */
 
 /** Synthetic vault path — the runner reads through the fake engine, never this directory. */
@@ -52,299 +54,251 @@ function readReply(rel: string, def: string): EngineArtifact {
 }
 
 /** Fake engine serving `index.plan` (the given reply) and `artifact.read` for the three steps. */
-function startFake(plan: unknown = { steps: STEPS, rejected: [] }): { fake: FakeEngine; dispose: () => void } {
-    const fake = new FakeEngine();
-    const handle = fake.connect();
-    setSessionVault('/v');
-    fake.on('index.plan', () => ({ result: plan }));
-    fake.on('artifact.read', p => {
-        const rel = (p as { path: string }).path;
-        const hit = STEPS.find(st => `Templates/${st.relPath}` === rel) ?? { def: 'x' };
-        return { result: readReply(rel, hit.def) };
-    });
-    return { fake, dispose: () => { setSessionVault(undefined); handle.dispose(); } };
+function startFake(plan: unknown = { steps: STEPS, rejected: [] }): FakeEngine {
+    return new FakeEngine()
+        .on('index.plan', () => ({ result: plan }))
+        .on('artifact.read', p => {
+            const rel = (p as { path: string }).path;
+            const hit = STEPS.find(st => `Templates/${st.relPath}` === rel) ?? { def: 'x' };
+            return { result: readReply(rel, hit.def) };
+        });
 }
 
-function makeWorkspaceRoot(): string {
-    return fs.mkdtempSync(path.join(os.tmpdir(), 'multi-index-runner-test-'));
-}
+type Choose = DestinationPicker['choose'];
 
-async function exists(uri: vscode.Uri): Promise<boolean> {
-    try { await vscode.workspace.fs.stat(uri); return true; } catch { return false; }
-}
+/** Always picks the mirrored (first) candidate. */
+const firstCandidate: Choose = async ({ workspaceRoot, candidates }) => vscode.Uri.joinPath(workspaceRoot, candidates[0].relPath);
 
-/** `chooseDestination` stub — always picks the mirrored (first) candidate. */
-function firstCandidateChooser(workspaceRoot: vscode.Uri): MultiIndexCallbacks['chooseDestination'] {
-    return async (_step: IndexStep, candidates: readonly DestCandidate[]) => vscode.Uri.joinPath(workspaceRoot, candidates[0].relPath);
-}
-
-/** Records every `previewStep` invocation; the runner, not the stub, is what these tests observe. */
-class PreviewStepRecorder {
+/** Records every delivered step and how often the run ended. */
+class StepRecorder implements StepDelivery {
     calls: { artifact: ParsedArtifactFile; destDir: vscode.Uri }[] = [];
+    ends = 0;
     /** Per-call override, keyed by call index (0-based); default is `written`. */
     outcomes = new Map<number, BatchOutcome['kind']>();
 
-    readonly previewStep: MultiIndexCallbacks['previewStep'] = async (artifact, destDir) => {
-        const callIndex = this.calls.length;
+    deliver(artifact: ParsedArtifactFile, destDir: vscode.Uri): Promise<BatchOutcome> {
+        const kind = this.outcomes.get(this.calls.length) ?? 'written';
         this.calls.push({ artifact, destDir });
-        const kind = this.outcomes.get(callIndex) ?? 'written';
-        if (kind !== 'written') { return { kind }; }
-        return { kind: 'written', vars: { 'VK-language': 'java' }, filePath: path.join(destDir.fsPath, 'out') };
-    };
+        return Promise.resolve(kind === 'written'
+            ? { kind, vars: { 'VK-language': 'java' }, filePath: path.join(destDir.fsPath, 'out') }
+            : { kind });
+    }
+
+    end(): void { this.ends++; }
 }
 
-function makeCallbacks(overrides: Partial<MultiIndexCallbacks> & { workspaceRoot: vscode.Uri }): MultiIndexCallbacks {
-    return {
-        indexDirUri: vscode.Uri.file(FIXTURE_DIR),
-        clickedRelPath: '',
-        vaultRootFs: FIXTURE_DIR,
-        chooseDestination: firstCandidateChooser(overrides.workspaceRoot),
-        previewStep: async () => ({ kind: 'skipped' }),
-        closePicker: () => { /* no-op default */ },
-        disposePreview: () => { /* no-op default */ },
-        ...overrides,
-    };
-}
+/** One fake engine and workspace per test, and everything a run leaves behind. */
+class Bench {
+    fake = new FakeEngine();
+    workspaceDir = '';
+    outsideDir = '';
+    readonly toasts: string[] = [];
+    readonly lines: string[] = [];
+    readonly steps = new StepRecorder();
 
-/** Starts the fake engine for a suite (setup) and tears it down. */
-function useFake(plan?: unknown): () => { fake: FakeEngine } {
-    let f: ReturnType<typeof startFake> | undefined;
-    setup(() => { f = startFake(plan); });
-    teardown(() => { f?.dispose(); f = undefined; });
-    return () => { assert.ok(f); return f; };
+    get root(): vscode.Uri { return vscode.Uri.file(this.workspaceDir); }
+
+    async run({ choose = firstCandidate, index = readIndexArtifact('index.md'), from = '' }: { choose?: Choose; index?: ParsedArtifactFile; from?: string } = {}): Promise<void> {
+        const vault = new SessionVault();
+        vault.select('/v');
+        const flow = new IndexRunFlow(
+            new IndexFeature().create(this.fake),
+            new FakeArtifacts(this.fake).gateway(),
+            new NoteMapper(new VaultPlaces(vault, { write: () => undefined }), variableMapper),
+            { choose },
+            new MessageCatalog([CLIENT_MESSAGES, INDEXES_MESSAGES, SNIPPETS_MESSAGES]),
+            new RecordingNotifier(this.toasts),
+            { write: line => { this.lines.push(line); } },
+        );
+        await flow.run(index, { workspaceRoot: this.root, from, steps: this.steps });
+    }
+
+    reads(): string[] {
+        return this.fake.received.filter(r => r.method === 'artifact.read').map(r => (r.params as { path: string }).path);
+    }
+
+    static use(plan?: unknown): () => Bench {
+        let bench: Bench | undefined;
+        setup(() => {
+            bench = new Bench();
+            bench.fake = startFake(plan);
+            bench.workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'index-run-flow-test-'));
+            bench.outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'index-run-flow-test-'));
+        });
+        teardown(() => {
+            fs.rmSync(bench!.workspaceDir, { recursive: true, force: true });
+            fs.rmSync(bench!.outsideDir, { recursive: true, force: true });
+        });
+        return () => bench!;
+    }
 }
 
 // ── Plan comes from the engine ───────────────────────────────────────────────
 
-suite('MultiIndexRunner — index.plan', () => {
+suite('IndexRunFlow — index.plan', () => {
 
     const ok = JSON.parse(fs.readFileSync(path.join(__dirname, '../../test/fixtures/engine/op-cases/index.plan/ok.json'), 'utf8')).expect;
-    const eng = useFake(ok);
-    let workspaceDir: string;
-    setup(() => { workspaceDir = makeWorkspaceRoot(); });
-    teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
+    const bench = Bench.use(ok);
 
-    test('index.plan/ok: the 3 non-skipped steps reach previewStep; sub/snip and sub/nested-index never do', async () => {
-        const recorder = new PreviewStepRecorder();
-        const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: recorder.previewStep });
+    test('index.plan/ok: the 3 non-skipped steps are delivered; sub/snip and sub/nested-index are never read', async () => {
+        await bench().run();
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
-
-        assert.deepStrictEqual(recorder.calls.map(c => c.artifact.ref?.path), ['Templates/edit.md', 'Templates/sub/widget.md', 'Templates/edit.md']);
-        const reads = eng().fake.received.filter(r => r.method === 'artifact.read').map(r => (r.params as { path: string }).path);
-        assert.ok(!reads.some(r => r.includes('snip') || r.includes('nested-index')), 'skipped steps are never read');
-        const plan = eng().fake.received.find(r => r.method === 'index.plan');
+        assert.deepStrictEqual(bench().steps.calls.map(c => c.artifact.ref?.path), ['Templates/edit.md', 'Templates/sub/widget.md', 'Templates/edit.md']);
+        assert.ok(!bench().reads().some(r => r.includes('snip') || r.includes('nested-index')), 'skipped steps are never read');
+        const plan = bench().fake.received.find(r => r.method === 'index.plan');
         assert.deepStrictEqual(plan?.params, { path: 'Templates/index.md', mirrorFrom: '' });
+        assert.strictEqual(bench().toasts.at(-1), 'Multi-Template: 3 files written, 2 skipped.');
+    });
+
+    test('the clicked folder goes to the engine, which mirrors the index from there', async () => {
+        await bench().run({ from: 'src/app' });
+        const plan = bench().fake.received.find(r => r.method === 'index.plan');
+        assert.deepStrictEqual(plan?.params, { path: 'Templates/index.md', mirrorFrom: 'src/app' });
     });
 });
 
 // ── Full run — success path ──────────────────────────────────────────────────
 
-suite('MultiIndexRunner — run (success)', () => {
+suite('IndexRunFlow — run (success)', () => {
 
-    useFake();
-    let workspaceDir: string;
+    const bench = Bench.use();
 
-    setup(() => { workspaceDir = makeWorkspaceRoot(); });
-    teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
+    test('each step is delivered into the chosen dir; the flow itself creates nothing and ends once', async () => {
+        await bench().run();
 
-    test('previewStep receives the chosen dir for each step; the runner itself creates nothing', async () => {
-        const workspaceRoot = vscode.Uri.file(workspaceDir);
-        const recorder = new PreviewStepRecorder();
-        let closed = 0;
-        let disposed = 0;
-        const cb = makeCallbacks({
-            workspaceRoot,
-            previewStep: recorder.previewStep,
-            closePicker: () => { closed++; },
-            disposePreview: () => { disposed++; },
-        });
-
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
-
-        assert.deepStrictEqual(recorder.calls.map(c => c.destDir.fsPath),
-            ['dir_2/subdir1', 'dir_2/subdir1', 'dir_1'].map(d => path.join(workspaceDir, d)));
-        assert.deepStrictEqual(fs.readdirSync(workspaceDir), [], 'no folder chain is created by the runner');
-        assert.strictEqual(closed, 1, 'closePicker must fire exactly once');
-        assert.strictEqual(disposed, 1, 'disposePreview must fire exactly once');
+        assert.deepStrictEqual(bench().steps.calls.map(c => c.destDir.fsPath),
+            ['dir_2/subdir1', 'dir_2/subdir1', 'dir_1'].map(d => path.join(bench().workspaceDir, d)));
+        assert.deepStrictEqual(bench().reads(), STEPS.map(st => `Templates/${st.relPath}`), 'step.path is joined once');
+        assert.deepStrictEqual(fs.readdirSync(bench().workspaceDir), [], 'no folder chain is created by the flow');
+        assert.strictEqual(bench().steps.ends, 1);
+        assert.deepStrictEqual(bench().toasts, ['Multi-Template: 3 files written, 0 skipped.']);
     });
 
-    test('candidates map to DestCandidate: first is the mirror, rest come from the index', async () => {
-        const seen: (readonly DestCandidate[])[] = [];
-        const cb = makeCallbacks({
-            workspaceRoot: vscode.Uri.file(workspaceDir),
-            chooseDestination: async (_s, c) => { seen.push(c); return undefined; },
-        });
+    test('candidates: first is the mirror, rest come from the index; the target is the note\'s file name', async () => {
+        const seen: { candidates: readonly DestCandidate[]; targetName: string }[] = [];
+        await bench().run({ choose: async ({ candidates, targetName }) => { seen.push({ candidates, targetName }); return undefined; } });
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
-
-        assert.deepStrictEqual(seen[0].map(c => [c.relPath, c.label]), [['dir_2/subdir1', 'dir_2/subdir1'], ['src/components', 'src/components']]);
-        assert.notStrictEqual(seen[0][0].detail, seen[0][1].detail);
+        assert.deepStrictEqual(seen[0].candidates, [
+            { relPath: 'dir_2/subdir1', label: 'dir_2/subdir1', detail: 'Suggested — mirrors the index' },
+            { relPath: 'src/components', label: 'src/components', detail: 'From the index' },
+        ]);
+        assert.deepStrictEqual(seen.map(s => s.targetName), ['Button.md', 'Button.test.md', 'barrel.md']);
+        assert.strictEqual(bench().steps.calls.length, 0, 'Escape skips the step');
+        assert.strictEqual(bench().toasts.at(-1), 'Multi-Template: 0 files written, 3 skipped.');
     });
 
     test('carry-over reaches step 2: its VK-language default equals step 1\'s submitted value', async () => {
-        const recorder = new PreviewStepRecorder();
-        const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: recorder.previewStep });
+        await bench().run();
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
-
-        const step1Vars = recorder.calls[0].artifact.vars;
-        assert.strictEqual(step1Vars.find(v => v.name === 'VK-language')?.defaultValue, 'javascript', 'step 1 keeps its own default (empty carry)');
-
-        const step2Vars = recorder.calls[1].artifact.vars;
-        assert.strictEqual(step2Vars.find(v => v.name === 'VK-language')?.defaultValue, 'java', 'step 2 must see step 1\'s submitted value, not its own "python" default');
+        const defaults = bench().steps.calls.map(c => c.artifact.vars.find(v => v.name === 'VK-language')?.defaultValue);
+        assert.deepStrictEqual(defaults.slice(0, 2), ['javascript', 'java']);
     });
 });
 
 // ── Skip / abort semantics ───────────────────────────────────────────────────
 
-suite('MultiIndexRunner — run (skip / abort)', () => {
+suite('IndexRunFlow — run (skip / abort)', () => {
 
-    useFake();
-    let workspaceDir: string;
-
-    setup(() => { workspaceDir = makeWorkspaceRoot(); });
-    teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
+    const bench = Bench.use();
 
     test('a skipped outcome on step 2 leaves step 3 running', async () => {
-        const recorder = new PreviewStepRecorder();
-        recorder.outcomes.set(1, 'skipped');
-        const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: recorder.previewStep });
+        bench().steps.outcomes.set(1, 'skipped').set(2, 'skipped');
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
+        await bench().run();
 
-        assert.strictEqual(recorder.calls.length, 3, 'step 3 must still be attempted after a skip');
+        assert.strictEqual(bench().steps.calls.length, 3);
+        assert.strictEqual(bench().toasts.at(-1), 'Multi-Template: 1 file written, 2 skipped.');
     });
 
-    test('an aborted outcome on step 2 means step 3 never runs', async () => {
-        const recorder = new PreviewStepRecorder();
-        recorder.outcomes.set(1, 'aborted');
-        const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: recorder.previewStep });
+    test('an aborted outcome on step 2 stops the run, which still ends once', async () => {
+        bench().steps.outcomes.set(1, 'aborted');
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
+        await bench().run();
 
-        assert.strictEqual(recorder.calls.length, 2, 'step 3 must never be attempted once aborted');
-    });
-});
-
-// ── Security — workspace containment (§e), before previewStep ───────────────
-
-suite('MultiIndexRunner — workspace containment', () => {
-
-    useFake();
-    let workspaceDir: string;
-    let outsideDir: string;
-
-    setup(() => {
-        workspaceDir = makeWorkspaceRoot();
-        outsideDir   = makeWorkspaceRoot();  // a wholly separate temp dir — never inside workspaceRoot
-    });
-    teardown(() => {
-        fs.rmSync(workspaceDir, { recursive: true, force: true });
-        fs.rmSync(outsideDir, { recursive: true, force: true });
+        assert.strictEqual(bench().steps.calls.length, 2);
+        assert.strictEqual(bench().steps.ends, 1);
+        assert.strictEqual(bench().toasts.at(-1), 'Multi-Template: 1 file written, 0 skipped. Run cancelled.');
     });
 
-    test('a chooseDestination result outside the workspace never reaches previewStep; the run continues', async () => {
-        const workspaceRoot = vscode.Uri.file(workspaceDir);
-        const outside        = vscode.Uri.file(outsideDir);
-        const recorder = new PreviewStepRecorder();
+    test('an engine error of one step is shown and skips only that step', async () => {
+        bench().fake.on('artifact.read', () => ({ error: { code: 'path.not_found', params: { path: 'x.md' } } }));
 
-        let call = 0;
-        const cb = makeCallbacks({
-            workspaceRoot,
-            chooseDestination: async (_step, candidates) => {
-                const destDir = call === 0 ? outside : vscode.Uri.joinPath(workspaceRoot, candidates[0].relPath);
-                call++;
-                return destDir;
-            },
-            previewStep: recorder.previewStep,
-        });
+        await bench().run();
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
-
-        assert.deepStrictEqual(fs.readdirSync(outsideDir), [], 'nothing must be created outside the workspace root');
-        assert.strictEqual(recorder.calls.length, 2, 'only the two steps with an in-workspace destination reach previewStep');
-        assert.ok(recorder.calls.every(c => c.destDir.fsPath.startsWith(workspaceDir)));
+        assert.strictEqual(bench().toasts.length, 4);
+        assert.ok(bench().toasts[0].startsWith('Multi-Template: "dir_2/subdir1/Button" skipped: '), bench().toasts[0]);
+        assert.ok(bench().toasts[0].includes('x.md'));
+        assert.strictEqual(bench().toasts.at(-1), 'Multi-Template: 0 files written, 3 skipped.');
     });
 });
 
-// ── Security — hostile destination: nothing is created before the engine decides ──
+// ── Security — workspace containment, before the delivery ───────────────────
 
-suite('MultiIndexRunner — hostile name', () => {
+suite('IndexRunFlow — workspace containment', () => {
 
-    useFake();
-    let workspaceDir: string;
+    const bench = Bench.use();
 
-    setup(() => { workspaceDir = makeWorkspaceRoot(); });
-    teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
+    test('a chosen folder outside the workspace is never delivered to', async () => {
+        await bench().run({ choose: async () => vscode.Uri.file(bench().outsideDir) });
 
-    test('previewStep ending in naming.path_injection leaves the chosen dest dir uncreated', async () => {
-        const hostile: MultiIndexCallbacks['previewStep'] = async () => ({ kind: 'skipped' }); // CreateFile maps the engine error to cancelled -> skipped
-        const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: hostile });
+        assert.strictEqual(bench().steps.calls.length, 0);
+        assert.deepStrictEqual(fs.readdirSync(bench().outsideDir), []);
+        assert.strictEqual(bench().toasts[0], 'Multi-Template: "dir_2/subdir1/Button" skipped: destination is outside the workspace.');
+        assert.strictEqual(bench().toasts.at(-1), 'Multi-Template: 0 files written, 3 skipped.');
+    });
 
-        await new MultiIndexRunner(cb).run(readIndexArtifact('index.md'));
+    test('a candidate of the engine that climbs out is never delivered to', async () => {
+        bench().fake.on('index.plan', () => ({ result: { steps: [{ ...STEPS[0], candidates: ['../escape'] }], rejected: [] } }));
 
-        assert.deepStrictEqual(fs.readdirSync(workspaceDir), [], 'workspace listing unchanged: no createDirectory ran');
+        await bench().run();
+
+        assert.strictEqual(bench().steps.calls.length, 0);
     });
 });
 
 // ── Rejected index entries ───────────────────────────────────────────────────
 
-suite('MultiIndexRunner — rejected entries', () => {
+suite('IndexRunFlow — rejected entries', () => {
 
-    useFake({ steps: [STEPS[0]], rejected: [{ raw: '../../etc/passwd', code: 'path.parent_segment' }, { raw: '/etc/passwd', code: 'path.absolute' }] });
-    let workspaceDir: string;
+    const bench = Bench.use({ steps: [STEPS[0]], rejected: [{ raw: '../../etc/passwd', code: 'path.parent_segment' }, { raw: '/etc/passwd', code: 'path.absolute' }] });
 
-    setup(() => { workspaceDir = makeWorkspaceRoot(); });
-    teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
+    test('rejected links are named in one warning and never delivered', async () => {
+        await bench().run({ index: readIndexArtifact('hostile-index.md') });
 
-    test('rejected links never reach previewStep; only the legitimate step does', async () => {
-        const recorder = new PreviewStepRecorder();
-        const cb = makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir), previewStep: recorder.previewStep });
-
-        await new MultiIndexRunner(cb).run(readIndexArtifact('hostile-index.md'));
-
-        assert.strictEqual(recorder.calls.length, 1);
-        assert.deepStrictEqual(fs.readdirSync(workspaceDir), []);
+        assert.strictEqual(bench().steps.calls.length, 1);
+        assert.strictEqual(bench().toasts.length, 2);
+        assert.ok(bench().toasts[0].startsWith('Multi-Template: 2 entries skipped: ../../etc/passwd ('), bench().toasts[0]);
+        assert.ok(bench().toasts[0].includes('; /etc/passwd ('));
     });
 });
 
-// ── Engine errors reach the user as words, never bare codes ──────────────────
+// ── A run that cannot be planned ─────────────────────────────────────────────
 
-suite('MultiIndexRunner — engine error text', () => {
+suite('IndexRunFlow — no plan', () => {
 
-    const eng = useFake();
-    let workspaceDir: string;
-    setup(() => { workspaceDir = makeWorkspaceRoot(); });
-    teardown(() => { fs.rmSync(workspaceDir, { recursive: true, force: true }); });
+    const bench = Bench.use();
 
-    test('an index.plan error is reported through engineErrorMessage, not the bare code', async () => {
-        eng().fake.on('index.plan', () => ({ error: { code: 'vault.not_selected', params: {} } }));
-        const lines: string[] = [];
-        const orig = out.appendLine.bind(out);
-        out.appendLine = (l: string) => { lines.push(l); };
-        try {
-            await new MultiIndexRunner(makeCallbacks({ workspaceRoot: vscode.Uri.file(workspaceDir) })).run(readIndexArtifact('index.md'));
-        } finally { out.appendLine = orig; }
-        const words = engineErrorMessage({ code: 'vault.not_selected', params: {} });
-        assert.ok(lines.some(l => l.includes(words)), `expected "${words}" in ${JSON.stringify(lines)}`);
-    });
-});
+    test('an index.plan error is shown in words, and the run ends once', async () => {
+        bench().fake.on('index.plan', () => ({ error: { code: 'vault.not_selected', params: {} } }));
 
-suite('summariseRun', () => {
+        await bench().run();
 
-    test('matches the closing-notification example verbatim', () => {
-        assert.strictEqual(summariseRun({ written: 3, skipped: 0, aborted: false }), 'Multi-Template: 3 files written, 0 skipped.');
+        const words = new MessageCatalog([CLIENT_MESSAGES]).error({ code: 'vault.not_selected', params: {} });
+        assert.deepStrictEqual(bench().toasts, [
+            `Multi-Template: index could not be planned: ${words}`,
+            'Multi-Template: 0 files written, 0 skipped.',
+        ]);
+        assert.deepStrictEqual(bench().lines, [`[multiIndex] index could not be planned: ${words}`]);
+        assert.strictEqual(bench().steps.ends, 1);
     });
 
-    test('singular "file" for exactly one file written', () => {
-        assert.strictEqual(summariseRun({ written: 1, skipped: 2, aborted: false }), 'Multi-Template: 1 file written, 2 skipped.');
-    });
+    test('an index without an engine path plans nothing, and the run ends once', async () => {
+        const index = readIndexArtifact('index.md');
+        delete index.ref;
 
-    test('notes an aborted run', () => {
-        assert.strictEqual(
-            summariseRun({ written: 1, skipped: 0, aborted: true }),
-            'Multi-Template: 1 file written, 0 skipped. Run cancelled.',
-        );
+        await bench().run({ index });
+
+        assert.strictEqual(bench().fake.received.length, 0);
+        assert.strictEqual(bench().steps.ends, 1);
     });
 });

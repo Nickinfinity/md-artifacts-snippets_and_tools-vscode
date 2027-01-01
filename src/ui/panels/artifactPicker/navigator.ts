@@ -1,20 +1,13 @@
 import * as path from 'node:path';
-import { WebviewChannel } from 'md-artifacts-client-lib-ts/vscode';
 import * as vscode from 'vscode';
-import { getEngine, getVaultRootUri, onVaultChanged, readNote, requestOrNotify } from '../../../app/bridge.js';
-import { blockAsArtifact, chooseStepDestination, forcesSingleBlock, getTypeForDir, opensForEdit, resolveDestination, toVaultPath } from '../../../app/bridge.services.js';
+import { createPreview, getEngine, getVaultRootUri, indexRuns, onVaultChanged, readNote, requestOrNotify } from '../../../app/bridge.js';
+import { blockAsArtifact, forcesSingleBlock, getTypeForDir, opensForEdit, resolveDestination, toVaultPath } from '../../../app/bridge.services.js';
+import type { PreviewController } from '../../../preview/preview-controller.js';
 import type { BlockRef, InvocationSurface } from '../../../types/delivery.types.js';
 import type { ArtifactType, ParsedArtifactFile } from '../../../types/parsed-artifact.types.js';
 import { out } from './shared.js';
 import { ArtifactItem, buildItem, isIndexArtifact, PREVIEW_DEBOUNCE_MS, treeToItems } from './navigator.helpers.js';
-import { PreviewPanelController } from './preview.js';
-import { getMainViewProvider, type MainViewProvider } from '../../views/mainView.provider.js';
-import { ensureView } from '../../views/mainView.preview.js';
-import { MultiIndexRunner } from './multiIndex.js';
 import { openVarsEditForm } from '../../../commands/open-vars-edit.helpers.js';
-
-/** Messages that say which section or block was saved: while the pane is hidden each one waits, none replaces another. */
-const QUEUE_AS_EVENTS: ReadonlySet<string> = new Set(['sectionSaved', 'blockUpdated']);
 
 /**
  * Opens a QuickPick navigator for the given vault artifact directory.
@@ -27,8 +20,6 @@ const QUEUE_AS_EVENTS: ReadonlySet<string> = new Set(['sectionSaved', 'blockUpda
  * @param artifactDir  - Vault-relative directory name (e.g. `'Snippets'`).
  * @param artifactName - Human-readable name shown in the QuickPick title.
  * @param extensionUri - Extension URI used to resolve the shared CSS stylesheet.
- * @param storageUri   - Extension storage dir for block-edit temp files
- *                       (`context.storageUri ?? context.globalStorageUri`).
  * @param destUri      - The Explorer URI a Template was invoked on (folder or file),
  *                       forwarded to the Create File flow (D2). `undefined` for every
  *                       non-template invocation; the picker behaves exactly as before.
@@ -39,34 +30,12 @@ const QUEUE_AS_EVENTS: ReadonlySet<string> = new Set(['sectionSaved', 'blockUpda
  *                       compile error rather than a silent editor insert.
  *
  * @example
- * await openArtifactPicker('Templates', 'Templates', context.extensionUri, storageUri, clickedUri, 'editor');
+ * await openArtifactPicker('Templates', 'Templates', context.extensionUri, clickedUri, 'editor');
  */
-/**
- * The registered main pane, or a thrown error naming why it is absent.
- *
- * The pane is the preview's only host now that the editor-column popup is
- * gone, so a missing provider is an activation defect, not a state the
- * preview can degrade through — failing loudly beats rendering nowhere.
- *
- * @returns The registered `MainViewProvider`.
- * @throws When `extension.ts` has not registered one.
- *
- * @example
- * requirePane().endPreview();
- */
-function requirePane(): MainViewProvider {
-    const pane = getMainViewProvider();
-    if (!pane) {
-        throw new Error('main pane provider is not registered — extension activation did not complete');
-    }
-    return pane;
-}
-
 export async function openArtifactPicker(
     artifactDir: string,
     artifactName: string,
     extensionUri: vscode.Uri,
-    storageUri: vscode.Uri,
     destUri: vscode.Uri | undefined,
     surface: InvocationSurface,
 ): Promise<void> {
@@ -89,7 +58,7 @@ export async function openArtifactPicker(
     }
 
     const targetEditor = vscode.window.activeTextEditor;
-    await new ArtifactNavigator(rootUri, type, artifactName, targetEditor, extensionUri, storageUri, destUri, surface).run();
+    await new ArtifactNavigator(rootUri, type, artifactName, targetEditor, extensionUri, destUri, surface).run();
 }
 
 // ── ArtifactNavigator ─────────────────────────────────────────────────────────
@@ -103,9 +72,7 @@ class ArtifactNavigator {
     private readonly vaultRoot: string;
     private readonly watchSub: vscode.Disposable;
     private readonly refreshedUris = new Set<string>();
-    private readonly preview: PreviewPanelController;
-    /** One transport per picker session; re-attached whenever the pane resolves. */
-    private readonly host = new WebviewChannel(QUEUE_AS_EVENTS);
+    private readonly preview: PreviewController;
 
     /** Vault-relative POSIX path of the listed dir (`Snippets`, `Snippets/sub`). */
     private currentDir: string;
@@ -116,6 +83,8 @@ class ArtifactNavigator {
     /** When true, `onDidHide` will NOT dispose the preview (handoff to interactive mode). */
     private keepPopupOnHide = false;
     private lastPreviewedUri = '';
+    /** The list is gone. A hover that still reads its note must not open a preview any more. */
+    private closed = false;
 
     constructor(
         rootUri: vscode.Uri,
@@ -123,7 +92,6 @@ class ArtifactNavigator {
         artifactName: string,
         targetEditor: vscode.TextEditor | undefined,
         extensionUri: vscode.Uri,
-        storageUri: vscode.Uri,
         private readonly destUri: vscode.Uri | undefined,
         private readonly invocationSurface: InvocationSurface,
     ) {
@@ -140,26 +108,10 @@ class ArtifactNavigator {
         this.qp.matchOnDescription = true;
         this.qp.matchOnDetail      = true;
 
-        this.preview = new PreviewPanelController({
-            extensionUri,
-            targetEditor,
-            setCache:     (uri, parsed) => { const rel = toVaultPath(uri.fsPath, this.vaultRoot); if (rel) { this.parseCache.set(rel, parsed); } },
-            onDispose:    () => { /* preview self-cleans; navigator has no extra work */ },
-            closePicker:  () => this.qp.hide(),
-            host:         this.host,
-            ensureView:   async () => {
-                const pane = requirePane();
-                await ensureView(pane.viewTarget());
-                const view = pane.resolvedView();
-                if (!view) { throw new Error('main pane resolved but exposed no view'); }
-                this.host.attach(view);
-            },
-            endPreview:       () => { getMainViewProvider()?.endPreview(); },
-            showPreviewState: state => { requirePane().showPreview(state); },
-            onWebviewMessage: handler => requirePane().onWebviewMessage(handler),
-            storageUri,
-            destUri,
-            invocationSurface: this.invocationSurface,
+        this.preview = createPreview({
+            editor: targetEditor, surface: invocationSurface, folder: destUri,
+            onSaved:     (uri, parsed) => { const rel = toVaultPath(uri.fsPath, this.vaultRoot); if (rel) { this.parseCache.set(rel, parsed); } },
+            closePicker: () => { this.qp.hide(); },
         });
     }
 
@@ -174,11 +126,12 @@ class ArtifactNavigator {
         this.qp.onDidAccept(() => void this.handleAccept());
 
         this.qp.onDidHide(() => {
+            this.closed = true;
             if (this.debounceTimer) { clearTimeout(this.debounceTimer); }
             // Only dispose the popup when the user dismissed the picker (Escape /
             // click-outside).  If handleAccept set keepPopupOnHide = true the popup
             // is being handed off to interactive mode — leave it alive.
-            if (!this.keepPopupOnHide) { void this.preview.dispose(this.invocationSurface); }
+            if (!this.keepPopupOnHide) { void this.preview.end(this.invocationSurface); }
             this.watchSub.dispose();
             this.qp.dispose();
         });
@@ -266,6 +219,7 @@ class ArtifactNavigator {
     // ── Active change → preview routing ───────────────────────────────────────
 
     private async handleActiveChange(items: readonly ArtifactItem[]): Promise<void> {
+        if (this.closed) { return; }
         const item = items[0];
         out.appendLine(`[active] "${item?.label ?? ''}" isDir=${item?.isDirectory} uri=${item?.uri?.fsPath ?? ''} block=${item?.block?.heading ?? ''}`);
 
@@ -273,7 +227,7 @@ class ArtifactNavigator {
             const key = `block:${item.block.heading}`;
             if (key !== this.lastPreviewedUri) {
                 this.lastPreviewedUri = key;
-                this.preview.showPreview(
+                void this.preview.showPreview(
                     blockAsArtifact(item.block, this.currentArtifact),
                     { kind: 'multi', heading: item.block.heading },
                 );
@@ -287,7 +241,7 @@ class ArtifactNavigator {
         }
 
         const artifact = await this.getOrParse(item.relPath);
-        if (!artifact) { return; }
+        if (!artifact || this.closed) { return; }
 
         this.refreshItem(item.relPath, artifact);
 
@@ -304,10 +258,10 @@ class ArtifactNavigator {
         }
 
         if (this.isMultiBlockNav(artifact)) {
-            this.preview.showMultiBlockPreview(artifact);
+            void this.preview.showMultiBlockPreview(artifact);
             return;
         }
-        this.preview.showPreview(artifact);
+        void this.preview.showPreview(artifact);
     }
 
     /**
@@ -422,14 +376,14 @@ class ArtifactNavigator {
      * void this.openEditForm(parsedVariablesFile);
      */
     private async openEditForm(artifact: ParsedArtifactFile): Promise<void> {
-        const ended = this.preview.dispose();
+        const ended = this.preview.end();
         this.qp.hide();
         await ended;   // the resize moves the focus, the form needs it
         void openVarsEditForm(artifact, this.extensionUri);
     }
 
     /**
-     * Runs a template index (F7): resolves the destination (D2), hides the QuickPick before the run starts (F6), hands off to `MultiIndexRunner`.
+     * Runs a template index (F7): resolves the destination (D2), hides the QuickPick before the run starts (F6), hands off to `IndexRunFlow`.
      * @param artifact - Parsed index file.
      * @returns Resolves once the run (or an early guard) finishes.
      * @example await this.runIndex(indexArtifact);
@@ -442,20 +396,13 @@ class ArtifactNavigator {
         if (!workspaceRoot) { vscode.window.showErrorMessage(vscode.l10n.t('MD Artifacts: Destination is not inside an open workspace folder.')); return; }
         this.keepPopupOnHide = true; this.qp.hide();
         const clickedRelPath = destDir.fsPath === workspaceRoot.fsPath ? '' : path.relative(workspaceRoot.fsPath, destDir.fsPath).replaceAll(path.sep, '/');
-        const runner = new MultiIndexRunner({
-            indexDirUri: vscode.Uri.joinPath(vscode.Uri.file(artifact.filePath), '..'),
-            workspaceRoot, clickedRelPath, vaultRootFs: this.rootUri.fsPath,
-            chooseDestination: (step, candidates) => chooseStepDestination({ workspaceRoot, candidates, targetName: path.posix.basename(step.relPath) }),
-            previewStep: (a, d) => this.preview.previewOnce(a, d), closePicker: () => this.qp.hide(), disposePreview: () => { void this.preview.dispose(); },
-        });
-        await runner.run(artifact);
+        await indexRuns().run(artifact, { workspaceRoot, from: clickedRelPath, steps: this.preview });
     }
 
     /** Hide QP, render artifact in interactive preview, focus the panel. */
     private handoffToPreview(artifact: ParsedArtifactFile, blockRef?: BlockRef): void {
         this.keepPopupOnHide = true;
         this.qp.hide();
-        this.preview.showPreview(artifact, blockRef);
-        this.preview.reveal(false);
+        void this.preview.showPreview(artifact, blockRef);
     }
 }

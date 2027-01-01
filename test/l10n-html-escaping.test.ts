@@ -175,7 +175,7 @@ suite('l10n — scriptString client-script constants never reach an HTML sink un
      * @returns Offending usages, if any.
      *
      * @example
-     * scanClientScript('ui/panels/artifactPicker/preview.clientJs.ts', 2)
+     * scanClientScript('preview/preview.clientJs.ts', 2)
      */
     function scanClientScript(relPath: string, atLeast: number): { name: string; line: number; text: string }[] {
         const src = stripComments(fs.readFileSync(path.join(ROOT, 'src', relPath), 'utf8'));
@@ -195,7 +195,7 @@ suite('l10n — scriptString client-script constants never reach an HTML sink un
     });
 
     test('preview.clientJs.ts escapes every scriptString constant before it reaches HTML', () => {
-        const offenders = scanClientScript('ui/panels/artifactPicker/preview.clientJs.ts', 2);
+        const offenders = scanClientScript('preview/preview.clientJs.ts', 2);
         assert.deepStrictEqual(offenders, [],
             `scriptString constant(s) reach HTML without escape in preview.clientJs.ts:\n${
                 offenders.map(o => `  line ${o.line} (${o.name}): ${o.text}`).join('\n')}`);

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { SETTINGS_COMMAND_ID } from '../types/constants.js';
 import { openSettingsPanel } from '../ui/panels/settings.panel.js';
 
 /**
@@ -10,7 +11,7 @@ import { openSettingsPanel } from '../ui/panels/settings.panel.js';
  * @param {vscode.ExtensionContext} context - Extension context for subscription management
  */
 export function registerOpenSettingsCommand(context: vscode.ExtensionContext): void {
-	const disposable = vscode.commands.registerCommand('md-artifacts.settings', () => {
+	const disposable = vscode.commands.registerCommand(SETTINGS_COMMAND_ID, () => {
 		openSettingsPanel(context);
 	});
 	context.subscriptions.push(disposable);

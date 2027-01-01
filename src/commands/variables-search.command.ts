@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { SEARCH_COMMAND_ID, CLEAR_SEARCH_COMMAND_ID } from './variables.command.helpers.js';
-import type { VariableNode, VariablesViewProvider } from '../ui/views/variablesView.provider.js';
+import type { VariableNode, VariablesTree } from '../variables/variables-tree.js';
 
 /** Context key that shows the Clear Search button while a filter is active. */
 const FILTERED_CONTEXT_KEY = 'md-artifacts.variablesFiltered';
@@ -19,7 +19,7 @@ const FILTERED_CONTEXT_KEY = 'md-artifacts.variablesFiltered';
  * @example
  * applySearch(provider, view, 'host'); // header shows: “host”
  */
-function applySearch(provider: VariablesViewProvider, view: vscode.TreeView<VariableNode>, query: string): void {
+function applySearch(provider: VariablesTree, view: vscode.TreeView<VariableNode>, query: string): void {
     provider.setFilter(query);
     const active = query.trim() !== '';
     view.description = active ? vscode.l10n.t('Filter: {0}', query.trim()) : undefined;
@@ -43,7 +43,7 @@ function applySearch(provider: VariablesViewProvider, view: vscode.TreeView<Vari
  */
 export function registerVariablesSearchCommands(
     context: vscode.ExtensionContext,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     view: vscode.TreeView<VariableNode>,
 ): void {
     context.subscriptions.push(

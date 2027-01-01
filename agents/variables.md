@@ -30,7 +30,7 @@ posts `clearVarSource` when the user edits an input.
 **Module map:** `variables/variables-store.ts` (`VariablesStore`) ·
 `variables/var-set-mapper.ts` (`VarSetMapper`: shape, sub-sets, the edit payload) · `preview/var-set-diff-view.ts` ·
 `preview/var-set-panel.ts` (`varsets.apply` / `varsets.save`, composed by
-`PreviewPanelController`) · `types/varset.types.ts`.
+`SnippetsApp.createPreview`) · `types/varset.types.ts`.
 
 Messages are in the single protocol table above.
 

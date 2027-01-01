@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { makeWebviewDom, type WebviewDom } from './webview-dom-harness.js';
-import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
+import { PREVIEW_CLIENT_JS } from '../src/preview/preview.clientJs.js';
 
 /**
  * Overwrite is visible **iff** the code area's text differs from what was

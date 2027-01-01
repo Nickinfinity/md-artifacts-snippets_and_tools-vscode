@@ -3,7 +3,7 @@ import { getVaultRootUri, handleWriteError, sendWrite } from '../app/bridge.js';
 import { resolveInVault, subSetLabel } from '../app/bridge.services.js';
 import { openVarsEditForm } from './open-vars-edit.helpers.js';
 import type { SubsetRef } from '../types/engine.types.js';
-import type { VariableNode, VariablesViewProvider } from '../ui/views/variablesView.provider.js';
+import type { VariableNode, VariablesTree } from '../variables/variables-tree.js';
 import {
     buildVariableCommandIds, resolveTarget, sendVarsEdit, buildConfirmMessage, at,
     OPEN_FILE_COMMAND_ID, type CommandIO, type ResolvedTarget, defaultIO,
@@ -52,7 +52,7 @@ const varScope = (t: ResolvedTarget): { subset?: NonNullable<ResolvedTarget['sub
  * await handleNewFile(provider);
  */
 export async function handleNewFile(
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
     openForm?: (fileUri: vscode.Uri) => Promise<void>,
@@ -98,7 +98,7 @@ export async function handleNewFile(
  */
 export async function handleNewSubSet(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -133,7 +133,7 @@ export async function handleNewSubSet(
  */
 export async function handleAddVar(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -185,7 +185,7 @@ async function resolveVar(node: VariableNode | undefined, vaultRoot: vscode.Uri 
  */
 export async function handleEditValue(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -215,7 +215,7 @@ export async function handleEditValue(
  */
 export async function handleRenameVar(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -244,7 +244,7 @@ export async function handleRenameVar(
  */
 export async function handleRenameSubSet(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -275,7 +275,7 @@ export async function handleRenameSubSet(
  */
 export async function handleDeleteVar(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -304,7 +304,7 @@ export async function handleDeleteVar(
  */
 export async function handleDeleteSubSet(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -338,7 +338,7 @@ export async function handleDeleteSubSet(
  */
 export async function handleDeleteFile(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -370,7 +370,7 @@ export async function handleDeleteFile(
  */
 export async function openVariablesFileInForm(
     fileUri: vscode.Uri,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     extensionUri: vscode.Uri,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
@@ -396,7 +396,7 @@ export async function openVariablesFileInForm(
  */
 export async function handleOpenFile(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     extensionUri: vscode.Uri,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
@@ -418,7 +418,7 @@ export async function handleOpenFile(
  * @example
  * registerVariablesCommands(context, variablesViewProvider);
  */
-export function registerVariablesCommands(context: vscode.ExtensionContext, provider: VariablesViewProvider): void {
+export function registerVariablesCommands(context: vscode.ExtensionContext, provider: VariablesTree): void {
     const [
         newFileId, newSubSetId, addVarId, editValueId,
         renameVarId, renameSubSetId, deleteVarId, deleteSubSetId, deleteFileId,

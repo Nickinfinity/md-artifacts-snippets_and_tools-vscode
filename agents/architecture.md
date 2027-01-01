@@ -38,14 +38,17 @@ src/
 │   └── form-model-mapper.ts          # Form values ↔ NoteDraft (hands back the read's layout / paths)
 ├── variables/
 │   ├── variables-store.ts            # The one cache over vars.list
+│   ├── variables-tree.ts             # Variables tree (file → sub-set → var) — VariablesTree
 │   └── var-set-mapper.ts             # Variables row → parsed file, its shape, sub-sets, edit payload
 ├── delivery/                         # What happens to a previewed note
 │   ├── delivery-action.ts · delivery-flow.ts  # DeliveryAction (Strategy); DeliveryFlow: render → warnings → deliver
 │   ├── insert-at-cursor.ts · copy-to-clipboard.ts · send-to-terminal.ts  # The three actions; the last is THE terminal sink
 │   ├── create-file.ts · output-file-name.ts   # Create File, and the name it proposes (goes with engine 3.0)
 │   ├── destination-picker.ts · folder-browser.ts  # Where a file goes; folder names and containment
+│   ├── index-run-flow.ts · step-delivery.ts   # IndexRunFlow: plan → destination → deliver; the port it delivers through
 │   └── block-locator.ts · variables-snapshot.ts   # Which block a reference means; the values the page sent
-├── preview/                          # The open preview: views, staged edits, variable sets — table under Architecture
+├── preview/                          # The open preview: controller, views, staged edits, variable sets — table under Architecture
+├── views/                            # The main pane: main-pane · main-pane-view · idle-view
 ├── settings/settings-store.ts        # THE settings reader and writer
 ├── shared/
 │   ├── vault-places.ts               # Paths the engine sends → checked places in the vault
@@ -55,22 +58,16 @@ src/
 │   ├── scratch-editor.ts             # One temp file open beside a panel (first user: BlockEditSession)
 │   ├── pane-focus.ts                 # Lends the focus to the side bar for a resize
 │   ├── pane-width-controller.ts      # THE pane-resize rule — closed-loop widen, equal-and-opposite restore
+│   ├── webview-action.ts             # WebviewAction — one page command, its guard and its handler
+│   ├── webviewSnippets.ts            # WEBVIEW_ESC_LBL_JS — shared client-JS esc / lbl
 │   ├── html-part.ts                  # HtmlPart — a piece of markup a view takes by constructor
 │   ├── tags-field-view.ts · tags-field.clientJs.ts · reorder-buttons-view.ts · reorder.clientJs.ts  # shared form controls
 │   └── pane-layout.ts                # THE pane bounds — steps, variables height, varsHeightCss
 ├── ui/
-│   ├── views/                        # The activity-bar surfaces (WebviewView-based, not TreeDataProvider)
-│   │   ├── mainView.provider.ts      # THE main pane — WebviewViewProvider, idle ⇄ preview modes
-│   │   ├── mainView.render.ts        # buildCreateItems · renderIdleHtml (pure)
-│   │   ├── mainView.preview.ts       # preview mode — picks one of the views of src/preview/
-│   │   ├── variablesView.provider.ts # Variables tree (file → sub-set → var)
-│   │   └── createIndexRunner.ts      # Batch write of a create-flow-generated index
 │   ├── panels/
 │   │   ├── artifactPicker.panel.ts   # Re-export shim (back-compat for insert.command.ts)
 │   │   ├── artifactPicker/           # Parts table under Architecture. navigator ·
-│   │   │                             # preview(.clientJs/.helpers/.actions) ·
-│   │   │                             # multiIndex · webviewSnippets · shared
-│   │   │                             # (+ *.helpers.ts siblings)
+│   │   │                             # navigator.helpers · shared
 │   │   ├── artifactForm/             # panel(.helpers) · form.html · form.blocks ·
 │   │   │                             # form.clientJs · form.helpers · blockExpand · shared
 │   │   ├── varsetForm/               # Variable Set editor: render · subsets (sub-set groups + edit script) · panel
@@ -83,7 +80,7 @@ src/
 ├── types/
 │   ├── constants.ts                  # ARTIFACTS, pane sizes, Variables row actions
 │   ├── parsed-artifact.types.ts      # ArtifactType union, ParsedArtifactFile, ParsedBlock, ParsedVar
-│   ├── multi-index.types.ts          # IndexStep · IndexPlan · DestCandidate · CarryOver · BatchOutcome
+│   ├── multi-index.types.ts          # DestCandidate · BatchOutcome · RunTally
 │   ├── info.types.ts                 # InfoModel — what a View Info popup shows (artifact-agnostic)
 │   └── artifact.types.ts · artifact-form.types.ts (CaptureResult) · varset.types.ts
 ├── features/ · providers/            # (empty) reserved
@@ -105,8 +102,9 @@ test/                                 # fixtures/ (engine/op-cases, engine/recor
 
 1. **build** — log, engine client (lazy: the first request starts the process), error texts,
    vault, watcher, prompts, then `connectBridge`, before any view can ask for the engine.
-2. **register** — commands, the main pane, the Variables tree with its commands, then the
-   watcher's listener, so the first vault change is not missed.
+   The one `MainPane` and the one `IndexRunFlow` are built here too; `createPreview(session)`
+   builds the parts of one preview, a new set for each opening of the picker.
+2. **register** — commands, the main pane, the Variables tree with its commands.
 3. **start** — asks the engine for the current vault (an error is shown, never thrown: a throw
    would dispose every command), selects it, then **awaits** `refreshVaultContext()`. Without
    the await the context keys land late and the first right-click shows no items. Without a
@@ -133,15 +131,16 @@ back-compat with `commands/insert.command.ts`.
 | File | Owns |
 |---|---|
 | `navigator.ts` (+ `.helpers.ts`) | `ArtifactNavigator`, `openArtifactPicker`, parse cache, hierarchical browsing, accept/active routing |
-| `preview.ts` | `PreviewPanelController` — popup lifecycle + message routing, **including the full-edit flow** (`handleFullEdit`, `'fullEdit'` message): the real `.md` opens in an editor tab, save → `fileUpdated`, change (500 ms) → `updateVars`. There is no `fullEditor.ts`; an earlier version of this table listed one. **Controller only.** |
-| `preview.clientJs.ts` | `PREVIEW_CLIENT_JS` — the popup's webview-side script |
-| `webviewSnippets.ts` | `WEBVIEW_ESC_LBL_JS` — shared client-JS `esc`/`lbl` |
 | `shared.ts` | Single `out` OutputChannel, and `pickerLog`, the same channel as a `LogSink` |
 
 The classes the preview stands on are in `src/preview/`:
 
 | File | Owns |
 |---|---|
+| `preview-controller.ts` | `PreviewController` — shows a note, routes the page's messages, ends the preview; implements `StepDelivery` for an index run |
+| `preview-pane.ts` · `preview-session.ts` · `shown-note.ts` | Where it is shown (port, `MainPane`) · what one opening of the picker gives · the note and block on screen |
+| `preview-delivery.ts` · `note-delivery.ts` | `PreviewDelivery`, insert, terminal, copy or Create File, behind the port `NoteDelivery` |
+| `preview.clientJs.ts` | `PREVIEW_CLIENT_JS` — the script of the page |
 | `preview-view.ts` · `multi-block-preview-view.ts` · `empty-preview-view.ts` | The three pages, over the frame of `read-only-page-view.ts` where there is no script |
 | `code-block-view.ts` · `code-block.clientJs.ts` | `CodeBlockView`, the editable code area, and `CODE_BLOCK_CLIENT_JS` (caret preservation, debounced re-render, paste/Enter intercept), which carries `WEBVIEW_ESC_LBL_JS` |
 | `block-writer.ts` | `BlockWriter` — the only write of a block's code, and the re-read after it |
@@ -152,15 +151,16 @@ The classes the preview stands on are in `src/preview/`:
 
 `openArtifactPicker(dir, name)` validates the vault and artifact directory, then hands off to `ArtifactNavigator.run()`. There is no WebviewPanel — the entire picker is a `vscode.QuickPick`.
 
-**Controller composition — callback bags, never reaching inward.**
-`ArtifactNavigator` constructs `PreviewPanelController` with
-`{ extensionUri, rootFs, targetEditor, setCache, onDispose, closePicker }`;
-that controller owns `FullEditController` with
-`{ rootFs, getCurrentArtifact, setCurrentArtifact, setCache, postMessage }`.
-The full-editor never touches the navigator. `parseCache` lives on the
-navigator; others write through `setCache`. Keep the rule (never reach inward), but
-new classes take their collaborators as **interfaces in the constructor**, built by
-the Composition Root (`AGENTS.md`, Design rules), not as a bag of callbacks.
+**Composition.** `SnippetsApp.createPreview` makes the `ShownNote` first, then the parts,
+then `PreviewController`. No part knows the controller: what it must know of the preview comes
+as `ShownNote`, a small port or a closure. `PreviewDelivery.insert` gets `close` as an argument.
+The navigator owns `parseCache`; a write reaches it through `PreviewSession.onSaved`.
+
+**A note switch.** `PreviewController.showPreview` stops listening, waits for the pane, then
+changes note, block, staged code and page in one step without a wait. So no message of the old
+page acts on the new note, and a call that `end` or a newer one overtook shows nothing. A write
+that was running compares the `Shown` object it started with, never the note. Guard:
+`test/preview-controller.test.ts`.
 
 **Client-script assembly.** `PreviewView` injects
 `CodeBlockView.html({ code, language })` and concatenates the client
@@ -175,8 +175,6 @@ source rather than a second copy of it here):
   `window.__codeBlock = { extractCode, renderRows, flushPendingRender, setCode }`.
   Insert must call `flushPendingRender()` **before** `extractCode()`, or it reads
   stale text.
-- `FullEditController.teardown()` **must** run before `panel.dispose()`, or the
-  watchers post into a disposed webview.
 
 **Code preview rendering (`src/shared/code-highlighter.ts`):**
 - `renderCodeHtml(code, fenceLang?)` returns a full `.code-block-wrapper` block;
@@ -201,25 +199,22 @@ test-pinned to it) ·
 **Insert-time var resolution is three-tier:** user input → `v.defaultValue` →
 otherwise the `<VK-xxx>` token is left in the output literally.
 
-### The main pane (`src/ui/views/mainView.*.ts`)
+### The main pane (`src/views/`)
 
-`MainViewProvider` (`mainView.provider.ts`) is a `vscode.WebviewViewProvider`
-registered against the activity-bar container, **not** a `TreeDataProvider` —
-one webview with two render modes, `idle` and `preview`, so the pane keeps its
-content across a mode switch instead of being torn down and rebuilt.
+`MainPane` (`main-pane.ts`) is the package's `WebviewSurface` and a
+`vscode.WebviewViewProvider` in the activity-bar container, **not** a
+`TreeDataProvider` — one webview that shows the idle page or a preview. `SnippetsApp`
+builds one; the preview sees only the port `PreviewPane`.
 
-- `idle` — `buildCreateItems()` / `renderIdleHtml()` (`mainView.render.ts`, both
-  pure) list one row per create-form-enabled `ArtifactType`, sourced from
-  `getCreateFormTypes()`. A row click posts `{ command: 'createType', type }`;
-  `resolveCreateCommandId` gates it against the same list the rows were built
-  from, so a type can never be clickable here without also being a valid
-  target — a per-type fact the pane needs is a new `KindPresenter`
-  method, never a branch in this file.
-- `preview` — `renderMainViewPreviewHtml()` (`mainView.preview.ts`) dispatches to
-  `PreviewView` / `MultiBlockPreviewView` / `EmptyPreviewView` — no
-  second renderer, no second client script. This pane is now the **sole**
-  preview host: `createWebviewPanel` no longer appears anywhere under
-  `src/ui/panels/artifactPicker/`.
+- **Idle** — `IdleView` lists one row per type of `getCreateFormTypes()` and
+  `getBrowseTypes()`. A row click posts `{ command: 'createType', type }` or `browseType`;
+  `KindPresenter.createCommand` / `browseCommand` look the type up, so text of the page never
+  becomes part of a command id. A per-type fact the pane needs is a new `KindPresenter`
+  method, never a branch here.
+- **Preview** — `MainPaneView` picks `PreviewView`, `MultiBlockPreviewView` or
+  `EmptyPreviewView` — no second renderer, no second client script.
+- **Messages** — the pane answers the commands of its idle page; all others go to the router
+  given to `listen()`. After `end()` there is none, and they are dropped.
 
 Extension→pane transport goes through the package's `WebviewChannel`. It exists because a
 `WebviewView` breaks assumptions a `WebviewPanel`-based popup could make for
@@ -235,22 +230,20 @@ rediscover one through a silently dropped message:
   same restriction for panels. The option-specific doc governs. This was
   litigated once during review and the finding was withdrawn; do not re-open it.
   `WebviewChannel.post()` queues while hidden and flushes on visible, last-write-wins
-  per `command` (except `QUEUE_AS_EVENTS` in `navigator.ts`, which queue in arrival order
-  because each is a distinct fact rather than a state snapshot). Guard: the package's
+  per `command` (the pane names no command as an event: each one it posts is a state). Guard: the package's
   `webview-channel.test.ts`.
 - **H2 — hiding a view disposes it, and disposed ≠ cancelled.** A `WebviewView`
   fires `onDidDispose` on a mere sidebar hide, not only on a real end. The channel
   lets go of the view and keeps its queue for the next one. The batch aborts in
-  `preview.ts`'s `dispose()` — `this.batch.settle({ kind: 'aborted' })` — reached from
-  cancel, insert, `handleCreateFile` and the navigator's hide/dispose path: a hide parks
-  a run rather than cancelling it.
+  `PreviewController.end()` only, which a hide of the view never calls: a hide parks
+  a run rather than cancelling it. A view disposed late, after the next one came, is ignored.
 - **H3 — `resolveWebviewView` fires lazily, on first reveal.** `executeCommand('<viewId>.focus')`
   settles when the *reveal* completes, not when the provider callback runs, so
-  revealing and immediately posting is a race. `ensureView()` (`mainView.preview.ts`)
-  awaits `focus()` and then re-checks resolution, throwing rather than silently
-  posting into a view that never resolved. `ensureView` also reveals a view that
+  revealing and immediately posting is a race. `MainPane.reveal()`
+  runs the focus command, then waits for the view itself, with no time limit; it throws
+  when the command fails or the view is gone again. It also reveals a view that
   is resolved but hidden (`retainContextWhenHidden` keeps it resolved behind
-  another container) — `visible()` on `ViewTarget` (W-UI c). Guard: `test/main-view-integration.test.ts`.
+  another container). Guard: `test/main-view-preview.test.ts`.
 - **H4 — a sidebar pane is ~300px wide against an editor column's ~800px.**
   `main-view.css` loads after `picker.css`/`code-block.css` and reflows the
   preview to a single column; the code area wraps rather than widening the pane
@@ -309,12 +302,11 @@ still stands: a drag *during* a preview offsets the restore, and no
 compensating heuristic may be added.
 
 **A webview message cannot subscribe its own handler.**
-`MainViewProvider.onWebviewMessage` is a single-handler **setter**, not a
-multicast event: a second subscriber silently replaces the first, and disposing
-it clears the slot outright. That killed Cancel, Edit and Insert once. Anything
-needing an inbound reply rides the session handler (`pendingMeasure` is the
-pattern). Guard: `test/main-view-integration.test.ts` — "Cancel still routes
-after showPreview".
+`MainPane.listen` holds **one** router, it is not a multicast event: a second one
+silently replaces the first. That killed Cancel, Edit and Insert once. Anything
+needing an inbound reply is one more `WebviewAction` of the preview's router
+(`paneMetrics` is the pattern). Guard: `test/preview-controller.test.ts` — "Cancel
+still routes after showPreview".
 
 ### Editing an artifact — one form, two modes
 
@@ -362,22 +354,20 @@ longer touches disk at all. `BlockWriter` is the single write path.
 
 ### Known file-size debt
 
-Measured with `wc -l` at the close of wave 3 of the class refactor (2026-12-26) — **re-measure before
-trusting these on a later read**. `preview.ts` was split in W2 (699 → 390); the
-653-line parser and 505-line migration service were deleted in W5.
+Measured with `wc -l` at the close of wave 6 of the class refactor (2026-12-31) — **re-measure before
+trusting these on a later read**.
 
 **Over the guideline:** `artifactForm/form.clientJs.ts` (**555** — one `const`
-per localised string, deferred split) · `artifactPicker/navigator.ts` (**463**) ·
+per localised string, deferred split) · `kinds/kind-presenter.ts` (**464**) ·
+`app/snippets-app.ts` (**451** — the Composition Root; split it before it grows past 500) ·
 `varsetForm/varsetForm.render.ts` (449) · `commands/variables.command.ts` (445) ·
 `artifactForm/panel.ts` (429) · `ui/panels/settings.panel.ts` (421) ·
-`ui/views/variablesView.provider.ts` (411).
+`variables/variables-tree.ts` (414, half of it docs) · `artifactPicker/navigator.ts` (408).
 
-**Approaching it:** `artifactPicker/preview.ts` (388) · `app/bridge.ts` (385 — goes
-away with its users) · `commands/variables.command.helpers.ts` (379) ·
-`kinds/kind-presenter.ts` (376) · `ui/views/mainView.provider.ts` (375 — R10:
-anything further must split it first).
+**Approaching it:** `commands/variables.command.helpers.ts` (379) ·
+`preview/preview-controller.ts` (352) · `app/bridge.ts` (339 — goes away with its users).
 
 A marker for whoever touches one next, not a todo. The seam for a panel file is
-the one `artifactForm/` and `preview.ts` were split on: controller · renderers
+the one `artifactForm/` was split on: controller · renderers
 (`*.render.ts`) · webview script (`*.clientJs.ts`), each as classes (`AGENTS.md`,
 Design rules); only the webview script stays a string constant.

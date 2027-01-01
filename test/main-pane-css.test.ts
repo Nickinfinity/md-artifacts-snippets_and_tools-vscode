@@ -8,7 +8,7 @@ import * as path from 'node:path';
  *
  * `main-pane.css` is additive-only: `.create-row` / `.create-row-label` /
  * `.pane-section-label` / `.pane-footer` are declared exclusively in
- * `renderIdleHtml`'s inline `<style nonce>` block (`mainView.render.ts`) and
+ * `IdleView`'s inline `<style nonce>` block (`idle-view.ts`) and
  * must stay that way for this wave — see CLAUDE.md T3.2. This suite styles
  * only the five new hooks T3.1 introduces: `#idleFilter`, `.idle-toggle`,
  * `.idle-toggle-btn[data-mode]`, `.idle-toggle-btn.is-active` and

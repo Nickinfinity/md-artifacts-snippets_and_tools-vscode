@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { VariableNodeKind } from '../ui/views/variablesView.provider.js';
+import type { VariableNodeKind } from '../variables/variables-tree.js';
 
 /**
  * Input to `confirmTextFor` — one delete confirmation request.
@@ -29,7 +29,7 @@ export type ConfirmInput =
  * direction.
  *
  * `ConfirmInput` is a hand-written union, so it does not automatically track
- * `VARIABLE_NODE_KINDS` (`variablesView.provider.ts`) the way a plain
+ * `VARIABLE_NODE_KINDS` (`variables-tree.ts`) the way a plain
  * `kind: VariableNodeKind` field would — a fourth node kind added there
  * would silently stop being a compile error here, undoing the guarantee
  * `assertNever` exists for. This checks both subset directions: every
@@ -63,7 +63,7 @@ function pluralVariable(count: number): string {
  *
  * `confirmTextFor`'s `switch` narrows `kind` to `never` in `default` only
  * when every `VariableNodeKind` literal has its own `case`. Adding a fourth
- * kind to `VARIABLE_NODE_KINDS` (`variablesView.provider.ts`) without adding
+ * kind to `VARIABLE_NODE_KINDS` (`variables-tree.ts`) without adding
  * a matching `case` here makes `x` something other than `never`, which is a
  * compile error at this call site — the "silently missing message" bug
  * turned into a build failure instead.

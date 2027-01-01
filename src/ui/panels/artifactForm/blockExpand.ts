@@ -70,7 +70,7 @@ function blockNameParts(
 /**
  * Callback bag `FormBlockExpandController` reports through — never a
  * reference to the form controller, the same composition rule the picker's
- * controllers follow (`PreviewPanelController` → `FullEditController`, etc.).
+ * controllers follow.
  */
 export interface FormBlockExpandCallbacks {
     /** Extension storage dir — the trusted root scratch files must stay inside. */

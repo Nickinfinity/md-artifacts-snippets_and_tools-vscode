@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
+import { PREVIEW_CLIENT_JS } from '../src/preview/preview.clientJs.js';
 import { FORM_CLIENT_JS } from '../src/ui/panels/artifactForm/form.clientJs.js';
 import { codeBlockView } from '../src/app/bridge.services.js';
 import { makeWebviewDom } from './webview-dom-harness.js';

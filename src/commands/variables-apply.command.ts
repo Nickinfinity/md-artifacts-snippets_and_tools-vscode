@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { getVaultRootUri, requestOrNotify } from '../app/bridge.js';
 import { getPreviewTarget, subSetLabel } from '../app/bridge.services.js';
 import { at, defaultIO, resolveTarget, type CommandIO } from './variables.command.helpers.js';
-import type { VariableNode } from '../ui/views/variablesView.provider.js';
+import type { VariableNode } from '../variables/variables-tree.js';
 
 /**
  * Two Variables-pane commands that act on a **live preview** (T1.3,

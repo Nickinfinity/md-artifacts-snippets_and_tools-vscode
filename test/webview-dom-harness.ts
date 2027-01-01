@@ -1,4 +1,4 @@
-import { PREVIEW_CLIENT_JS } from '../src/ui/panels/artifactPicker/preview.clientJs.js';
+import { PREVIEW_CLIENT_JS } from '../src/preview/preview.clientJs.js';
 
 /**
  * A minimal DOM emulator for running webview client scripts under Node,

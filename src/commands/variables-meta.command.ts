@@ -4,7 +4,7 @@ import {
     EDIT_DESCRIPTION_COMMAND_ID, EDIT_TAGS_COMMAND_ID,
     resolveTarget, sendVarsEdit, defaultIO, type CommandIO, type ResolvedTarget,
 } from './variables.command.helpers.js';
-import type { VariableNode, VariablesViewProvider } from '../ui/views/variablesView.provider.js';
+import type { VariableNode, VariablesTree } from '../variables/variables-tree.js';
 
 /**
  * Splits a typed tag list: commas or spaces separate, a leading `#` is
@@ -64,7 +64,7 @@ async function promptDescription(io: CommandIO, current: string): Promise<string
  */
 export async function handleEditDescription(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -107,7 +107,7 @@ export async function handleEditDescription(
  */
 export async function handleEditTags(
     node: VariableNode | undefined,
-    provider: VariablesViewProvider,
+    provider: VariablesTree,
     io: CommandIO = defaultIO,
     vaultRoot: vscode.Uri | undefined = getVaultRootUri(),
 ): Promise<void> {
@@ -133,7 +133,7 @@ export async function handleEditTags(
  * @example
  * registerVariablesMetaCommands(context, variablesProvider);
  */
-export function registerVariablesMetaCommands(context: vscode.ExtensionContext, provider: VariablesViewProvider): void {
+export function registerVariablesMetaCommands(context: vscode.ExtensionContext, provider: VariablesTree): void {
     context.subscriptions.push(
         vscode.commands.registerCommand(EDIT_DESCRIPTION_COMMAND_ID, (node?: VariableNode) => handleEditDescription(node, provider)),
         vscode.commands.registerCommand(EDIT_TAGS_COMMAND_ID, (node?: VariableNode) => handleEditTags(node, provider)),

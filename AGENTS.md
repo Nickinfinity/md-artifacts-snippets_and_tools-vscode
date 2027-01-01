@@ -28,7 +28,7 @@ pnpm install           # Install deps (no node_modules by default — run after 
 npm run compile        # One-off TypeScript build (outputs to dist/)
 npm run watch          # Watch mode for development
 npm run lint           # ESLint check (src/)
-npm run test           # Compile + lint + run all tests (1302 passing after the VSX-237 resize fix)
+npm run test           # Compile + lint + run all tests (1335 passing at the close of VSX-293)
 rm -rf dist && npm test # REQUIRED after any file delete or rename — see below
 npx tsc --noEmit       # Type-check only — IDE diagnostics can be stale
 ```
@@ -74,7 +74,7 @@ webviews, delivery to editor / terminal / clipboard, confirmations, localisation
 - **Engine output is untrusted** — shape-guarded; its strings reach webviews only
   through `Html.escape` / `Html.scriptString`.
 - **Errors are codes + string params**, localised through the one table
-  (`engineErrorMessage`) — never shown raw; `op.bad_request.reason` is log-only.
+  (the package's `MessageCatalog`) — never shown raw; `op.bad_request.reason` is log-only.
 - **Every write of a read file sends that read's `expectedHash` and copies its
   `layout` and `frontmatter.paths` into the model**, or the engine refuses a
   flagged / index file. `updateNote` of the bridge does both. Conflicts (`file.conflict`,
@@ -122,7 +122,7 @@ the regression this table exists to prevent.
 | Which object gets which | `src/app/snippets-app.ts` | `app-start.test.ts` · `bridge.test.ts` |
 | Design rules on `src/` (patterns, layers, module state, doors, unused exports) | the package's rules, run here with a list of known violations that can only shrink (`architecture.allowlist.ts`) | `architecture.test.ts` |
 | HTML escaping | package `Html.escape` (all five of `&<>"'`) | `webview-snippets.test.ts` |
-| Webview `esc` / `lbl` | `artifactPicker/webviewSnippets.ts` — `WEBVIEW_ESC_LBL_JS` | `webview-snippets.test.ts` |
+| Webview `esc` / `lbl` | `shared/webviewSnippets.ts` — `WEBVIEW_ESC_LBL_JS` | `webview-snippets.test.ts` |
 | Script-context escaping (`<\/`, `<!--`) | package `Html.scriptString` | `webview-snippets.test.ts` |
 | Bundle values never reach HTML unescaped | `escape` / `scriptString` / `scriptString(escape(…))` | `l10n-html-escaping.test.ts` |
 | `<VK-xxx>` token syntax (UI highlighting, live detection) | `shared/code-highlighter.ts` — `VK_TOKEN_RE` (matches `</VK-xxx>` too), `extractVars` | `vk-closing-tag.test.ts` (one declaration + the webview `vkWrap` twin) |
@@ -130,12 +130,17 @@ the regression this table exists to prevent.
 | Context-menu surfaces | `constants.ts` — each `ARTIFACTS` entry's `contexts` | `package-menus.test.ts` · `package-create-menus.test.ts` |
 | Write-a-file vs insert · single-block forms | `constants.ts` — `writesFile`, `form.multiBlock` (read via `writesWholeFile` / `canMultiBlock`) | `artifact-type-config.test.ts` |
 | Create File default name | `delivery/output-file-name.ts` — `OutputFileName` (the write is the engine's) | `template.service.test.ts` |
-| What happens to rendered text | `delivery/` — `DeliveryFlow` renders, one `DeliveryAction` delivers (`InsertAtCursor`, `CopyToClipboard`, `SendToTerminal`); `CreateFile` writes a workspace file | `delivery-flow.test.ts` · `create-file-engine.test.ts` |
+| What happens to rendered text | `delivery/` — `DeliveryFlow` renders, one `DeliveryAction` delivers (`InsertAtCursor`, `CopyToClipboard`, `SendToTerminal`); `CreateFile` writes a workspace file. `preview/preview-delivery.ts` picks which | `delivery-flow.test.ts` · `create-file-engine.test.ts` · `preview-insert-engine.test.ts` |
+| A template index run | `delivery/index-run-flow.ts` — `IndexRunFlow` | `multi-index-runner.test.ts` |
 | 🔒 Every terminal send (escape refusal, question, paste wrap) | `delivery/send-to-terminal.ts` — `SendToTerminal` | `terminal-sink-guard.test.ts` · `send-to-terminal.test.ts` |
 | Path containment rule | package `VaultPath.isWithin` | `path-containment.test.ts` |
 | Create-form payload shape | `artifactForm/form.clientJs.ts` — client `extractModel()` | `form-clientjs-model-shape.test.ts` |
 | Create-surface derivation | `kinds/kind-presenter.ts` — `getCreateFormTypes()` | `package-create-menus.test.ts` |
 | Webview transport (queue-while-hidden, dispose ≠ cancel) | package `WebviewChannel` | `main-view-integration.test.ts` |
+| The main pane: idle page or preview, and its reveal | `views/main-pane.ts` — `MainPane`, one per app, reached as `PreviewPane` | `main-view-integration.test.ts` · `main-view-preview.test.ts` |
+| Which note and block are on screen | `preview/shown-note.ts` — `ShownNote`, one per preview | `shown-note.test.ts` · `preview-controller.test.ts` |
+| 🔒 One webview command → one handler, with its guard | `shared/webview-action.ts` — `WebviewAction`, in a package `MessageRouter` | `webview-action.test.ts` |
+| Command id of a create or browse row | `KindPresenter.createCommand` / `browseCommand` | `constants.test.ts` |
 | Temp edit files | `shared/scratch-files.ts` — `ScratchFiles` (names, folders, sweep) · `shared/scratch-editor.ts` — `ScratchEditor` (first user: `BlockEditSession`) | `scratch-file.service.test.ts` · `scratch-editor.test.ts` |
 | Capture shape | `types/artifact-form.types.ts` — `CaptureResult` | compiler |
 | Pane width / Variables height | `shared/pane-width-controller.ts` · `shared/pane-focus.ts` · `shared/pane-layout.ts` | `pane-width.service.test.ts` · `pane-focus.test.ts` · `pane-resize-host.test.ts` (real workbench) · `pane-layout.service.test.ts` |

@@ -3,7 +3,7 @@
  *
  * Additive only: `.create-row`, `.create-row-label`, `.pane-section-label`,
  * `.pane-footer` and `.pane-spacer` are declared exclusively in
- * `renderIdleHtml`'s inline `<style nonce>` block (`mainView.render.ts`) and
+ * `IdleView`'s inline `<style nonce>` block (`idle-view.ts`) and
  * must stay there for this wave — a rule here for any of those five would be
  * silently dead: the page has this sheet's `<link>` before that
  * block, so at equal (single-class) specificity the inline rule always wins

@@ -3,6 +3,8 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { FakeEngine, RecordingNotifier } from './fake-engine.js';
 import { setSessionVault } from '../src/app/bridge.js';
+import { varSets } from '../src/app/bridge.services.js';
+import { VariablesTree } from '../src/variables/variables-tree.js';
 import type { EngineArtifact } from '../src/types/engine.types.js';
 
 import { recordedReadsByHash } from './recorded.js';
@@ -11,6 +13,17 @@ export { recordedSource } from './recorded.js';
 
 /** Vault root every Variables command test points its handlers at; nothing is read from disk. */
 export const VAULT = vscode.Uri.file('/v');
+
+/**
+ * A Variables tree over an empty listing, for a command that only refreshes it.
+ *
+ * @returns The tree.
+ * @example
+ * await handleAddVar(node, fakeTree(), io, VAULT);
+ */
+export function fakeTree(): VariablesTree {
+    return new VariablesTree({ files: async () => [], onChange: () => new vscode.Disposable(() => undefined), invalidate: () => undefined }, varSets);
+}
 
 /** A fake engine serving `artifact.read` for registered files, plus the sinks tests assert on. */
 export interface VarsEngine {

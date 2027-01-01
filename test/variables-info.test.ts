@@ -4,9 +4,9 @@ import { handleViewInfo } from '../src/commands/variables-info.command.js';
 import { handleAddVar } from '../src/commands/variables.command.js';
 import type { CommandIO } from '../src/commands/variables.command.helpers.js';
 import { renderInfoHtml } from '../src/ui/panels/infoPanel/infoPanel.render.js';
-import { VariablesViewProvider, type VariableNode } from '../src/ui/views/variablesView.provider.js';
+import type { VariableNode } from '../src/variables/variables-tree.js';
 import type { InfoModel } from '../src/types/info.types.js';
-import { useVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
+import { fakeTree, useVarsEngine, recordedSource, VAULT, type VarsEngine } from './vars-engine.js';
 
 /**
  * View Info — the artifact-agnostic summary popup (`types/info.types.ts` +
@@ -102,7 +102,7 @@ suite('View Info (engine)', () => {
             const { root, file } = vault(content);
             const answers = ['host', 'localhost'];
             const bag: CommandIO = { ...quiet, showInputBox: () => Promise.resolve(answers.shift()) };
-            await handleAddVar({ id: file, parentId: null, kind: 'file', label: 'New', shape: 'blank' }, new VariablesViewProvider(), bag, root);
+            await handleAddVar({ id: file, parentId: null, kind: 'file', label: 'New', shape: 'blank' }, fakeTree(), bag, root);
             assert.deepStrictEqual(eng().calls('vars.var.add').map(c => c.params), [
                 { path: 'Variables/x.md', expectedHash: eng().hashOf(content), name: 'VK-host', value: 'localhost' },
             ]);

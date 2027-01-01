@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { resolveInVault, writesWholeFile } from '../../../app/bridge.services.js';
+import { kinds, resolveInVault } from '../../../app/bridge.services.js';
 import type { TreeFile } from '../../../types/engine.types.js';
 import type { ParsedArtifactFile, ParsedBlock, ParsedFrontmatter } from '../../../types/parsed-artifact.types.js';
 
@@ -139,5 +139,5 @@ export function treeToItems(
  * isIndexArtifact({ artifactType: 'Snippet', index: true });  // → false
  */
 export function isIndexArtifact(fm: ParsedFrontmatter): boolean {
-    return fm.index === true && writesWholeFile(fm.artifactType);
+    return kinds.isIndex(fm);
 }

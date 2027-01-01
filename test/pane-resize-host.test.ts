@@ -1,9 +1,17 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import { createPreviewWidth } from '../src/app/bridge.services.js';
-import type { PaneMetrics } from '../src/shared/pane-width-controller.js';
+import { MessageRouter } from 'md-artifacts-client-lib-ts/vscode';
+import { paneFocus, settings } from '../src/app/bridge.services.js';
+import { VsCommandRunner } from '../src/ports/command-runner.js';
+import { PreviewWidth } from '../src/preview/preview-width.js';
+import { PaneLayout } from '../src/shared/pane-layout.js';
+import { PaneWidthController, type PaneMetrics } from '../src/shared/pane-width-controller.js';
+import { WebviewAction } from '../src/shared/webview-action.js';
 import type { ParsedArtifactFile } from '../src/types/parsed-artifact.types.js';
-import { getMainViewProvider, type MainViewProvider } from '../src/ui/views/mainView.provider.js';
+import { MainPane } from '../src/views/main-pane.js';
+
+const LAYOUT = new PaneLayout();
+const COMMANDS = new VsCommandRunner(vscode.commands);
 
 /**
  * The resize against the real workbench. The commands are internals of VS Code: 1.151 changed what
@@ -16,29 +24,30 @@ import { getMainViewProvider, type MainViewProvider } from '../src/ui/views/main
  */
 class HostPane {
     private onMetrics: ((m: PaneMetrics) => void) | undefined;
-    readonly width = createPreviewWidth(msg => { void this.main.resolvedView()?.webview.postMessage(msg); });
+    readonly width = new PreviewWidth(msg => { this.main.post(msg); }, settings, LAYOUT, measure =>
+        new PaneWidthController(COMMANDS, paneFocus, LAYOUT, settings.previewWidthSteps(), measure));
 
-    private constructor(private readonly main: MainViewProvider) {
-        main.onWebviewMessage(msg => {
-            if (msg.command !== 'paneMetrics') { return; }
+    private constructor(private readonly main: MainPane) {
+        main.listen(new MessageRouter([new WebviewAction('paneMetrics', msg => {
             this.onMetrics?.(msg as unknown as PaneMetrics);
             this.width.resolveMeasure(msg);
-        });
+        })], { report: () => undefined }, { write: () => undefined }));
     }
 
     /** @returns The pane of the activated extension, on a preview page. @example await HostPane.open(); */
     static async open(): Promise<HostPane> {
         await vscode.extensions.all.find(e => e.packageJSON?.name === 'md-artifacts-snippets-and-tools-vscode')?.activate();
-        const main = getMainViewProvider();
-        assert.ok(main, 'the extension registered no main pane');
-        await main.focus();
+        // The app names its pane to the focus helper; nothing else hands it out.
+        const main = paneFocus['main'];
+        assert.ok(main instanceof MainPane, 'the extension registered no main pane');
+        await main.reveal();
         await vscode.commands.executeCommand('md-artifacts.variablesView.focus');
         const artifact = {
             filePath: '/v/Snippets/demo.md', fileName: 'demo', relativePath: 'demo.md',
             frontmatter: { artifactType: 'Snippet', title: 'Demo', language: 'typescript', tags: [] },
             code: 'const a = 1;', vars: [], blocks: [],
         } as unknown as ParsedArtifactFile;
-        main.showPreview({ kind: 'single', artifact, varSources: {}, insertAvailable: true } as unknown as Parameters<MainViewProvider['showPreview']>[0]);
+        main.show({ kind: 'single', artifact, varSources: {}, insertAvailable: true });
         return new HostPane(main);
     }
 
@@ -47,7 +56,7 @@ class HostPane {
         for (let i = 0; i < 40; i++) {
             const got = await new Promise<PaneMetrics | undefined>(resolve => {
                 this.onMetrics = resolve;
-                void this.main.resolvedView()?.webview.postMessage({ command: 'measurePane' });
+                this.main.post({ command: 'measurePane' });
                 setTimeout(() => { resolve(undefined); }, 150);
             });
             if (got) { return got; }
@@ -56,7 +65,7 @@ class HostPane {
     }
 
     /** Puts the pane back. @example pane.close(); */
-    close(): void { this.main.endPreview(); }
+    close(): void { this.main.end(); }
 }
 
 suite('pane resize in the real workbench', () => {

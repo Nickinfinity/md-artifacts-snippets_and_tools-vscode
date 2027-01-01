@@ -10,7 +10,7 @@ const FORM_VIEW_TYPE = 'mdArtifacts.varSetForm';
 
 /**
  * Callback bag the var-set form panel is composed with — the repo's
- * established controller idiom (`PreviewCallbacks`, `MultiIndexCallbacks`).
+ * established controller idiom (`SaveIO`).
  * The panel never imports the model-builder/slug/write service directly;
  * everything past "the user clicked Save" is reached through this bag, so
  * the renderer/panel and the write-path service stay independently buildable.

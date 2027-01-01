@@ -1,27 +1,19 @@
 import * as assert from 'node:assert';
 import * as vscode from 'vscode';
-import { getVariablesStore } from '../src/app/bridge.js';
 import { FakeEngine } from './fake-engine.js';
 import type { ParsedArtifactFile, ParsedVar } from '../src/types/parsed-artifact.types.js';
-import {
-    VALUE_TRUNCATE_LIMIT,
-    VariablesViewProvider,
-    buildVariableNodes,
-} from '../src/ui/views/variablesView.provider.js';
+import { VALUE_TRUNCATE_LIMIT, VariablesTree } from '../src/variables/variables-tree.js';
+import { VarSetMapper } from '../src/variables/var-set-mapper.js';
+import { VariableMapper } from '../src/shared/variable-mapper.js';
 
 /**
  * Unit tests for the Variables tree's pure data layer (T13, VSX-2xx).
  *
- * `buildVariableNodes` is the whole testable surface for the read-only
+ * `VariablesTree.buildVariableNodes` is the whole data layer of the read-only
  * Variables view: given already-parsed `artifactType: Variables` files, it
- * returns a flat, parent-linked node list — file → sub-set → `name = value`
- * — with no `vscode` import in its signature. `VariablesViewProvider` is the
- * thin adapter that scans (via `VariablesStore`, reused — not reimplemented)
- * and maps nodes to `vscode.TreeItem`s; only `getTreeItem`'s mapping is
- * covered here since it needs no vault or extension-host state.
- *
- * The module does NOT exist yet — every test below fails on import until
- * `src/ui/views/variablesView.provider.ts` is implemented.
+ * returns a flat, parent-linked node list — file → sub-set → `name = value`.
+ * It reads the files through the `VariablesStore` it is given and maps nodes to
+ * `vscode.TreeItem`s.
  */
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
@@ -61,6 +53,12 @@ function mkArtifact(overrides: Partial<ParsedArtifactFile> = {}): ParsedArtifact
     };
 }
 
+/** Building and filtering nodes reads no store: this one holds nothing. */
+const tree = new VariablesTree(
+    { files: () => Promise.resolve([]), onChange: () => new vscode.Disposable(() => undefined), invalidate: () => undefined },
+    new VarSetMapper(new VariableMapper()),
+);
+
 // ── buildVariableNodes ──────────────────────────────────────────────────────────
 
 suite('buildVariableNodes', () => {
@@ -72,7 +70,7 @@ suite('buildVariableNodes', () => {
         const artifact = mkArtifact({
             vars: mkVars([['VK-host', 'localhost'], ['VK-port', '8080']]),
         });
-        const nodes = buildVariableNodes([artifact]);
+        const nodes = tree.buildVariableNodes([artifact]);
 
         assert.deepStrictEqual(nodes.map(n => n.kind), ['file', 'var', 'var']);
     });
@@ -82,7 +80,7 @@ suite('buildVariableNodes', () => {
             frontmatter: { artifactType: 'Variables', title: 'Express API Environments' },
             vars:        mkVars([['VK-host', 'localhost']]),
         });
-        const nodes = buildVariableNodes([artifact]);
+        const nodes = tree.buildVariableNodes([artifact]);
 
         assert.strictEqual(nodes[0].label, 'Express API Environments');
         assert.ok(!nodes.some(n => n.kind === 'subset'), 'a single-block file emitted a sub-set node');
@@ -90,7 +88,7 @@ suite('buildVariableNodes', () => {
 
     test('var node label is exactly "name = value"', () => {
         const artifact = mkArtifact({ vars: mkVars([['VK-host', 'localhost']]) });
-        const nodes = buildVariableNodes([artifact]);
+        const nodes = tree.buildVariableNodes([artifact]);
         const varNode = nodes.find(n => n.kind === 'var');
 
         assert.strictEqual(varNode?.label, 'VK-host = localhost');
@@ -104,7 +102,7 @@ suite('buildVariableNodes', () => {
                 { heading: 'Prod', description: '', code: '', fenceLang: 'bash', vars: mkVars([['VK-b', '2'], ['VK-c', '3']]) },
             ],
         });
-        const nodes = buildVariableNodes([artifact]);
+        const nodes = tree.buildVariableNodes([artifact]);
 
         assert.deepStrictEqual(
             nodes.map(n => n.kind),
@@ -129,7 +127,7 @@ suite('buildVariableNodes', () => {
                 { heading: 'Prod', description: '', code: '', vars: mkVars([['VK-b', '2']]) },
             ],
         });
-        const nodes = buildVariableNodes([artifact]);
+        const nodes = tree.buildVariableNodes([artifact]);
         const [fileNode, subsetNode, varNode] = nodes;
 
         assert.strictEqual(fileNode.parentId, null);
@@ -137,13 +135,13 @@ suite('buildVariableNodes', () => {
         assert.strictEqual(varNode.parentId, subsetNode.id);
 
         // Single-block: the var's parent is the file itself.
-        const [single, singleVar] = buildVariableNodes([mkArtifact({ vars: mkVars([['VK-host', 'localhost']]) })]);
+        const [single, singleVar] = tree.buildVariableNodes([mkArtifact({ vars: mkVars([['VK-host', 'localhost']]) })]);
         assert.strictEqual(singleVar.parentId, single.id);
     });
 
     test('a file with no vars produces only the file node — no dangling empty subset', () => {
         const artifact = mkArtifact({ vars: [] });
-        const nodes = buildVariableNodes([artifact]);
+        const nodes = tree.buildVariableNodes([artifact]);
 
         assert.deepStrictEqual(nodes.map(n => n.kind), ['file']);
     });
@@ -153,7 +151,7 @@ suite('buildVariableNodes', () => {
     test('value at exactly VALUE_TRUNCATE_LIMIT chars is shown untouched, no marker', () => {
         const atLimit = 'x'.repeat(VALUE_TRUNCATE_LIMIT);
         const artifact = mkArtifact({ vars: mkVars([['VK-v', atLimit]]) });
-        const varNode = buildVariableNodes([artifact]).find(n => n.kind === 'var');
+        const varNode = tree.buildVariableNodes([artifact]).find(n => n.kind === 'var');
 
         assert.strictEqual(varNode?.label, `VK-v = ${atLimit}`);
         assert.ok(!varNode?.label.includes('…'));
@@ -162,7 +160,7 @@ suite('buildVariableNodes', () => {
     test('value one char over VALUE_TRUNCATE_LIMIT is cut to the limit and marked', () => {
         const overLimit = 'x'.repeat(VALUE_TRUNCATE_LIMIT + 1);
         const artifact = mkArtifact({ vars: mkVars([['VK-v', overLimit]]) });
-        const varNode = buildVariableNodes([artifact]).find(n => n.kind === 'var');
+        const varNode = tree.buildVariableNodes([artifact]).find(n => n.kind === 'var');
 
         const expected = `VK-v = ${'x'.repeat(VALUE_TRUNCATE_LIMIT)}…`;
         assert.strictEqual(varNode?.label, expected);
@@ -172,7 +170,7 @@ suite('buildVariableNodes', () => {
 
     test('a value containing a newline is collapsed to one line, not split into fake rows', () => {
         const artifact = mkArtifact({ vars: mkVars([['VK-v', 'line1\nline2\rline3']]) });
-        const varNode = buildVariableNodes([artifact]).find(n => n.kind === 'var');
+        const varNode = tree.buildVariableNodes([artifact]).find(n => n.kind === 'var');
 
         assert.ok(!varNode?.label.includes('\n'));
         assert.ok(!varNode?.label.includes('\r'));
@@ -181,7 +179,7 @@ suite('buildVariableNodes', () => {
 
     test('a var name containing a newline is also collapsed to one line', () => {
         const artifact = mkArtifact({ vars: mkVars([['VK-a\nVK-b', 'val']]) });
-        const varNode = buildVariableNodes([artifact]).find(n => n.kind === 'var');
+        const varNode = tree.buildVariableNodes([artifact]).find(n => n.kind === 'var');
 
         assert.ok(!varNode?.label.includes('\n'));
         assert.strictEqual(varNode?.label, 'VK-a VK-b = val');
@@ -190,22 +188,23 @@ suite('buildVariableNodes', () => {
     test('multiple files each get their own file node, in input order', () => {
         const a = mkArtifact({ filePath: '/tmp/vault/Variables/a.md', fileName: 'a', vars: mkVars([['VK-x', '1']]) });
         const b = mkArtifact({ filePath: '/tmp/vault/Variables/b.md', fileName: 'b', vars: mkVars([['VK-y', '2']]) });
-        const nodes = buildVariableNodes([a, b]);
+        const nodes = tree.buildVariableNodes([a, b]);
 
         const fileIds = nodes.filter(n => n.kind === 'file').map(n => n.id);
         assert.deepStrictEqual(fileIds, [a.filePath, b.filePath]);
     });
 });
 
-// ── VariablesViewProvider.getTreeItem — the vscode-adapter seam ────────────────
+// ── VariablesTree.getTreeItem — the vscode-adapter seam ────────────────
 
-suite('VariablesViewProvider.getTreeItem', () => {
+suite('VariablesTree.getTreeItem', () => {
+    let fake: FakeEngine;
     let handle: vscode.Disposable;
-    setup(() => { handle = new FakeEngine().connect(); });
+    setup(() => { handle = (fake = new FakeEngine()).connect(); });
     teardown(() => handle.dispose());
 
     test('file and subset nodes are collapsible; var nodes are leaves', () => {
-        const provider = new VariablesViewProvider();
+        const provider = new VariablesTree(fake.store, new VarSetMapper(new VariableMapper()));
 
         const fileItem = provider.getTreeItem({ id: 'f', parentId: null, kind: 'file', label: 'F' });
         const subsetItem = provider.getTreeItem({ id: 's', parentId: 'f', kind: 'subset', label: 'S' });
@@ -217,7 +216,7 @@ suite('VariablesViewProvider.getTreeItem', () => {
     });
 
     test('getTreeItem preserves the node label verbatim on the TreeItem', () => {
-        const provider = new VariablesViewProvider();
+        const provider = new VariablesTree(fake.store, new VarSetMapper(new VariableMapper()));
         const item = provider.getTreeItem({ id: 'v', parentId: 's', kind: 'var', label: 'VK-host = localhost' });
 
         assert.strictEqual(item.label, 'VK-host = localhost');
@@ -226,7 +225,7 @@ suite('VariablesViewProvider.getTreeItem', () => {
     test('getTreeItem carries node.id onto TreeItem.id — VS Code identity, not label-derived', () => {
         // Without this, two rows sharing a label (e.g. two "VK-x = 1" vars under
         // different sub-sets) collide on VS Code's label-fallback identity.
-        const provider = new VariablesViewProvider();
+        const provider = new VariablesTree(fake.store, new VarSetMapper(new VariableMapper()));
         const item = provider.getTreeItem({ id: 'file::subset:1::var:0', parentId: 's', kind: 'var', label: 'VK-x = 1' });
 
         assert.strictEqual(item.id, 'file::subset:1::var:0');
@@ -242,17 +241,18 @@ suite('VariablesViewProvider.getTreeItem', () => {
  * this hunk, `handleSaveAsVarSet` cleared the cache and stopped there: the
  * view stayed stale until a window reload (defect D-B).
  */
-suite('VariablesViewProvider — store invalidation reaches the tree (H0.1)', () => {
+suite('VariablesTree — store invalidation reaches the tree (H0.1)', () => {
+    let fake: FakeEngine;
     let handle: vscode.Disposable;
-    setup(() => { handle = new FakeEngine().connect(); });
+    setup(() => { handle = (fake = new FakeEngine()).connect(); });
     teardown(() => handle.dispose());
 
     test('an invalidation on the shared store fires onDidChangeTreeData', () => {
-        const provider = new VariablesViewProvider();
+        const provider = new VariablesTree(fake.store, new VarSetMapper(new VariableMapper()));
         let fired = 0;
         const sub = provider.onDidChangeTreeData(() => { fired++; });
 
-        getVariablesStore().invalidate();
+        fake.store.invalidate();
 
         assert.strictEqual(fired, 1, 'an invalidation did not reach the tree');
         sub.dispose();

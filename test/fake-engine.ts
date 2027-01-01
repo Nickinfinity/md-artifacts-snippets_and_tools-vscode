@@ -82,6 +82,8 @@ export class RecordingNotifier implements Notifier {
  * const handle = fake.connect();
  */
 export class FakeEngine implements RequestPort {
+    /** The variables listing of the last `connect`. */
+    store!: VariablesStore;
     private readonly inner = new FakeEngineClient();
     private readonly handlers = new Map<string, FakeHandler>();
     private readonly requests: { readonly method: string; readonly params: unknown }[] = [];
@@ -123,11 +125,15 @@ export class FakeEngine implements RequestPort {
      * Makes this fake the engine of the bridge, with no vault selected.
      *
      * @param show - Where messages and questions go: by default messages nowhere, questions to VS Code.
+     *   `createPreview` stands in for the preview of the picker.
      * @returns Disconnects it.
      * @example
      * const handle = fake.connect({ notifier: new RecordingNotifier(toasts), confirm: { ask: async () => true } });
      */
-    connect({ notifier = new RecordingNotifier(), confirm = new VsConfirmPrompt() }: { notifier?: Notifier; confirm?: ConfirmPrompt } = {}): vscode.Disposable {
+    connect({
+        notifier = new RecordingNotifier(), confirm = new VsConfirmPrompt(),
+        createPreview = () => { throw new Error('this test gave no preview'); },
+    }: { notifier?: Notifier; confirm?: ConfirmPrompt; createPreview?: BridgeParts['createPreview'] } = {}): vscode.Disposable {
         const vault = new SessionVault();
         const watcher = new VaultWatcher(vault);
         const catalog = new MessageCatalog([CLIENT_MESSAGES, VARIABLES_MESSAGES, RENDERING_MESSAGES, INDEXES_MESSAGES, SNIPPETS_MESSAGES]);
@@ -137,14 +143,13 @@ export class FakeEngine implements RequestPort {
         const artifacts = gateways.gateway();
         const places = new VaultPlaces(vault, { write: () => undefined });
         const variables = new VariablesFeature().create(this);
-        const store = new VariablesStore(variables, watcher, places, vault, varSets);
+        const store = this.store = new VariablesStore(variables, watcher, places, vault, varSets);
         const disconnect = connectBridge({
-            port: this, vault, watcher, catalog, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
-            artifacts, rendering: new RenderingFeature().create(this), store,
+            port: this, vault, watcher, errors, confirm, writes: new GuardedCreate(artifacts, conflicts, errors),
+            artifacts, rendering: new RenderingFeature().create(this),
             notes: new NoteMapper(places, variableMapper),
             contextKeys: new ContextKeys(gateways.types(), new VsCommandRunner(vscode.commands), kinds),
-            preview: {} as BridgeParts['preview'],
-            delivery: {} as BridgeParts['delivery'],  // a test gives `PreviewActions` its own
+            createPreview, indexRuns: { run: async () => undefined },
         });
         return vscode.Disposable.from(disconnect, store, watcher);
     }

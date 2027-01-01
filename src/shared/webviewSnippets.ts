@@ -21,7 +21,7 @@ import { WebviewScripts } from 'md-artifacts-client-lib-ts/vscode';
  * (`& < > " '`), escaped in the same order, so extension-rendered HTML and
  * webview-re-rendered HTML never disagree on what needs escaping.
  *
- * `lbl` mirrors `labelForVar` (`preview.helpers.ts`) — strips a leading
+ * `lbl` mirrors `CodeHighlighter.label` — strips a leading
  * `VK-`, replaces every `_` with a space, lowercases the result, then
  * capitalises the first character.
  *

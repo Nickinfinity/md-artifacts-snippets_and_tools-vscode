@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { Html } from 'md-artifacts-client-lib-ts/vscode';
-import { WEBVIEW_ESC_LBL_JS } from '../artifactPicker/webviewSnippets.js';
+import { WEBVIEW_ESC_LBL_JS } from '../../../shared/webviewSnippets.js';
 import { reorderButtonsView, tagsFieldView } from '../../../app/bridge.services.js';
 import { TAGS_FIELD_CLIENT_JS } from '../../../shared/tags-field.clientJs.js';
 import { renderSubSetGroup, SUBSET_EDIT_CLIENT_JS } from './varsetForm.subsets.js';
@@ -82,7 +82,7 @@ export function renderVarPairRows(pairs: [string, string][], subSetIndex?: numbe
  * Renders the variable-set form's webview HTML — create mode (a flat pair
  * list) or edit mode (one `<table>` per sub-set, headed by an `<h3>`).
  *
- * Self-contained on purpose (`renderIdleHtml` — `mainView.render.ts` — is the
+ * Self-contained on purpose (`IdleView` — `idle-view.ts` — is the
  * precedent this follows): inline `<style nonce>` plus one `<script nonce>`
  * IIFE with a single `acquireVsCodeApi()` call built from
  * {@link buildVarSetFormClientJs}. Rows are server-rendered and pre-escaped
@@ -119,7 +119,7 @@ export function renderVarSetFormHtml(
     const safeNonce = html.escape(nonce);
     // cspSource is the webview's own opaque scheme token (e.g.
     // `vscode-webview://…`), not vault/user content, so it is interpolated
-    // raw here — the same choice `renderIdleHtml` (mainView.render.ts:149)
+    // raw here — the same choice `IdleView` (idle-view.ts)
     // makes for the same reason. Escaping it (as form.html.ts:118 does for a
     // *different*, unnonced style-src) would corrupt a token that can itself
     // contain no HTML-special characters, for no security benefit.
@@ -194,13 +194,13 @@ ${html.styleLinks([cssUris].flat())}
 /**
  * Builds the var-set form's client-script body — **acquire-free** (no
  * `acquireVsCodeApi()` call of its own; the caller's template keeps
- * `const vscode = acquireVsCodeApi();`, the same shape `mainView.render.ts`
+ * `const vscode = acquireVsCodeApi();`, the same shape `idle-view.ts`
  * uses for `IDLE_CLIENT_JS`). Extracted so `test/webview-dom-harness.ts` can
  * run it directly: the harness's `makeWebviewDom` hands `vscode` in as a
  * parameter and does no `<script>` extraction from seed HTML, so a script
  * that calls `acquireVsCodeApi()` itself throws `ReferenceError` there.
  *
- * `mode` is baked in as a literal (mirroring `mainView.render.ts:207`'s
+ * `mode` is baked in as a literal (mirroring `idle-view.ts`'s
  * interpolation). `'edit'` pulls in `SUBSET_EDIT_CLIENT_JS`
  * (`varsetForm.subsets.ts`): rows and headings grouped per `.subset-group`
  * (one entry per sub-set, **always** — including for exactly one), plus the

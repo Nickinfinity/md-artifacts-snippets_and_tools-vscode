@@ -4,7 +4,7 @@ import type { KindPresenter } from '../kinds/kind-presenter.js';
 import type { CodeHighlighter } from '../shared/code-highlighter.js';
 import type { HtmlPart } from '../shared/html-part.js';
 import type { ParsedArtifactFile, ParsedVar } from '../types/parsed-artifact.types.js';
-import { PREVIEW_CLIENT_JS } from '../ui/panels/artifactPicker/preview.clientJs.js';
+import { PREVIEW_CLIENT_JS } from './preview.clientJs.js';
 import type { CodeBlock } from './code-block-view.js';
 
 /**
